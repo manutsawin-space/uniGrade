@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --check app.js && node tests/regression.cjs && node --test tests/buu-*.test.mjs"
+    "test": "node --check app.js && node tests/regression.cjs && node tests/focus-regression.cjs && node --test tests/buu-*.test.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.114",

@@ -283,7 +283,7 @@ const syncModalInteraction = () => {
   const dockAvailable = canUseModalDock();
   for (const child of main.children) child.inert = hasModal && (!dockAvailable || child !== dockContainer);
   document.getElementById('login-view').inert = hasModal;
-  activeModal?.querySelector('[role="dialog"]')?.setAttribute('aria-modal', String(!dockAvailable));
+  activeModal?.querySelector('[role="dialog"], [role="alertdialog"]')?.setAttribute('aria-modal', String(!dockAvailable));
 };
 modalDockMedia.addEventListener?.('change', () => {
   syncModalInteraction();
@@ -294,6 +294,7 @@ const focusableSelector = 'button:not([disabled]), [href], input:not([disabled])
 window.openModal = (id) => {
   const modal = document.getElementById(id);
   if (!modal || activeModal === modal || modalStack.some(entry => entry.modal === modal)) return;
+  const trigger = document.activeElement;
   if (id === 'settings-gemini-history') {
     document.getElementById('gemini-history-back').textContent = activeModal?.id === 'gemini-modal' ? 'คำแนะนำจากนวล' : 'ช่วยเหลือ';
     renderGeminiLogs();
@@ -310,12 +311,13 @@ window.openModal = (id) => {
       ? 'ดาวน์โหลดจุดกู้คืนก่อนหน้า' : 'ยังไม่มีจุดกู้คืนในเครื่องนี้';
   }
   if (activeModal) {
-    modalStack.push({ modal:activeModal, focus:modalReturnFocus, trigger:document.activeElement });
+    modalStack.push({ modal:activeModal, focus:modalReturnFocus, trigger });
+    if (activeModal.contains(document.activeElement)) document.activeElement.blur();
     activeModal.inert = true;
     activeModal.setAttribute('aria-hidden', 'true');
     activeModal.hidden = true;
   }
-  modalReturnFocus = document.activeElement;
+  modalReturnFocus = trigger;
   activeModal = modal;
   modal.hidden = false;
   modal.inert = false;
@@ -333,6 +335,7 @@ window.closeModal = (id) => {
   if (!modal) return;
   if (id === 'buu-modal') resetBuuImport();
   if (id === 'gemini-modal') cancelGeminiRequest();
+  if (modal.contains(document.activeElement)) document.activeElement.blur();
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
   modal.inert = true;
@@ -418,22 +421,33 @@ const setModalIcon = (key) => {
   el.innerHTML = preset.svg;
 };
 
-window.showConfirm = (title, text, iconKey, callback) => {
+window.showConfirm = (title, text, iconKey, callback, options = {}) => {
   document.getElementById('cm-title').textContent = title;
   document.getElementById('cm-text').textContent = text;
   setModalIcon(iconKey || 'warn');
   document.getElementById('cm-input').style.display = 'none';
-  openModal('custom-modal');
+  const destructive = iconKey === 'delete' || options.destructive;
+  const dialog = document.querySelector('#custom-modal [role="dialog"], #custom-modal [role="alertdialog"]');
+  dialog.setAttribute('role', destructive ? 'alertdialog' : 'dialog');
+  const cancel = document.getElementById('cm-cancel');
+  cancel.textContent = options.cancelLabel || (destructive ? 'เก็บไว้' : 'ยกเลิก');
   
   const btnConfirm = document.getElementById('cm-confirm');
   const newConfirm = btnConfirm.cloneNode(true);
+  const labels = {'พบข้อมูลต่างเวอร์ชัน':'ใช้ข้อมูลล่าสุด', 'ยังมีข้อมูลที่ไม่ซิงก์':'ออกจากระบบ', 'ออกจากระบบ / เปลี่ยนบัญชี':'ออกจากระบบ', 'ยกเลิกลิงก์แชร์':'ยกเลิกลิงก์'};
+  newConfirm.textContent = options.confirmLabel || labels[title] || (iconKey === 'delete' ? title : iconKey === 'add' ? 'นำเข้า' : title);
+  newConfirm.classList.toggle('confirm-danger', !!destructive);
   btnConfirm.parentNode.replaceChild(newConfirm, btnConfirm);
   
   newConfirm.onclick = () => { closeModal('custom-modal'); callback(); };
-  document.getElementById('cm-cancel').onclick = () => closeModal('custom-modal');
+  cancel.onclick = () => closeModal('custom-modal');
+  openModal('custom-modal');
+  requestAnimationFrame(() => { if (activeModal?.id === 'custom-modal') cancel.focus({preventScroll:true}); });
 };
 
 window.showPrompt = (title, text, iconKey, defaultValue, callback, inputType = 'text') => {
+  document.querySelector('#custom-modal [role="dialog"], #custom-modal [role="alertdialog"]').setAttribute('role', 'dialog');
+  document.getElementById('cm-cancel').textContent = 'ยกเลิก';
   document.getElementById('cm-title').textContent = title;
   document.getElementById('cm-text').textContent = text;
   setModalIcon(iconKey || 'edit');
@@ -445,6 +459,8 @@ window.showPrompt = (title, text, iconKey, defaultValue, callback, inputType = '
   
   const btnConfirm = document.getElementById('cm-confirm');
   const newConfirm = btnConfirm.cloneNode(true);
+  newConfirm.textContent = 'บันทึก';
+  newConfirm.classList.remove('confirm-danger');
   btnConfirm.parentNode.replaceChild(newConfirm, btnConfirm);
   
   newConfirm.onclick = () => { closeModal('custom-modal'); callback(document.getElementById('cm-input').value); };
@@ -1170,7 +1186,8 @@ const confirmDiscardSubject = proceed => {
     subjectDraft = null;
     currentSubjId = null;
     proceed();
-  });
+  }, {confirmLabel:'ทิ้งแบบร่าง', cancelLabel:'แก้ไขต่อ', destructive:true});
+  modalReturnFocus = draftName;
 };
 const compactTermLayout = matchMedia('(max-width: 900px)');
 const termSelector = document.querySelector('#top-nav .term-selector');
@@ -1237,12 +1254,18 @@ const switchView = (view, subjId = null, fromHistory = false) => {
     document.getElementById('page-description').textContent = pageCopy[1];
   }
 
+  const targetId = view === 'subject' ? 'view-subject' : `view-${view}`;
   ['view-dashboard', 'view-subjects', 'view-subject', 'view-targets', 'view-analytics', 'view-settings', 'view-calendar'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) { el.style.display = 'none'; el.setAttribute('aria-hidden', 'true'); }
+    if (el && id !== targetId) {
+      if (el.contains(document.activeElement)) {
+        if (activeModal) document.activeElement.blur();
+        else document.getElementById('page-title').focus({preventScroll:true});
+      }
+      el.setAttribute('aria-hidden', 'true'); el.style.display = 'none';
+    }
   });
   
-  const targetId = view === 'subject' ? 'view-subject' : `view-${view}`;
   const targetEl = document.getElementById(targetId);
   if (targetEl) {
     targetEl.style.display = 'grid';
@@ -2442,7 +2465,7 @@ window.startSubjectDraft = () => {
   draftCode.removeAttribute('aria-invalid');
   subjectDraft = { id, termId: getTerm().id, name: '', credits: 3, status: 'draft', categories: [{ id: generateId(), type: 'assignment', name: 'คะแนนเก็บ', items: [] }, { id: generateId(), type: 'midterm', name: 'สอบกลางภาค', items: [] }, { id: generateId(), type: 'final', name: 'สอบปลายภาค', items: [] }], note: '', quickMode: false, quickGrade: null };
   switchView('subject', id);
-  document.getElementById('page-title').focus();
+  requestAnimationFrame(() => { if (subjectDraft?.id === id && currentView === 'subject') draftName.focus(); });
 };
 document.getElementById('btn-add-subject')?.addEventListener('click', window.startSubjectDraft);
 
@@ -2501,38 +2524,40 @@ const renderTargetView = () => {
   if (remCr > 0) { reqGp = (currentTarget * totalCr - cGp) / remCr; if (reqGp > 4.0) feasible = false; if (reqGp < 0) reqGp = 0; }
   
   document.getElementById('page-description').textContent = `${termDescription(getTerm())} · เหลือประเมิน ${remCr} หน่วยกิต`;
-  const goalCopy = reqGp === null ? (subjects.length ? 'ประเมินครบทุกวิชาแล้ว' : 'เพิ่มวิชาเพื่อคำนวณเกรดขั้นต่ำ') :
+  const hasUnassessed = subjects.some(s => !isFinalized(s) && !(s.quickMode && s.quickGrade));
+  const goalCopy = reqGp === null ? (subjects.length ? (hasUnassessed ? 'ไม่มีหน่วยกิตที่ใช้คำนวณเหลือ' : 'ประเมินครบทุกวิชาแล้ว') : 'เพิ่มวิชาเพื่อคำนวณเกรดขั้นต่ำ') :
     feasible ? `เกรดเฉลี่ยของวิชาที่เหลือต้องได้อย่างน้อย ${reqGp.toFixed(2)}` : 'เป้าหมายนี้ต้องใช้ GPA สูงกว่า 4.00';
+  const hasSubjects = subjects.length > 0;
   targetSummary.innerHTML = `<div class="target-hero">
     <div class="target-hero-summary">
       <div class="target-hero-label" id="target-gpa-label">GPA เป้าหมาย</div>
       <div class="target-hero-number grade-letter"><span id="target-gpa-output">${currentTarget.toFixed(2)}</span> <small>จาก 4.00</small></div>
     </div>
-    <div class="target-hero-range">
+    ${hasSubjects ? `<div class="target-hero-range">
       <input class="target-gpa-slider grade-letter" id="target-gpa-range" type="range" min="0" max="4" step="0.01" value="${currentTarget.toFixed(2)}" style="--target-progress:${currentTarget / 4 * 100}%" aria-labelledby="target-gpa-label" aria-valuetext="${currentTarget.toFixed(2)} จาก 4.00">
       <div class="target-gpa-ticks grade-letter" aria-hidden="true"><span>0</span><span>0.5</span><span>1</span><span>1.5</span><span>2</span><span>2.5</span><span>3</span><span>3.5</span><span>4</span></div>
-    </div>
-    <p class="target-hero-explanation grade-letter ${feasible ? '' : 'target-unreachable'}">${goalCopy}</p>
+    </div>` : ''}
+    <p role="status" class="target-hero-explanation grade-letter ${feasible ? '' : 'target-unreachable'}">${hasSubjects ? goalCopy : 'ยังไม่มีวิชาในเทอมนี้'}</p>
+    ${!hasSubjects ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="startSubjectDraft()">เพิ่มวิชาแรก</button><button class="btn btn-outline" type="button" onclick="openBuuImport()">เชื่อมต่อ BUU REG</button></div>` : !rem.length ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="switchView('analytics')">ดูผลวิเคราะห์</button><button class="btn btn-outline" type="button" onclick="document.getElementById('term-select').focus()">เปลี่ยนเทอม</button></div>` : ''}
     <section id="target-reaction-container" class="target-reaction" data-grade-sensitive aria-labelledby="target-reaction-heading">
       <h2 id="target-reaction-heading">นวลตอบรับเป้าหมาย GPA</h2>
       <div id="target-reaction-card" aria-live="polite"></div>
     </section>
   </div>`;
   renderTargetReaction(currentTarget);
-  const body = rem.length ? rem.map(subject => {
+  const body = rem.map(subject => {
     const required = feasible && reqGp !== null ? mapGPtoLetter(reqGp) : '–';
     return `<button type="button" class="target-course" onclick="openTargetCourse(${Number(subject.id)}, '${required}')">
       ${courseIcon(getSubjects().indexOf(subject))}
       <span><strong>${escapeHTML(subject.name)}</strong><small>ขั้นต่ำจากเป้าหมาย GPA</small></span>
       <span class="tag grade-letter ${required}">${required}</span>${UI_ICONS.chevron}
     </button>`;
-  }).join('') : subjects.length ? '<p class="dashboard-empty">ประเมินผลครบทุกวิชาแล้ว</p>' :
-    emptyStateHTML('target', 'ยังไม่มีวิชาเรียน', 'เพิ่มวิชาก่อนเพื่อคำนวณเกรดขั้นต่ำ', '<button class="btn btn-accent" onclick="startSubjectDraft()">เพิ่มวิชาแรก</button>');
-  document.getElementById('target-list-container').innerHTML = `<div class="target-list">
+  }).join('');
+  document.getElementById('target-list-container').innerHTML = rem.length ? `<div class="target-list">
     <h2>เกรดขั้นต่ำที่ต้องทำ</h2>
     <div class="target-course-list">${body}</div>
     <p class="surface-callout"><span aria-hidden="true">ⓘ</span><span>คำนวณจากเกรดจริง คะแนนที่บันทึก และหน่วยกิตของแต่ละวิชา</span></p>
-  </div>`;
+  </div>` : '';
 };
 
 const targetSummaryBox = document.getElementById('target-summary-box');
@@ -3289,6 +3314,22 @@ const csvSubjects = text => {
   });
   return {subjects,errors};
 };
+const importCsvSubjects = subjects => {
+  if (!preserveCurrent()) { toast('เก็บสำเนาเดิมไม่ได้ กรุณาส่งออกก่อน', true); return false; }
+  const combined = JSON.parse(JSON.stringify(appData));
+  const term = combined.terms.find(item => item.id === currentTermId);
+  if (!term || term.subjects.length + subjects.length > 500) {
+    toast('ไม่พบเทอม หรือวิชารวมเกิน 500 วิชา กรุณาตรวจสอบแล้วลองใหม่', true); return false;
+  }
+  term.subjects.push(...subjects);
+  if (!saveData({requireLocal:true, data:combined})) {
+    toast('บันทึก CSV ไม่ได้ ข้อมูลเดิมยังอยู่ กรุณาตรวจสอบพื้นที่จัดเก็บแล้วลองใหม่', true); return false;
+  }
+  applyData(combined);
+  renderApp();
+  toast(`นำเข้า ${subjects.length} วิชาแล้ว`);
+  return true;
+};
 document.getElementById('csv-upload')?.addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   if(f.size>1000000){toast('CSV ต้องไม่เกิน 1 MB',true);return;}
@@ -3297,8 +3338,7 @@ document.getElementById('csv-upload')?.addEventListener('change',async e=>{
     if(!subjects.length||subjects.length+getSubjects().length>500){toast('ไม่มีข้อมูลที่นำเข้าได้ หรือวิชารวมเกิน 500 วิชา',true);return;}
     closeModal('csv-modal');
     showConfirm('ตรวจสอบก่อนนำเข้า',`นำเข้าได้ ${subjects.length} วิชา${errors.length ? ' · ข้ามแถวที่ผิด '+errors.join(', ') : ''} ต้องการเพิ่มในเทอมปัจจุบันหรือไม่?`,'add',()=>{
-      if(!preserveCurrent()){toast('เก็บสำเนาเดิมไม่ได้ กรุณาส่งออกก่อน',true);return;}
-      getTerm().subjects.push(...subjects);saveData();renderApp();toast(`นำเข้า ${subjects.length} วิชาแล้ว`);
+      importCsvSubjects(subjects);
     });
   }catch{toast('อ่าน CSV ไม่ได้ ตรวจเครื่องหมายคำพูดและรูปแบบคอลัมน์',true);}
 });
