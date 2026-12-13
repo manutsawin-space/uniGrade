@@ -35,10 +35,9 @@ run(src.slice(src.indexOf('const gradeReactions ='),src.indexOf('const renderGra
 run(src.slice(src.indexOf('let targetRangeOwner = null'),src.indexOf('const getAllDeadlines =')));
 check('GPA target page renders with and without pending courses',()=>{
   assert.match(run(`renderTargetView();document.getElementById('target-summary-box').innerHTML`),/3\.00/);
-  assert.match(elements.get('target-summary-box').innerHTML,/type="range"[^>]*min="0" max="4" step="0\.01"/);
-  assert.match(elements.get('target-summary-box').innerHTML,/aria-labelledby="target-gpa-label"/);
-  assert.match(elements.get('target-summary-box').innerHTML,/<span>0<\/span><span>0\.5<\/span>[\s\S]*<span>3<\/span><span>3\.5<\/span><span>4<\/span>/);
-  assert.match(elements.get('target-list-container').innerHTML,/ยังไม่มีวิชาเรียน/);
+  assert.doesNotMatch(elements.get('target-summary-box').innerHTML,/type="range"/);
+  assert.match(elements.get('target-summary-box').innerHTML,/ยังไม่มีวิชาในเทอมนี้[\s\S]*เพิ่มวิชาแรก[\s\S]*เชื่อมต่อ BUU REG/);
+  assert.equal(elements.get('target-list-container').innerHTML,'');
   assert.match(run(`(()=>{
     const term = getTerm();
     term.subjects = [normalizeSubject({id:20,name:'วิชาทดสอบ',credits:3,categories:[]})];
@@ -50,6 +49,16 @@ check('GPA target page renders with and without pending courses',()=>{
     }
   })()`),/วิชาทดสอบ/);
   assert.match(elements.get('page-description').textContent,/เหลือประเมิน 3 หน่วยกิต/);
+  assert.match(elements.get('target-summary-box').innerHTML,/type="range"[^>]*min="0" max="4" step="0\.01"/);
+  assert.match(elements.get('target-summary-box').innerHTML,/aria-labelledby="target-gpa-label"/);
+  run(`(()=>{ const term=getTerm(); term.subjects=[normalizeSubject({id:21,name:'Finished',credits:3,quickMode:true,quickGrade:'A',categories:[]})]; renderTargetView(); term.subjects=[]; })()`);
+  assert.match(elements.get('target-summary-box').innerHTML,/ประเมินครบทุกวิชาแล้ว[\s\S]*ดูผลวิเคราะห์[\s\S]*เปลี่ยนเทอม/);
+  assert.equal(elements.get('target-list-container').innerHTML,'');
+});
+check('zero-credit unassessed courses do not appear fully assessed',()=>{
+  run(`(()=>{ const term=getTerm(); term.subjects=[normalizeSubject({id:22,name:'Zero-credit course',credits:0,categories:[]})]; renderTargetView(); term.subjects=[]; })()`);
+  assert.match(elements.get('target-summary-box').innerHTML,/ไม่มีหน่วยกิตที่ใช้คำนวณเหลือ/);
+  assert.doesNotMatch(elements.get('target-summary-box').innerHTML,/ประเมินครบทุกวิชาแล้ว/);
 });
 check('GPA target reaction follows the selected goal grade',()=>{
   const previous = run('appData.gpaTarget');
@@ -182,6 +191,29 @@ check('storage keys separate guest and accounts',()=>{run(`storageSet('guest_mod
        mergeImported({terms:[{id:901,name:'Imported',subjects:[]}]});
        return appData === previous && !localDirty && storageGet(dataKey()+':recovery') === JSON.stringify(previous);
      } finally { localStorage.setItem = impl; }
+   })()`),true);
+ });
+ check('CSV import keeps existing data and does not queue sync when local save fails',()=>{
+   assert.equal(run(`(()=>{
+     const previous = appData, impl = localStorage.setItem;
+     localDirty = false;
+     localStorage.setItem = (key,value) => {
+       if (key === dataKey()) throw new Error('QuotaExceededError');
+       impl(key,value);
+     };
+     try {
+       const subject = csvSubjects('Test,3,A').subjects;
+       return importCsvSubjects(subject) === false && appData === previous && !localDirty &&
+         storageGet(dataKey()+':recovery') === JSON.stringify(previous);
+     } finally { localStorage.setItem = impl; }
+   })()`),true);
+ });
+ check('CSV import persists courses before applying them',()=>{
+   assert.equal(run(`(()=>{
+     const before = getTerm().subjects.length;
+     const subject = csvSubjects('CSV course,3,A').subjects;
+     return importCsvSubjects(subject) && getTerm().subjects.length === before + 1 &&
+       JSON.parse(storageGet(dataKey())).terms.find(t=>t.id===currentTermId).subjects.length === before + 1;
    })()`),true);
  });
  check('storage failure is handled',()=>{run(`localStorage.setItem=()=>{throw new Error('QuotaExceededError')}`);assert.equal(run(`storageSet('test','x')`),false);});

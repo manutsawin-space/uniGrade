@@ -1481,11 +1481,11 @@ input:checked + .slider:before { transform: translateX(18px); }
       align-items: start;
     }
     .wide-device #main-wrap { scroll-padding-block: 16px 90px; }
-    .wide-device #page-title:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 3px;
-      border-radius: 4px;
-    }
+    #page-title:focus-visible { outline: none !important; }
+    #cm-confirm.confirm-danger { background: var(--red) !important; border-color: var(--red) !important; color: var(--surface, #fff) !important; }
+    .target-state-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .target-state-actions .btn { min-height: 44px; }
+    @media (max-width: 600px) { .target-state-actions { flex-direction: column; } .target-state-actions .btn { width: 100%; } }
     .wide-device #pin-entry-form:focus-visible { outline: 2px solid var(--accent); }
     .workspace-skip { display: none; }
     .wide-device .workspace-skip {
@@ -1825,7 +1825,7 @@ input:checked + .slider:before { transform: translateX(18px); }
 
 <!-- Custom Generic Modal -->
 <div id="custom-modal" class="modal-overlay" hidden aria-hidden="true">
-  <div class="bento-card modal-box" role="dialog" aria-modal="true" aria-labelledby="cm-title" style="max-width: 360px; padding: 24px; text-align: center; border-radius: var(--r-xl);">
+  <div class="bento-card modal-box" role="dialog" aria-modal="true" aria-labelledby="cm-title" aria-describedby="cm-text" style="max-width: 360px; padding: 24px; text-align: center; border-radius: var(--r-xl);">
     <div id="cm-icon" style="width:56px;height:56px;margin:0 auto 12px;border-radius:16px;display:flex;align-items:center;justify-content:center;"></div>
     <div class="modal-title" id="cm-title">Title</div>
     <div style="font-size: 14px; color: var(--ink2); margin-bottom: 20px;" id="cm-text">Text content goes here</div>
@@ -2806,7 +2806,7 @@ input:checked + .slider:before { transform: translateX(18px); }
 
 <script type="module" src="liquid-glass.js?v=2"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-43');
+  import('./app.js?v=pwa-studio-45');
 </script>
 </body>
 </html>
