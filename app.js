@@ -60,10 +60,13 @@ const FEATURE_LIBRARIES = {
 // Chart.js renders on canvas, so it needs explicit typography settings.
 if (window.Chart) Chart.defaults.font.family = 'Noto Sans Thai';
 
-const GP = { 'A':4.0, 'B+':3.5, 'B':3.0, 'C+':2.5, 'C':2.0, 'D+':1.5, 'D':1.0, 'F':0.0, 'W':null };
+const GP = { 'A':4.0, 'B+':3.5, 'B':3.0, 'C+':2.5, 'C':2.0, 'D+':1.5, 'D':1.0, 'F':0.0, 'W':null, 'S':null, 'U':null };
 const DEFAULT_BOUNDARY = { 'A':80, 'B+':75, 'B':70, 'C+':65, 'C':60, 'D+':55, 'D':50, 'F':0 };
 const GRADES = ['A', 'B+', 'B', 'C+', 'C', 'D+', 'D', 'F'];
-const GRADE_COLORS = {'A':'var(--green)','B+':'#34c759','B':'var(--accent)','C+':'#5ac8fa','C':'var(--orange)','D+':'#ffcc00','D':'#ff3b30','F':'var(--red)','W':'var(--ink3)'};
+const PASS_FAIL = { S:'ผ่าน', U:'ไม่ผ่าน' };
+const ENTRY_GRADES = [...GRADES, ...Object.keys(PASS_FAIL)];
+const gradeLabel = letter => PASS_FAIL[letter] ? letter + ' · ' + PASS_FAIL[letter] : letter;
+const GRADE_COLORS = {'A':'var(--green)','B+':'#34c759','B':'var(--accent)','C+':'#5ac8fa','C':'var(--orange)','D+':'#ffcc00','D':'#ff3b30','F':'var(--red)','S':'var(--green)','U':'var(--red)','W':'var(--ink3)'};
 const UI_ICONS = {
   book: '<svg class="ui-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v13m0-13c-2-2-5-2-9-1v13c4-1 7-1 9 1 2-2 5-2 9-1V6c-4-1-7-1-9 1Z"/></svg>',
   check: '<svg class="ui-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>',
@@ -128,7 +131,8 @@ const normalizeSubject = (subject = {}, ids = new Set(), { strictDeadlines = fal
   return {
     id: takeId(subject.id), name: safeText(subject.name || 'ยังไม่ตั้งชื่อวิชา', 120),
     credits: safeNumber(subject.credits, 0, 20), note: safeText(subject.note, 2000),
-    quickMode: !!subject.quickMode, quickGrade: [...GRADES, 'W', 'S', 'U', 'I', 'P', 'NP', 'AU', 'IP', 'V', 'T'].includes(subject.quickGrade) ? subject.quickGrade : null,
+    ...(GRADES.includes(subject.goalGrade) ? {goalGrade:subject.goalGrade} : {}),
+    quickMode: !!subject.quickMode, quickGrade: [...ENTRY_GRADES, 'W', 'I', 'P', 'NP', 'AU', 'IP', 'V', 'T'].includes(subject.quickGrade) ? subject.quickGrade : null,
     regCode: /^\d{6,12}$/.test(subject.regCode || '') ? subject.regCode : '', regStatus: ['pending','hidden','published'].includes(subject.regStatus) ? subject.regStatus : '',
     ...(boundaries ? { customBoundaries: boundaries } : {}),
     categories: Array.isArray(subject.categories) ? subject.categories.map(category => {
@@ -172,7 +176,7 @@ const isFinalized = s => {
 const courseResultStatusHtml = (subject, score, prefix = '') => {
   if (isFinalized(subject)) return `${prefix}ผลจริง`;
   if (subject.quickMode && subject.quickGrade) {
-    const status = { W:'ถอนรายวิชา', S:'ผ่าน' }[subject.quickGrade] || 'มีผลการเรียน';
+    const status = { W:'ถอนรายวิชา', ...PASS_FAIL }[subject.quickGrade] || 'มีผลการเรียน';
     return `<span class="grade-letter">${prefix}${status}</span>`;
   }
   return score !== null ? `${prefix}คาดการณ์` : '';
@@ -289,14 +293,18 @@ modalDockMedia.addEventListener?.('change', () => {
   syncModalInteraction();
   if (activeModal && document.activeElement === document.body) allowModalFocus(activeModal)[0]?.focus();
 });
-const allowModalFocus = modal => [...modal.querySelectorAll(focusableSelector)].filter(el => !el.hidden && el.getClientRects().length);
+const allowModalFocus = modal => [...modal.querySelectorAll(focusableSelector)].filter(el => {
+  if (el.hidden || !el.getClientRects().length || el.closest('[inert]')) return false;
+  const folded = el.closest('details:not([open])');
+  return (!folded || folded.querySelector('summary')?.contains(el)) && getComputedStyle(el).visibility === 'visible';
+});
 const focusableSelector = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 window.openModal = (id) => {
   const modal = document.getElementById(id);
   if (!modal || activeModal === modal || modalStack.some(entry => entry.modal === modal)) return;
   const trigger = document.activeElement;
   if (id === 'settings-gemini-history') {
-    document.getElementById('gemini-history-back').textContent = activeModal?.id === 'gemini-modal' ? 'คำแนะนำจากนวล' : 'ช่วยเหลือ';
+    document.getElementById('gemini-history-back').textContent = activeModal?.id === 'gemini-modal' ? 'คำแนะนำการอ่าน' : 'ช่วยเหลือ';
     renderGeminiLogs();
   }
   if (id === 'pwa-install-modal') {
@@ -327,7 +335,8 @@ window.openModal = (id) => {
     if (activeModal !== modal) return;
     modal.classList.add('open');
     modal.querySelector('.modal-box')?.scrollTo(0, 0);
-    (modal.querySelector('.pin-panel, [autofocus]') || allowModalFocus(modal)[0])?.focus({preventScroll:true});
+    const initial = modal.querySelector('.pin-panel, [autofocus], [data-initial-focus]');
+    (initial?.getClientRects().length ? initial : allowModalFocus(modal)[0])?.focus({preventScroll:true});
   });
 };
 window.closeModal = (id) => {
@@ -366,11 +375,19 @@ document.querySelectorAll('.modal-overlay').forEach(modal => { modal.hidden = tr
 document.addEventListener('keydown', event => {
   if (!activeModal) return;
   if (event.key === 'Escape') { event.preventDefault(); activeModal.id === 'onboarding-overlay' ? dismissOnboard() : closeModal(activeModal.id); return; }
+  if (event.key === 'Enter' && event.target.id === 'cm-input' && !event.isComposing) {
+    event.preventDefault();
+    document.getElementById('cm-confirm').click();
+    return;
+  }
   if (event.key !== 'Tab') return;
   const controls = canUseModalDock() ? [...allowModalFocus(dockContainer), ...allowModalFocus(activeModal)] : allowModalFocus(activeModal);
   if (!controls.length) { event.preventDefault(); return; }
   const first = controls[0], last = controls[controls.length - 1];
-  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+  if (!controls.includes(document.activeElement)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  } else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
 });
 
@@ -650,6 +667,10 @@ const triggerWelcomeAndStart = () => {
   document.getElementById('login-view').hidden = true;
   document.getElementById('pin-entry-view').style.display = 'none';
   hasAppInitialized = true;
+  placeTermSelector();
+  switchView.owner = dataKey();
+  switchView.lastTerm = currentTermId;
+  switchView.positions = new Map();
   loadHideGradesSetting();
   document.getElementById('main-app').style.display = 'flex';
   renderApp();
@@ -787,7 +808,7 @@ document.getElementById('btn-logout')?.addEventListener('click', () => {
 const renderProfile = (user) => {
   const isGuest = storageGet('guest_mode') === 'true';
   if (isGuest) user = null;
-  const pic = appData.userProfilePic || user?.photoURL || "assets/nual-head.webp";
+  const pic = appData.userProfilePic || user?.photoURL || "assets/shore-mark.svg";
   const displayName = appData.profileName || user?.displayName || '';
   const name = displayName || 'ผู้ใช้งาน';
   const email = (user && !user.isAnonymous) ? user.email : 'เก็บข้อมูลในเครื่อง';
@@ -802,7 +823,7 @@ const renderProfile = (user) => {
   document.getElementById('modal-profile-img').src = pic;
   document.getElementById('modal-profile-name').textContent = displayName || 'โปรไฟล์นิสิต';
   document.getElementById('modal-profile-email').textContent = email;
-  document.getElementById('student-profile-preview').src = appData.userProfilePic || user?.photoURL || 'assets/nual-login-wave.webp';
+  document.getElementById('student-profile-preview').src = appData.userProfilePic || user?.photoURL || 'assets/shore-mark.svg';
   const guestImport=document.getElementById('btn-import-guest');if(guestImport)guestImport.hidden=isGuest;
   const syncSection = document.getElementById('local-sync-section');
   if (syncSection) syncSection.style.display = isGuest ? 'block' : 'none';
@@ -1148,7 +1169,7 @@ const calcCumGPA = () => {
 let touchstartX = 0;
 let touchstartY = 0;
 document.addEventListener('touchstart', e => {
-    if (activeModal || e.target.closest('.dock-container, input, textarea, select')) { touchstartX = Infinity; return; }
+    if (activeModal || e.target.closest('dialog, .dock-container, input, textarea, select')) { touchstartX = Infinity; return; }
     touchstartX = e.changedTouches[0].screenX;
     touchstartY = e.changedTouches[0].screenY;
 }, {passive: true});
@@ -1190,8 +1211,6 @@ const confirmDiscardSubject = proceed => {
   modalReturnFocus = draftName;
 };
 const compactTermLayout = matchMedia('(max-width: 900px)');
-const termSelector = document.querySelector('#top-nav .term-selector');
-const termSelectorHome = termSelector.parentElement;
 const termSelect = document.getElementById('term-select');
 const pageHeading = document.querySelector('#main-wrap .page-heading');
 const placeDashboardActions = () => {
@@ -1199,17 +1218,18 @@ const placeDashboardActions = () => {
   const anchor = dashboard?.querySelector('.dashboard-actions-anchor');
   const actions = pageHeading.querySelector('.dashboard-actions') || dashboard?.querySelector('.dashboard-actions');
   if (!anchor || !actions) return;
-  const showInHeading = currentView === 'dashboard' && !dashboard.classList.contains('dashboard-onboarding') && !compactTermLayout.matches;
-  if (showInHeading) pageHeading.append(actions);
+  const showInHeading = currentView === 'dashboard' && !compactTermLayout.matches;
+  const slot = dashboard.querySelector('.mobile-reg-slot');
+  if (compactTermLayout.matches && slot) slot.append(actions);
+  else if (showInHeading) pageHeading.append(actions);
   else anchor.after(actions);
 };
+const mobileTitles = {dashboard:'UniGrade', subjects:'รายวิชา', targets:'เป้าหมาย', analytics:'วิเคราะห์', calendar:'ปฏิทิน', settings:'ตั้งค่า', subject:'รายละเอียดวิชา'};
 const placeTermSelector = () => {
-  const inHeading = compactTermLayout.matches && ['subjects', 'targets'].includes(currentView);
-  const destination = inHeading ? pageHeading : termSelectorHome;
-  if (termSelector.parentElement === destination) return;
-  const restoreFocus = document.activeElement === termSelect;
-  destination.append(termSelector);
-  if (restoreFocus) termSelect.focus({preventScroll:true});
+  const nav = document.getElementById('top-nav');
+  nav.dataset.screen = currentView;
+  nav.querySelector('.mobile-app-brand strong').textContent =
+    currentView === 'subject' && subjectDraft ? 'เพิ่มวิชา' : mobileTitles[currentView];
 };
 termSelect.addEventListener('change', () => {
   const id = Number(termSelect.value);
@@ -1231,6 +1251,21 @@ const switchView = (view, subjId = null, fromHistory = false) => {
     confirmDiscardSubject(() => switchView(view, subjId, fromHistory));
     return;
   }
+  const mobile = matchMedia('(max-width:900px)').matches;
+  const wrap = document.getElementById('main-wrap');
+  const positions = switchView.positions ||= new Map();
+  const owner = mobile ? dataKey() : null;
+  if (switchView.owner !== owner) {
+    positions.clear();
+    switchView.owner = owner;
+    switchView.lastTerm = null;
+  }
+  if (mobile && currentView !== 'subject' && switchView.lastTerm === currentTermId) {
+    positions.set(currentView, wrap.scrollTop);
+  }
+  if (switchView.lastTerm !== currentTermId) positions.clear();
+  switchView.lastTerm = currentTermId;
+  const restoreY = mobile && currentView !== view ? positions.get(view) || 0 : 0;
   if (view === 'subject' && (currentView !== 'subject' || currentSubjId !== subjId)) {
     selectedFinalTarget = null;
     if (currentView !== 'subject') window.prevView = currentView;
@@ -1274,13 +1309,18 @@ const switchView = (view, subjId = null, fromHistory = false) => {
   }
   
   document.querySelectorAll('.dock-item[data-view]').forEach(btn => {
-    const isMatch = btn.dataset.view === view || (view === 'subject' && btn.dataset.view === 'subjects') || (view === 'calendar' && btn.dataset.view === 'dashboard');
+    const isMatch = btn.dataset.view === view || (view === 'subject' && btn.dataset.view === 'subjects');
     btn.classList.toggle('active', isMatch);
     if (isMatch) btn.setAttribute('aria-current', 'page');
     else btn.removeAttribute('aria-current');
   });
   
-  document.getElementById('main-wrap').scrollTop = 0; renderApp();
+  renderApp();
+  wrap.scrollTop = restoreY;
+  if (mobile && targetEl && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const transform = view === 'subject' ? 'translateX(18px)' : 'translateY(5px)';
+    targetEl.animate([{opacity:.65,transform},{opacity:1,transform:'none'}], {duration:180,easing:'ease-out'});
+  }
   if(!fromHistory && !subjectDraft && !location.hash.startsWith('#s=')){
     const route=new URLSearchParams({view,term:String(currentTermId)});if(view==='subject'&&currentSubjId)route.set('subject',String(currentSubjId));
     const hash='#'+route.toString();if(location.hash!==hash)history.pushState(null,'',hash);
@@ -1302,13 +1342,23 @@ const restoreRoute = () => {
     switchView(view, view === 'subject' ? subject : null, true);
   });
 };
-window.addEventListener('popstate',restoreRoute);
+window.addEventListener('popstate', () => {
+  // A history navigation must not leave editors bound to the previous route.
+  const finderDialog = document.getElementById('finder');
+  if (finderDialog?.open) finderDialog.close();
+  while (activeModal) closeModal(activeModal.id);
+  restoreRoute();
+});
 
 
 document.querySelectorAll('.dock-item[data-view]').forEach(button => {
   button.addEventListener('click', () => {
     if (activeModal && !canUseModalDock()) return;
     while (activeModal) closeModal(activeModal.id);
+    if (compactTermLayout.matches && currentView === button.dataset.view) {
+      document.getElementById('main-wrap').scrollTo({top:0, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+      return;
+    }
     switchView(button.dataset.view);
     if (!activeModal) button.focus({preventScroll:true});
   });
@@ -1548,10 +1598,20 @@ const renderSchedule = d => {
     return `<a class="dashboard-deadline" href="${escapeHTML(appData.calendar.sourceUrl)}" target="_blank" rel="noopener noreferrer">${dateBadge(d.start)}<span class="deadline-detail"><strong>${escapeHTML(d.title)}</strong><small>${escapeHTML(regScheduleLabel(d))}</small></span>${UI_ICONS.chevron}</a>`;
   }
   const date = d.dl + 'T00:00:00+07:00';
-  return `<button class="dashboard-deadline" type="button" onclick="window.switchView('subject', ${Number(d.sId)})">${dateBadge(date)}<span class="deadline-detail"><strong>${escapeHTML(d.item)}</strong><small>${escapeHTML(d.subj)}</small></span><span class="deadline-desktop-date">${dateLabel(date)}</span>${UI_ICONS.chevron}</button>`;
+  return `<div class="entry-row"><button class="dashboard-deadline" type="button" onclick="window.switchView('subject', ${Number(d.sId)})">${dateBadge(date)}<span class="deadline-detail"><strong>${escapeHTML(d.item)}</strong><small>${escapeHTML(d.subj)}</small></span><span class="deadline-desktop-date">${dateLabel(date)}</span>${UI_ICONS.chevron}</button>
+    <button type="button" class="entry-action" data-entry-subject="${Number(d.sId)}" data-category="${Number(d.categoryId)}" data-item="${Number(d.itemId)}" aria-label="แก้ไข ${escapeHTML(d.item)} วิชา ${escapeHTML(d.subj)}">แก้ไข</button></div>`;
 };
 
 const useWideWorkspace = document.documentElement.classList.contains('wide-device');
+let bookOwner;
+const scoreInput = (subject, category, item) => `
+  <span class="inline-score" data-grade-sensitive>
+    <input type="number" inputmode="decimal" step="any" min="0" max="${item.maxScore}"
+      value="${item.score}" placeholder="–" data-inline-score="${subject.id}-${category.id}-${item.id}"
+      aria-label="คะแนน ${escapeHTML(item.name)} วิชา ${escapeHTML(subject.name)} เต็ม ${item.maxScore}">
+    <span>/ ${item.maxScore}</span>
+  </span>`;
+
 const renderDashboard = () => {
   const subjects = getSubjects(), termR = calcTermGPA(getTerm()), cum = calcCumGPA();
   const priorHowTo = document.getElementById('howto-details');
@@ -1583,151 +1643,358 @@ const renderDashboard = () => {
         ? `ต้องทำ GP เฉลี่ย ${required.toFixed(2)} ใน ${remainingCount} วิชาที่เหลือ`
         : 'เป้าหมายนี้ต้องใช้ GP มากกว่า 4.00 ในวิชาที่เหลือ';
 
-  const courseRows = subjects.map((s, index) => {
-    const result = calcSubject(s), grade = scoreToGrade(result.score, s);
-    const creditCount = safeNumber(s.credits, 0, 20);
-    const credits = `${creditCount} หน่วยกิต`;
-    const status = courseResultStatusHtml(s, result.score, useWideWorkspace ? '' : ' · ');
-    const actionLabel = useWideWorkspace ? '' : ` aria-label="เปิดวิชา ${escapeHTML(s.name)}"`;
-    return `<button class="dashboard-course" type="button" onclick="window.switchView('subject', ${Number(s.id)})"${actionLabel}>
-      ${courseIcon(index)}
-      <span class="course-name">${escapeHTML(s.name)}<small>${useWideWorkspace ? status || 'ยังไม่มีเกรด' : credits + status}</small></span>
-      <span class="course-credits">${useWideWorkspace ? creditCount : credits}</span>
-      <span class="course-grade grade-letter tag ${grade.letter}">${grade.letter}</span>
-      <span class="course-arrow" aria-hidden="true">${UI_ICONS.chevron}</span>
-    </button>`;
+  const dashboard = document.getElementById('view-dashboard');
+  const term = getTerm();
+  const gradesHidden = document.documentElement.classList.contains('hide-grades');
+  const gradeOptions = ENTRY_GRADES.map(letter => `<option>${letter}</option>`).join('');
+  const awaitingResult = s => s.quickMode ? !s.quickGrade : !isFinalized(s);
+  const courseRows = subjects.map((s) => {
+    const r = calcSubject(s), grade = scoreToGrade(r.score, s);
+    const label = escapeHTML(s.name);
+    const code = s.regCode ? escapeHTML(s.regCode) : '—';
+    const directGrade = s.quickMode || !s.categories.length;
+    const items = s.categories.flatMap(c => c.items);
+    const counted = items.filter(i => i.score !== '').length;
+    const statusText = directGrade ? (s.quickGrade ? 'เกรดรวบยอด' : 'รอผลเกรด') : (items.length ? `คะแนน ${counted}/${items.length} รายการ` : 'ยังไม่บันทึกคะแนน');
+    return `<div class="reg-row ledger-row" role="row" data-course="${s.id}" data-pending="${awaitingResult(s)}">
+      <span class="reg-code grade-letter" role="cell">${code}</span>
+      <button class="reg-title ledger-title" type="button" onclick="switchView('subject',${s.id})" aria-label="เปิดวิชา ${label}">
+        <span class="course-spine" aria-hidden="true"></span><strong>${label}</strong>
+        <small>${statusText}<span class="mobile-meta"> · ${s.credits} นก.${s.regCode ? ' · ' + code : ''}</span></small>
+      </button>
+      <span class="reg-credits grade-letter" role="cell">${s.credits}</span>
+      <span class="reg-grade-cell" role="cell">
+        ${directGrade && !gradesHidden ? `<select class="ledger-grade" aria-label="เลือกเกรด ${label}" data-grade-for="${s.id}">
+          ${ENTRY_GRADES.includes(s.quickGrade) ? '' : '<option value="" selected>' + escapeHTML(s.quickGrade || '–') + '</option>'}${gradeOptions}
+        </select>` : `<strong class="grade-letter tag ${escapeHTML(grade.letter)}">${grade.letter}</strong>`}
+      </span>
+      <span class="reg-action-cell" role="cell">
+        <button type="button" class="entry-action" data-entry-subject="${s.id}" aria-label="${directGrade ? 'แก้ไขเกรด' : 'เพิ่มคะแนน'} วิชา ${label}">${directGrade ? 'แก้ไข' : 'เพิ่มคะแนน'}</button>
+      </span>
+    </div>`;
   }).join('');
   const schedules = getStudySchedule();
-  const deadlineRows = schedules.slice(0, 3).map(renderSchedule).join('');
-
-  const showRegIntro=!appData.calendar && !appData.regSync && !appData.terms.some(t=>t.subjects.length) && storageGet((dataKey() || 'st_data:guest')+':reg-intro-dismissed')!=='true';
-  const dashboard = document.getElementById('view-dashboard');
-  dashboard.classList.toggle('dashboard-onboarding', showRegIntro);
+  const showTrend = appData.terms.filter(t => calcTermGPA(t).gpa !== null).length > 1;
+  const pct = termR.gpa === null || !goal ? 0 : Math.min(100, termR.gpa / goal * 100);
+  const creditTotal = subjects.reduce((sum,s) => sum + Number(s.credits),0);
   if (currentView === 'dashboard') {
-    document.getElementById('page-title').textContent = showRegIntro ? 'เริ่มต้น UniGrade' : 'ภาพรวมการเรียน';
-    document.getElementById('page-description').textContent = showRegIntro ? '' : termDescription(getTerm());
+    document.getElementById('page-title').textContent = 'ภาพรวมการเรียน';
+    document.getElementById('page-description').textContent = termDescription(term);
   }
-  const dashboardActionsAnchor = dashboard.querySelector('.dashboard-actions-anchor');
-  const headingActions = pageHeading.querySelector('.dashboard-actions');
-  if (dashboardActionsAnchor && headingActions) dashboardActionsAnchor.after(headingActions);
+  const owner = dataKey();
+  const sameTerm = dashboard.dataset.term === String(term.id) && bookOwner === owner;
+  const oldForm = sameTerm && dashboard.querySelector('#fast-course');
+  const adding = !subjects.length || (oldForm && !oldForm.hidden);
+  const pendingOnly = sameTerm && dashboard.querySelector('#pending-courses')?.getAttribute('aria-pressed') === 'true';
+  const keepName = oldForm ? oldForm.elements.course.value : '';
+  const keepCredits = oldForm ? oldForm.elements.credits.value : '3';
+  const keepMode = oldForm ? oldForm.elements.mode.value : '';
+  const filter = sameTerm ? dashboard.querySelector('#find-course')?.value || '' : '';
+  dashboard.dataset.term = term.id;
+  bookOwner = owner;
+  pageHeading.querySelector('.dashboard-actions')?.remove();
   dashboard.innerHTML = `
-    ${useWideWorkspace ? `<section class="dashboard-goal workspace-overview" aria-label="สรุปผลการเรียนเทอมนี้">
-      <dl class="workspace-metrics">
-        <div class="workspace-metric"><dt>GPA เทอมนี้</dt><dd class="grade-letter">${termR.gpa === null ? '–' : termR.gpa.toFixed(2)}</dd></div>
-        <div class="workspace-metric"><dt>GPA สะสม</dt><dd class="grade-letter">${cum.gpa === null ? '–' : cum.gpa.toFixed(2)}</dd></div>
-        <div class="workspace-metric"><dt>หน่วยกิตเทอมนี้</dt><dd>${completedCredits + remainingCredits}<small>ประเมินแล้ว ${completedCredits}</small></dd></div>
-      </dl>
-      <div class="workspace-target">
-        <h2>เป้าหมาย GPA <span class="grade-letter">${goal.toFixed(2)}</span></h2>
-        <p class="grade-letter ${isReachable ? '' : 'goal-alert'}">${goalMessage}</p>
-        <button class="gpa-hero-target" type="button" onclick="window.switchView('targets')">วางแผนเกรด ${UI_ICONS.arrowUpRight}</button>
-      </div>
-    </section>` : `<section class="dashboard-goal" aria-label="สรุปผลการเรียนเทอมนี้">
-      <div class="gpa-hero-summary">
-        <div class="gpa-hero-copy">
-          <h2>GPA เทอมนี้</h2>
-          <strong class="gpa-hero-value grade-letter">${termR.gpa === null ? '–' : termR.gpa.toFixed(2)}</strong>
-          <button class="gpa-hero-target" type="button" onclick="window.switchView('targets')">
-            <span class="grade-letter">เป้าหมาย ${goal.toFixed(2)}</span>
-            <span class="gpa-hero-track grade-letter" aria-hidden="true"><span style="width:${Math.min(100, goal / 4 * 100)}%"></span></span>
-          </button>
-        </div>
-        <picture class="gpa-mascot" aria-hidden="true">
-          <source media="(min-width: 901px)" srcset="assets/nual-gpa-book.webp" width="275" height="244">
-          <img src="assets/nual-gpa-book.webp" width="150" height="133" alt="">
-        </picture>
-      </div>
-      <button type="button" class="gpa-hero-footer" onclick="window.switchView('targets')">
-        <span>สะสม <strong class="grade-letter">${cum.gpa === null ? '–' : cum.gpa.toFixed(2)}</strong></span>
-        <span>${completedCredits + remainingCredits} หน่วยกิตในเทอมนี้</span>
-        <span class="sr-only">วางแผนเกรด</span>
-        ${UI_ICONS.arrowUpRight}
-      </button>
-      <p class="gpa-hero-note grade-letter ${isReachable ? '' : 'goal-alert'}"${isReachable ? ' hidden' : ''}>${goalMessage}</p>
-    </section>`}
     <span class="dashboard-actions-anchor" hidden></span>
     <div class="dashboard-actions no-print">
-      <button class="btn btn-outline" type="button" onclick="updateRegNow()" data-reg-update>${UI_ICONS.sync} อัปเดต REG</button>
-      <button class="btn btn-accent" type="button" onclick="startSubjectDraft()">${UI_ICONS.plus} เพิ่มรายวิชา</button>
+      <button class="btn btn-outline" type="button" onclick="updateRegNow()" data-reg-update aria-label="${appData.regSync ? 'อัปเดตข้อมูล REG' : 'นำเข้าจาก BUU REG'}">${UI_ICONS.sync} <span class="reg-short">REG</span><span class="reg-long">${appData.regSync ? 'อัปเดตข้อมูล REG' : 'นำเข้าจาก BUU REG'}</span></button>
     </div>
-    ${showRegIntro ? `<section class="buu-first-use" aria-labelledby="buu-first-title">
-      <div class="buu-first-card"><img src="assets/nual-login-wave.webp" width="196" height="174" alt=""><h2 id="buu-first-title">สมุดเกรดของคุณ</h2><p>เชื่อม BUU REG เพื่อดึงรายวิชา<br>เกรด และปฏิทินการศึกษา</p></div>
-      <div class="buu-first-actions"><button type="button" class="btn btn-accent" onclick="openBuuImport()" data-reg-update>${UI_ICONS.sync} เชื่อมต่อ BUU REG</button><button type="button" class="btn btn-outline" onclick="dismissRegIntro(); startSubjectDraft()">${UI_ICONS.plus} กรอกรายวิชาเอง</button></div>
-      <button type="button" class="text-link buu-first-help" id="buu-first-help" aria-controls="howto-details" aria-expanded="${howToExpanded}">ดูวิธีใช้งาน</button>
-    </section>` : ''}
-    <section class="dashboard-index ani" aria-label="รายวิชาในเทอมนี้">
-      <div class="dashboard-section-head"><h2>รายวิชาเทอมนี้</h2><button type="button" class="text-link" onclick="window.switchView('subjects')">${useWideWorkspace ? 'ดูรายวิชาทั้งหมด' : 'ดูทั้งหมด'}</button></div>
-      ${subjects.length ? `${useWideWorkspace ? '<div class="workspace-course-head" aria-hidden="true"><span>รายวิชา</span><span>หน่วยกิต</span><span class="grade-letter">เกรด</span></div>' : ''}<div class="dashboard-courses">${courseRows}</div>` : emptyStateHTML('book', 'ยังไม่มีรายวิชา', 'เพิ่มวิชาแรกเพื่อเริ่มวางแผนเป้าหมาย', `<button class="btn btn-accent" onclick="window.switchView('subjects'); document.getElementById('btn-add-subject').click();">เพิ่มรายวิชา</button>`)}
+
+    <section class="record-sheet" aria-label="สรุปผลการเรียน">
+      ${!subjects.length ? `<div class="term-welcome">
+        <h2>เริ่มต้นเทอมนี้</h2>
+        <p>เพิ่มวิชาเองด้านล่าง หรือนำเข้าจาก BUU REG<br>${cum.gpa === null ? "เมื่อบันทึกเกรดแล้ว คุณจะเห็น GPA ที่นี่" : gradesHidden ? "" : "GPA สะสม " + cum.gpa.toFixed(2)}</p>
+        <button class="record-plan-btn" type="button" onclick="switchView('targets')">ตั้งเป้าหมาย GPA ${UI_ICONS.arrowUpRight}</button>
+      </div>` : `<div class="record-cell record-primary">
+        <span class="record-label">GPA ภาคเรียนนี้</span>
+        <strong class="record-value grade-letter">${termR.gpa === null ? '–' : termR.gpa.toFixed(2)}</strong>
+        ${termR.gpa !== null && goal > 0 ? `<div class="record-bar" aria-hidden="true"><span style="width:${pct.toFixed(1)}%"></span></div><small class="record-sub">${termR.gpa >= goal ? "ถึงเป้าในขณะนี้" : "อีก " + (goal - termR.gpa).toFixed(2) + " ถึงเป้า"}</small>` : `<small class="record-sub">${subjects.length ? 'ยังไม่มีเกรด' : 'ยังไม่มีรายวิชาในภาคเรียนนี้'}</small>`}
+      </div>
+      <div class="record-cell">
+        <span class="record-label">GPA สะสม</span>
+        <strong class="record-value grade-letter">${cum.gpa === null ? '–' : cum.gpa.toFixed(2)}</strong>
+      </div>
+      <div class="record-cell">
+        <span class="record-label">หน่วยกิต<span class="credit-detail">ลงทะเบียน</span></span>
+        <strong class="record-value grade-letter">${creditTotal}</strong>
+        <small class="record-sub">ประเมินแล้ว ${completedCredits} / ${completedCredits + remainingCredits} หน่วยกิต</small>
+      </div>
+      <div class="record-cell record-target">
+        <div class="record-target-head">
+          <span class="record-label">เป้าหมาย GPA</span>
+          <strong class="record-target-val grade-letter">${goal.toFixed(2)}</strong>
+        </div>
+        <p class="record-target-msg grade-letter">${goalMessage}</p>
+        <button class="record-plan-btn" type="button" onclick="switchView('targets')">วางแผนเกรด ${UI_ICONS.arrowUpRight}</button>
+      </div>`}
     </section>
-    <section class="dashboard-side ani" aria-label="กำหนดการใกล้ถึง">
-      <div class="dashboard-section-head"><h2>กำหนดการถัดไป</h2><button type="button" class="text-link" id="btn-open-study-calendar" onclick="switchView('calendar')">ดูปฏิทิน</button></div>
-      ${schedules.length ? `<div class="dashboard-deadlines">${deadlineRows}</div>` : '<p class="dashboard-empty">ยังไม่มีกำหนดการถัดไป</p>'}
-      <button type="button" class="btn btn-outline dashboard-calendar-export" onclick="openCalendarExport()">ส่งออก .ics</button>
+
+    <section class="reg-panel ledger-main" aria-label="ตารางรายวิชาภาคเรียนปัจจุบัน">
+      <div class="reg-panel-head">
+        <div class="reg-panel-title">
+          <h2>${subjects.length ? 'รายวิชา (' + subjects.length + ')' : 'เพิ่มวิชาแรก'}</h2>
+        </div>
+        <div class="reg-panel-tools"><span class="mobile-reg-slot"></span>
+
+          ${subjects.length ? `<button type="button" class="text-link" onclick="switchView('subjects')">จัดการ</button>
+          <button type="button" id="toggle-course" class="btn btn-accent" aria-controls="fast-course" aria-expanded="${!!adding}">${adding ? 'ปิดฟอร์ม' : UI_ICONS.plus + ' เพิ่มวิชา'}</button>` : ''}
+        </div>
+      </div>
+
+      ${subjects.length ? `
+      <div class="course-filters">
+        <input type="search" id="find-course" aria-label="ค้นหารายวิชา" placeholder="ค้นหาชื่อหรือรหัสวิชา">
+        <button id="pending-courses" type="button" aria-pressed="${!!pendingOnly}">รอผล (${subjects.filter(awaitingResult).length})</button>
+      </div>
+      <div class="reg-table" role="table" aria-label="รายการรายวิชา">
+        <div class="reg-table-head" role="row">
+          <span role="columnheader">รหัสวิชา</span>
+          <span role="columnheader">ชื่อรายวิชา / สถานะ</span>
+          <span role="columnheader" class="col-center">นก.</span>
+          <span role="columnheader" class="col-center">เกรด</span>
+          <span role="columnheader" class="col-right">ดำเนินการ</span>
+        </div>
+        <div class="reg-table-body">${courseRows}</div>
+      </div>
+      <p class="ledger-none" role="status" hidden>ไม่พบวิชาที่ตรงกับตัวกรอง</p>` : ''}
+
+      <form id="fast-course" ${adding ? "" : "hidden"} class="reg-quick-add" aria-label="เพิ่มรายวิชาด่วน">
+        <label><span class="field-name">ชื่อรายวิชา</span><input name="course" autocomplete="off" maxlength="120" placeholder="เช่น แคลคูลัส" required></label>
+        <label><span class="field-name">หน่วยกิต</span><input name="credits" type="number" inputmode="decimal" min="0" max="20" step="any" required value="3" title="หน่วยกิต"></label>
+        <label class="fast-mode"><span class="field-name">การประเมิน</span><select name="mode" title="รูปแบบการประเมิน"><option value="">คะแนนย่อย</option><option value="pending">รอเกรด</option>${gradesHidden ? '' : gradeOptions}</select></label>
+        <button class="btn btn-accent" type="submit">${UI_ICONS.plus} เพิ่มวิชา</button>
+      </form>
     </section>
-    <section class="dashboard-history" aria-label="แนวโน้มผลการเรียน">
-      <div class="dashboard-section-head"><h2>แนวโน้ม GPA</h2></div>
-      <div class="history-chart"><canvas id="chart-dashboard-trend" role="img" aria-label="แนวโน้ม GPA รายเทอม"></canvas></div>
-      ${useWideWorkspace ? '<details class="workspace-trend-values grade-letter"><summary>ดู GPA รายเทอม</summary><table><thead><tr><th scope="col">เทอม</th><th scope="col">GPA</th></tr></thead><tbody></tbody></table></details>' : ''}
-    </section>
-    <button type="button" class="dashboard-coach" onclick="openGeminiCoach('term')">
-      <span class="dashboard-coach-art" aria-hidden="true"><img src="assets/nual-gpa-book.webp" width="128" height="114" alt=""></span>
-      <span class="dashboard-coach-copy">
-        <strong class="dashboard-coach-title">วางแผนการอ่านกับนวล</strong>
-        <span class="dashboard-coach-description">เลือกวิชาและเวลาว่าง แล้วให้นวลช่วยจัดแผนอ่านรายสัปดาห์</span>
-        <span class="dashboard-coach-action">เริ่มวางแผน<span aria-hidden="true">${UI_ICONS.arrowUpRight}</span></span>
-      </span>
-    </button>
+
+    <aside class="dash-rail" aria-label="กำหนดการและสถิติ">
+      <section class="reg-panel ledger-agenda ${schedules.length ? "" : "agenda-clear"}">
+        <div class="reg-panel-head">
+          <h2>กำหนดการสำคัญ</h2>
+          <button type="button" class="text-link" id="btn-open-study-calendar" onclick="switchView('calendar')">ทั้งหมด ${UI_ICONS.chevron}</button>
+        </div>
+        <div class="reg-agenda-body">
+          ${schedules.length ? schedules.slice(0,3).map(renderSchedule).join('') : '<p class="ledger-none">ยังไม่มีกำหนดการเร็ว ๆ นี้</p>'}
+        </div>
+        <div class="reg-panel-foot">
+          <button class="text-link agenda-export" type="button" onclick="openCalendarExport()">ส่งออกไฟล์ปฏิทิน (.ics) ${UI_ICONS.arrowUpRight}</button>
+        </div>
+      </section>
+
+      <section class="reg-panel dashboard-history ledger-history" ${showTrend ? "" : "hidden"} aria-label="แนวโน้ม GPA">
+        <div class="reg-panel-head">
+          <h2>แนวโน้ม GPA</h2>
+          <button class="text-link" type="button" onclick="switchView('analytics')">รายงานผล ${UI_ICONS.chevron}</button>
+        </div>
+        <div class="history-chart"><canvas id="chart-dashboard-trend" role="img" aria-label="แนวโน้ม GPA รายเทอม"></canvas></div>
+        <details class="workspace-trend-values grade-letter"><summary>ตารางตัวเลข GPA รายภาคเรียน</summary><table><thead><tr><th scope="col">ภาคเรียน</th><th scope="col">GPA</th></tr></thead><tbody></tbody></table></details>
+      </section>
+
+      <button type="button" class="reg-advisor study-link" onclick="openGeminiCoach('term')">
+        <span class="reg-advisor-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg></span>
+        <span><strong>ระบบวิเคราะห์แผนการอ่าน (AI)</strong><small>ประเมินจุดแข็งและจัดตารางทบทวนตามเวลาที่มี</small></span>
+        ${UI_ICONS.chevron}
+      </button>
+    </aside>
+
     <details class="dashboard-howto ani" id="howto-details" ${howToExpanded ? 'open' : ''}>
       <summary aria-controls="howto-content">
         <div class="howto-head">
-          <span class="howto-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.3-3 4"/><path d="M12 17h.01"/></svg></span>
-          <span><h2>คู่มือการใช้งาน</h2><p>เริ่มต้นใช้ UniGrade และไปยังเมนูที่ต้องการได้ทันที</p></span>
+          <span class="howto-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.3-3 4"/><path d="M12 17h.01"/></svg></span>
+          <span><h2>วิธีใช้งาน</h2></span>
         </div>
-        <span class="howto-chevron" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+        <span class="howto-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span>
       </summary>
       <div class="howto-body" id="howto-content">
         <div class="howto-steps">
-          <button type="button" class="howto-step" onclick="openBuuImport()" data-reg-update><span class="howto-step-icon">${UI_ICONS.sync}</span><span><strong>นำเข้าจาก BUU REG</strong><small>เลือกรายวิชา เกรด และปฏิทินที่ต้องการนำเข้า</small></span>${UI_ICONS.chevron}</button>
-          <button type="button" class="howto-step" onclick="startSubjectDraft()"><span class="howto-step-icon">${UI_ICONS.book}</span><span><strong>เพิ่มวิชาและบันทึกคะแนน</strong><small>กรอกเกรดรวบยอด หรือทยอยบันทึกคะแนนย่อย</small></span>${UI_ICONS.chevron}</button>
-          <button type="button" class="howto-step" onclick="switchView('targets')"><span class="howto-step-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><span><strong>วางเป้าหมาย GPA</strong><small>ดูคะแนนที่ยังต้องทำและวางแผนสำหรับสอบปลายภาค</small></span>${UI_ICONS.chevron}</button>
-          <button type="button" class="howto-step" onclick="switchView('calendar')"><span class="howto-step-icon">${UI_ICONS.calendar}</span><span><strong>ดูปฏิทินการเรียน</strong><small>ตรวจวันส่งงาน วันสอบ และกำหนดการจาก REG</small></span>${UI_ICONS.chevron}</button>
+          <button type="button" class="howto-step" onclick="openBuuImport()" data-reg-update><span class="howto-step-icon">${UI_ICONS.sync}</span><span><strong>นำเข้าจาก BUU REG</strong><small>ดึงรายวิชา เกรด และปฏิทินการศึกษา</small></span>${UI_ICONS.chevron}</button>
+          <button type="button" class="howto-step" onclick="startSubjectDraft()"><span class="howto-step-icon">${UI_ICONS.book}</span><span><strong>เพิ่มวิชาและบันทึกคะแนน</strong><small>รองรับทั้งเกรดรวบยอดและคะแนนย่อย</small></span>${UI_ICONS.chevron}</button>
+          <button type="button" class="howto-step" onclick="switchView('targets')"><span class="howto-step-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><span><strong>จำลองเป้าหมาย GPA</strong><small>คำนวณเกรดขั้นต่ำในวิชาที่เหลือ</small></span>${UI_ICONS.chevron}</button>
+          <button type="button" class="howto-step" onclick="switchView('calendar')"><span class="howto-step-icon">${UI_ICONS.calendar}</span><span><strong>ปฏิทินการศึกษา</strong><small>ตรวจกำหนดส่งงาน สอบ และปฏิทิน REG</small></span>${UI_ICONS.chevron}</button>
         </div>
         <div class="howto-bottom">
-          <button type="button" class="btn btn-outline" onclick="openModal('pwa-install-modal')">ติดตั้ง UniGrade</button>
-          <button type="button" class="btn btn-accent" onclick="openInfoTab('guide')">อ่านคู่มือทั้งหมด ${UI_ICONS.chevron}</button>
+          <button type="button" class="btn btn-outline" onclick="openModal('pwa-install-modal')">ติดตั้งเว็บแอป</button>
+          <button type="button" class="btn btn-accent" onclick="openInfoTab('guide')">เปิดคู่มือฉบับเต็ม ${UI_ICONS.chevron}</button>
         </div>
       </div>
     </details>
   `;
 
-  if (showRegIntro) {
-    const help = document.getElementById('howto-details');
-    const trigger = document.getElementById('buu-first-help');
-    trigger.addEventListener('click', () => {
-      help.open = !help.open;
-      if (help.open) help.scrollIntoView({block:'nearest'});
+  const form = dashboard.querySelector('#fast-course');
+  const toggle = dashboard.querySelector('#toggle-course');
+  const setAdding = open => {
+    if (!toggle) return;
+    form.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.innerHTML = open ? 'ปิดฟอร์ม' : UI_ICONS.plus + ' เพิ่มวิชา';
+    (open ? form.elements.course : toggle).focus();
+  };
+  if (toggle) toggle.onclick = () => setAdding(form.hidden);
+  form.onkeydown = e => { if (e.key === 'Escape') setAdding(false); };
+  form.elements.course.value = keepName;
+  form.elements.credits.value = keepCredits;
+  if (!gradesHidden) form.elements.mode.value = keepMode;
+  const isCurrent = () => currentView === 'dashboard' && owner === dataKey() && getTerm() === term;
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (!isCurrent()) return;
+    const name = safeText(form.elements.course.value);
+    if (!name) { form.elements.course.focus(); toast('กรุณาระบุชื่อวิชา', true); return; }
+    if (subjects.length >= 500) { toast('เทอมหนึ่งรองรับไม่เกิน 500 วิชา', true); return; }
+    const mode = form.elements.mode.value;
+    if (ENTRY_GRADES.includes(mode) && document.documentElement.classList.contains('hide-grades')) return;
+    const subject = normalizeSubject({
+      name, credits:form.elements.credits.valueAsNumber, quickMode:!!mode,
+      quickGrade:ENTRY_GRADES.includes(mode) ? mode : null, categories:newCourseCategories()
     });
-    help.addEventListener('toggle', () => trigger.setAttribute('aria-expanded', String(help.open)));
-  } else {
-    renderGpaTrend('chart-dashboard-trend', 'dashTrend');
+    term.subjects.push(subject);
+    if (!saveData({requireLocal:true})) {
+      term.subjects.pop();
+      bustCache();
+      toast('บันทึกไม่ได้ กรุณาลองอีกครั้ง',true);
+      return;
+    }
+    form.elements.course.value = '';
+    if (ENTRY_GRADES.includes(mode)) form.elements.mode.value = 'pending';
+    if (search) search.value = '';
+    dashboard.querySelector('#pending-courses')?.setAttribute('aria-pressed','false');
+    form.hidden = true;
+    renderApp();
+    dashboard.querySelector('#toggle-course')?.focus({preventScroll:true});
+    toast('เพิ่มรายวิชาแล้ว');
+  };
+  const search = dashboard.querySelector('#find-course');
+  if (search) {
+    const pending = dashboard.querySelector('#pending-courses');
+    const rows = [...dashboard.querySelectorAll('.ledger-row')];
+    const applyFilter = () => {
+      const query = search.value.trim().toLowerCase();
+      rows.forEach((row,i) => {
+        const subject = subjects[i];
+        row.hidden = (pending.getAttribute('aria-pressed') === 'true' && row.dataset.pending !== 'true') || ![subject.name,subject.regCode].some(text => (text || '').toLowerCase().includes(query));
+      });
+      dashboard.querySelector('.ledger-none').hidden = rows.some(row => !row.hidden);
+    };
+    search.value = filter;
+    search.oninput = applyFilter;
+    pending.onclick = () => {
+      pending.setAttribute('aria-pressed', String(pending.getAttribute('aria-pressed') !== 'true'));
+      applyFilter();
+    };
+    applyFilter();
   }
+  dashboard.querySelectorAll('[data-grade-for]').forEach(select => {
+    const subject = subjects.find(s => s.id === Number(select.dataset.gradeFor));
+    const original = subject.quickGrade;
+    if (ENTRY_GRADES.includes(original)) { select.value = original; select.dataset.grade = original; }
+    select.onchange = () => {
+      const next = select.value;
+      select.dataset.grade = next;
+      const row = select.closest('.ledger-row');
+      const edit = row.querySelector('.entry-action');
+      if (!next || next === original) {
+        select.dataset.grade = original || '';
+        edit.textContent = 'แก้ไข';
+        edit.removeAttribute('data-commit');
+      } else {
+        edit.textContent = 'บันทึก';
+        edit.setAttribute('data-commit',next);
+      }
+      edit.setAttribute('aria-label', edit.textContent + 'เกรด ' + subject.name);
+    };
+  });
+  dashboard.onclick = event => {
+    const button = event.target.closest('[data-commit]');
+    if (!button) return;
+    event.stopPropagation();
+    if (!isCurrent() || document.documentElement.classList.contains('hide-grades')) return;
+    const s = subjects.find(item => item.id === Number(button.dataset.entrySubject));
+    if (!s || !ENTRY_GRADES.includes(button.dataset.commit)) return;
+    const before = {quickMode:s.quickMode,quickGrade:s.quickGrade};
+    s.quickMode = true;
+    s.quickGrade = button.dataset.commit;
+    bustCache();
+    if (!saveData({requireLocal:true})) {
+      Object.assign(s,before);
+      bustCache();
+      toast('บันทึกไม่ได้ กรุณาลองอีกครั้ง',true);
+      return;
+    }
+    renderApp();
+    const saved = dashboard.querySelector('[data-grade-for="'+s.id+'"]');
+    (saved?.closest('[hidden]') ? dashboard.querySelector('#pending-courses') : saved)?.focus({preventScroll:true});
+    toast('บันทึกเกรดแล้ว');
+  };
+  if (showTrend) renderGpaTrend('chart-dashboard-trend', 'dashTrend');
+  else { chartInstances.dashTrend?.destroy(); delete chartInstances.dashTrend; }
   placeDashboardActions();
 };
+
+
+const updateSettingsSearch = () => {
+  const query = document.getElementById('settings-search').value.trim().toLowerCase();
+  let matches = 0;
+  for (const section of document.querySelectorAll('#view-settings .settings-directory')) {
+    let count = 0;
+    for (const row of section.querySelectorAll('.settings-row')) {
+      const found = row.textContent.toLowerCase().includes(query);
+      row.classList.toggle('search-miss', !found);
+      if (found) count++;
+    }
+    matches += count;
+    section.classList.toggle('search-miss', !count);
+  }
+  document.getElementById('settings-none').hidden = !!matches;
+};
+document.getElementById('settings-search').addEventListener('input', updateSettingsSearch);
 
 const renderStudyCalendar = () => {
   const filters = document.getElementById('study-calendar-filters');
   const feed = document.getElementById('study-calendar-feed');
+  const board = document.getElementById('study-month');
   const schedules = getStudySchedule();
-  const showSchedule = source => {
-    const visible = source === 'all' ? schedules : schedules.filter(event => event.source === source);
-    filters.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.calendarSource === source)));
-    feed.innerHTML = visible.length ? visible.map(renderSchedule).join('') : '<p class="dashboard-empty">ยังไม่มีกำหนดการในกลุ่มนี้</p>';
+  const dateKey = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'});
+  const today = dateKey.format(new Date());
+  let month = board.dataset.month || today.slice(0,7);
+  let day = board.dataset.day || '';
+  let source = filters.querySelector('[aria-pressed="true"]')?.dataset.calendarSource || 'all';
+  const render = () => {
+    board.dataset.month = month;
+    board.dataset.day = day;
+    const events = schedules.filter(e => source === 'all' || e.source === source);
+    const key = e => e.dl || dateKey.format(new Date(e.start));
+    const dates = new Set(events.map(key));
+    const [year,m] = month.split('-').map(Number);
+    const first = new Date(year,m-1,1);
+    const label = first.toLocaleDateString('th-TH',{month:'long',year:'numeric'});
+    const days = Array.from({length:new Date(year,m,0).getDate()}, (_,i)=>{
+      const d = month + '-' + String(i+1).padStart(2,'0');
+      return `<button type="button" data-date="${d}" aria-label="${i+1} ${label}${dates.has(d)?' มีรายการ':''}" aria-pressed="${day===d}" class="${dates.has(d)?'has-event':''}" ${d===today?'aria-current="date"':''}>${i+1}</button>`;
+    });
+    board.innerHTML = `<div class="month-bar"><button data-step="-1" aria-label="เดือนก่อน">‹</button><strong>${label}</strong><button data-step="1" aria-label="เดือนถัดไป">›</button></div>
+      <div class="month-days">${['อา','จ','อ','พ','พฤ','ศ','ส'].map(n=>'<span>'+n+'</span>').join('')}${'<i></i>'.repeat(first.getDay())}${days.join('')}</div>
+      <button class="text-link" data-reset>วันนี้ · ดูกำหนดการทั้งหมด</button>`;
+    filters.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.calendarSource===source)));
+    const visible = events.filter(e => !day || key(e)===day);
+    feed.innerHTML = '<h2>'+(day ? Number(day.slice(-2))+' '+label : 'กำหนดการที่กำลังจะถึง')+'</h2>' +
+      (visible.map(renderSchedule).join('') || '<p class="dashboard-empty">ไม่มีกำหนดการที่กำลังจะถึงในรายการนี้</p>');
+  };
+  board.onclick = event => {
+    const b = event.target.closest('button');
+    if (!b) return;
+    const {date,step} = b.dataset;
+    if (step) {
+      const [y,m] = month.split('-').map(Number);
+      month = new Date(Date.UTC(y,m-1+Number(step),1)).toISOString().slice(0,7);
+      day = '';
+    } else if (date) day = date===day ? '' : date;
+    else { day=''; month=today.slice(0,7); }
+    render();
+    board.querySelector(step ? '[data-step="'+step+'"]' : date ? '[data-date="'+date+'"]' : '[data-reset]')?.focus({preventScroll:true});
   };
   filters.onclick = event => {
-    const button = event.target.closest('button[data-calendar-source]');
-    if (button) showSchedule(button.dataset.calendarSource);
+    const b = event.target.closest('[data-calendar-source]');
+    if (b) { source=b.dataset.calendarSource; render(); }
   };
-  showSchedule(filters.querySelector('[aria-pressed="true"]')?.dataset.calendarSource || 'all');
+  render();
 };
 
 const renderGpaTrend = (id, chartKey, {tooltip, spanGaps = true, xTick, emptyMessage = 'เมื่อมีผลการเรียน กราฟจะแสดงแนวโน้มที่นี่'} = {}) => {
@@ -1750,8 +2017,8 @@ const renderGpaTrend = (id, chartKey, {tooltip, spanGaps = true, xTick, emptyMes
   }
   renderChartEmptyState(canvas);
   const min = Math.max(0, Math.min(2.5, Math.floor((Math.min(...values) - .25) * 2) / 2));
-  const color = chartCssColor('--chart-accent', '#235744');
-  const textColor = chartCssColor('--ink3', '#566a60');
+  const color = chartCssColor('--chart-accent', '#c29224');
+  const textColor = chartCssColor('--ink3', '#656f7b');
   chartInstances[chartKey] = new Chart(canvas, {
     type: 'line',
     data: { labels, datasets: [{ label: 'GPA', data, borderColor: color, pointBackgroundColor: color,
@@ -1893,18 +2160,18 @@ const renderSubjectsList = () => {
 window.updateCredit = val => { const n=Number(val), s=getSubject(); if(!s)return; if(!Number.isFinite(n)||n<0||n>20){toast('หน่วยกิตต้องอยู่ระหว่าง 0–20',true);renderSubjectDetail();return;} s.credits=n; if(!isDraftSubject())saveData();renderSubjectDetail(); };
 
 const gradeReactions = {
-  A: ['a', 'ชูถ้วยฉลอง', 'เก็บช่วงเวลานี้ไว้เลย'],
-  'B+': ['b-plus', 'โบกธงดีใจ', 'อีกก้าวเดียวก็ถึง A'],
-  B: ['b', 'กางปีกไฮไฟว์', 'ทำได้ดีเลย ไปต่อกัน'],
-  'C+': ['c-plus', 'ยิ้มแล้วเปิดสมุด', 'เลือกหนึ่งเรื่องมาทบทวนกัน'],
-  C: ['c', 'วงหัวข้อด้วยดินสอ', 'เริ่มจากเรื่องที่ยังไม่มั่นใจ'],
-  'D+': ['d-plus', 'ก้าวขึ้นหินทีละก้อน', 'ตั้งเป้าเล็ก ๆ แล้วค่อยขยับ'],
-  D: ['d', 'นั่งพักพร้อมแก้วอุ่น', 'พักสักนิด แล้วลองแบ่งเรื่องที่จะอ่าน'],
-  F: ['f', 'กางร่มอยู่เป็นเพื่อน', 'ถ้าพร้อม ลองคุยกับอาจารย์เรื่องวิชานี้']
+  A: ['a', 'ระดับดีเยี่ยม', 'ผลการเรียนอยู่ในระดับสูงสุด รักษามาตรฐานนี้ไว้'],
+  'B+': ['b-plus', 'ระดับดีมาก', 'ใกล้ถึงระดับ A สามารถต่อยอดเพิ่มเติมได้'],
+  B: ['b', 'ระดับดี', 'ผลการเรียนมั่นคงในเกณฑ์ที่น่าพอใจ'],
+  'C+': ['c-plus', 'ระดับค่อนข้างดี', 'ควรทบทวนหัวข้อสำคัญเพื่อยกระดับคะแนน'],
+  C: ['c', 'ระดับพอใช้', 'แนะนำให้เริ่มทบทวนเนื้อหาในส่วนที่ยังไม่มั่นใจ'],
+  'D+': ['d-plus', 'ระดับอ่อน', 'วางเป้าหมายย่อยและเพิ่มเวลาทบทวนอย่างสม่ำเสมอ'],
+  D: ['d', 'ระดับควรปรับปรุง', 'จัดตารางทบทวนและติดตามงานเก็บคะแนนให้ครบถ้วน'],
+  F: ['f', 'ต่ำกว่าเกณฑ์', 'ควรปรึกษาอาจารย์ผู้สอนเพื่อวางแผนปรับปรุงผลการเรียน']
 };
 const gradeReactionCard = (letter, label, showMessage = false) => {
   const [pose, caption, message] = gradeReactions[letter];
-  return `<div class="reaction-inner reaction-${pose}"><div class="reaction-copy"><small>${label}</small><strong>${letter}</strong><span>${caption}</span>${showMessage ? `<p>${message}</p>` : ''}</div><img src="assets/nual-grade-${pose}.webp" width="170" height="151" alt=""></div>`;
+  return `<div class="reaction-inner reaction-${pose}"><div class="reaction-copy"><small>${label}</small><strong>${letter}</strong><span>${caption}</span>${showMessage ? `<p>${message}</p>` : ''}</div><div class="grade-emblem grade-emblem-${pose}" aria-hidden="true"><span class="grade-letter">${letter}</span></div></div>`;
 };
 const renderGradeReaction = (subject, letter) => {
   const panel = document.getElementById('grade-reaction');
@@ -1968,7 +2235,7 @@ const renderSubjectDetail = () => {
   const r = calcSubject(s), g = scoreToGrade(r.score, s);
   document.getElementById('subject-result-name').textContent = s.name;
   document.getElementById('subject-result-score').textContent = s.quickMode ? 'เกรดรวบยอด' : r.score === null ? 'ยังไม่บันทึกคะแนน' : `คะแนนสะสม ${r.score.toFixed(1)}%`;
-  document.getElementById('subject-result-grade').textContent = g.gp === null ? (s.quickGrade || '') : `${isFinalized(s) ? 'เกรดจริง' : 'เกรดคาดการณ์'} ${g.letter}`;
+  document.getElementById('subject-result-grade').textContent = g.gp == null ? (s.quickMode ? gradeLabel(s.quickGrade) || 'รอผลเกรด' : '') : `${isFinalized(s) ? 'เกรดจริง' : 'เกรดคาดการณ์'} ${g.letter}`;
   if (!draftMode) {
     document.getElementById('page-description').textContent = [s.regCode, `${s.credits} หน่วยกิต`, getTerm()?.regTermKey || getTerm()?.name].filter(Boolean).join(' · ');
   }
@@ -1980,10 +2247,10 @@ const renderSubjectDetail = () => {
   categories.hidden = !!s.quickMode;
   if (!s.quickMode) renderCategories();
   view.classList.toggle('subject-is-quick', !!s.quickMode);
-  const entryCategory = !draftMode && !s.quickMode && s.categories.find(category => category.items.length < 100);
-  const addScore = document.getElementById('btn-add-score');
-  addScore.hidden = !entryCategory;
-  addScore.onclick = entryCategory ? () => openScoreEditor(entryCategory.id) : null;
+  const entryCategory = !s.quickMode && s.categories.find(category => category.items.length < 100);
+  if (!entryCategory || currentCourse(scoreEditing) !== s || document.documentElement.classList.contains('hide-grades')) {
+    inlineEditor.hidden = true;
+  }
 
   const targetButtons = document.getElementById('final-target-btns');
   if (!targetButtons.childElementCount) {
@@ -1997,10 +2264,16 @@ const renderSubjectDetail = () => {
         toast('เปิดการแสดงเกรดในการตั้งค่าก่อนดูเป้าหมายคะแนน', true);
         return;
       }
-      selectedFinalTarget = button.dataset.tg;
-      updateFinalCalc();
+      setCourseGoal(button.dataset.tg);
       view.querySelector('.subject-exam-card').scrollIntoView({block:'nearest'});
     });
+    document.getElementById('plan-final-exam').onclick = () => {
+      const subject = getSubject();
+      const final = subject?.categories.find(c=>c.type==='final' && c.items.length<100);
+      if (!final || subject.quickMode || document.documentElement.classList.contains('hide-grades')) return;
+      openScoreEditor(final.id);
+      inlineEditor.scrollIntoView({block:'center'});
+    };
   }
   updateFinalCalc();
 };
@@ -2030,16 +2303,64 @@ function finalGoalFor(subject, grade) {
     headline:sameScale ? `ต้องทำอีก ${roundedUp(ratio * max)} จาก ${scoreLabel(max)} คะแนนปลายภาค` : `ตั้งเป้า ${roundedUp(ratio * 100)}% ในแต่ละรายการปลายภาค`};
 }
 
+function setCourseGoal(grade) {
+  const subject = getSubject();
+  if (!subject || subject.quickMode || isDraftSubject() || document.documentElement.classList.contains('hide-grades')) return;
+  const before = subject.goalGrade;
+  if (grade) subject.goalGrade = grade;
+  else delete subject.goalGrade;
+  if (!saveData({requireLocal:true})) {
+    if (before) subject.goalGrade = before;
+    else delete subject.goalGrade;
+    toast('บันทึกเป้าหมายไม่ได้ กรุณาลองอีกครั้ง',true);
+    return;
+  }
+  selectedFinalTarget = null;
+  updateFinalCalc();
+}
 function updateFinalCalc() {
   const subject = getSubject();
-  const target = selectedFinalTarget;
+  if (!subject) return;
+  const target = selectedFinalTarget || subject.goalGrade;
+  const boundaries = getBoundaries(subject);
   const picker = document.getElementById('final-target-btns');
   for (const button of picker.querySelectorAll('[data-tg]')) {
     button.setAttribute('aria-pressed', String(button.dataset.tg === target));
+    button.setAttribute('aria-label',button.dataset.tg + ' ขั้นต่ำ ' + boundaries[button.dataset.tg] + ' คะแนน');
   }
-  const goal = subject && target ? finalGoalFor(subject, target) : null;
-  document.getElementById('final-exam-score').textContent = goal?.headline || goal?.note || 'เลือกเกรดเพื่อดูคะแนนปลายภาคที่ต้องทำ';
-  document.getElementById('final-exam-info').textContent = goal?.headline ? `เป้าหมายเกรด ${target} · ${goal.note}` : '';
+  const goal = target ? finalGoalFor(subject,target) : null;
+  const result = document.querySelector('.subject-exam-card');
+  const earned = calcSubject(subject).score ?? 0;
+  const cutoff = target ? boundaries[target] : 0;
+  const gap = Math.max(0,cutoff-earned);
+  const preview = selectedFinalTarget && selectedFinalTarget !== subject.goalGrade;
+  const clear = document.getElementById('clear-course-goal');
+  clear.hidden = !target;
+  clear.textContent = preview ? 'ใช้เป็นเป้าหมาย' : 'ล้างเป้าหมาย';
+  clear.onclick = () => setCourseGoal(preview ? target : null);
+  result.classList.toggle('has-target',!!target);
+  document.getElementById('course-goal-progress').textContent = target
+    ? (gap > 1e-9 ? 'อีก ' + scoreLabel(Math.ceil((gap-1e-9)*100)/100) + ' คะแนนถึง ' + target : 'ถึงเกณฑ์ ' + target + ' แล้ว')
+    : 'อยากได้เกรดเท่าไหร่ในวิชานี้';
+  document.getElementById('course-goal-cutoff').textContent = target ? scoreLabel(earned) + ' / ' + cutoff : '';
+  result.querySelector('.course-goal-meter span').style.width = (cutoff ? Math.min(100,100*earned/cutoff) : 100) + '%';
+  const pending = c => c.items.some(i=>i.locked && i.score==='' && Number(i.weight)>0);
+  const pendingFinal = subject.categories.some(c=>c.type==='final' && pending(c));
+  const add = document.getElementById('plan-final-exam');
+  add.hidden = !target || gap<=1e-9 || pendingFinal || isFinalized(subject) || subject.quickMode || !subject.categories.some(c=>c.type==='final' && c.items.length<100);
+  let headline = 'เลือกเกรดด้านบนเพื่อดูคะแนนที่ต้องทำ';
+  if (goal) {
+    if (gap<=1e-9) headline = 'คะแนนสะสมถึงเกณฑ์ขั้นต่ำแล้ว';
+    else if (goal.headline) headline = 'ปลายภาคต้องได้อย่างน้อย ' + goal.value;
+    else if (isFinalized(subject)) headline = 'คะแนนครบแล้วและยังไม่ถึงเกณฑ์';
+    else headline = goal.note;
+  }
+  document.getElementById('final-exam-score').textContent = headline;
+  document.getElementById('final-exam-info').textContent = [
+    goal?.headline && goal.value.endsWith('%') ? 'คิดจากสัดส่วนเดียวกันในแต่ละรายการปลายภาค' : '',
+    target && gap>0 && subject.categories.some(c=>c.type!=='final' && pending(c)) ? 'ยังไม่รวมคะแนนย่อยที่รอผล' : '',
+    preview ? 'กำลังจำลองเกรดจากแผน GPA' : ''
+  ].filter(Boolean).join(' · ');
 }
 
 function showFinalGoal(subject, grade) {
@@ -2069,13 +2390,13 @@ window.openTargetCourse = (id, grade) => {
 
 const categoryPoints = category => {
   let total = 0;
-  let earned = 0;
+  let earned = null;
   for (const item of category.items) {
     const weight = Number(item.weight) || 0;
     total += weight;
-    if (item.locked && item.score !== '') earned += Number(item.score) / (Number(item.maxScore) || 100) * weight;
+    if (item.locked && item.score !== '') earned = (earned ?? 0) + Number(item.score) / (Number(item.maxScore) || 100) * weight;
   }
-  return `${earned.toFixed(1)} / ${total}%`;
+  return `${earned === null ? "–" : earned.toFixed(1)} / ${total}%`;
 };
 
 const SCORE_ICONS = {
@@ -2086,23 +2407,27 @@ const SCORE_ICONS = {
 const renderCategories = () => {
   const subject = getSubject();
   const container = document.getElementById('categories-container');
-  const expanded = new Set([...container.querySelectorAll('details[open]')].map(section => section.dataset.cid));
+  if (container.contains(inlineEditor)) container.before(inlineEditor);
+  const expanded = new Map([...container.querySelectorAll('details')].map(section => [section.dataset.cid, section.open]));
   container.innerHTML = subject.categories.map(category => `
-    <details class="cat-box" data-cid="${category.id}" data-type="${category.type}"${expanded.has(String(category.id)) ? ' open' : ''}>
+    <details class="cat-box" data-cid="${category.id}" data-type="${category.type}"${expanded.get(String(category.id)) !== false ? ' open' : ''}>
       <summary class="cat-header">
         <span class="subject-list-icon">${SCORE_ICONS[category.type] || SCORE_ICONS.assignment}</span>
         <span class="cat-title"><strong>${escapeHTML(category.name)}</strong><small><span class="cat-stat-val grade-letter">${categoryPoints(category)}</span> · ${category.items.length} รายการ</small></span>
         ${UI_ICONS.chevron}
       </summary>
       <div class="score-item-list">
-        ${category.items.map(item => `<button type="button" class="score-item" data-score-id="${item.id}">
+        ${category.items.map(item => `<div class="score-item">
+          <button type="button" data-score-id="${item.id}">
           <span><strong>${escapeHTML(item.name || 'รายการคะแนน')}</strong>
           <small>${item.deadline ? dateLabel(item.deadline + 'T00:00:00+07:00') : 'ยังไม่มีกำหนดส่ง'}${item.locked ? '' : ' · ไม่นับคะแนน'}</small></span>
-          <span class="grade-letter">${item.score === '' ? '–' : item.score} / ${item.maxScore}</span>${UI_ICONS.chevron}
-        </button>`).join('')}
+          ${UI_ICONS.chevron}</button>
+          ${scoreInput(subject, category, item)}
+        </div>`).join('')}
         <button type="button" class="btn btn-outline" data-score-id="">${UI_ICONS.plus} เพิ่มรายการคะแนน</button>
       </div>
     </details>`).join('');
+  if (!inlineEditor.hidden && currentCourse(scoreEditing) === subject) placeScoreEditor();
 };
 document.getElementById('categories-container').addEventListener('click', event => {
   const button = event.target.closest('[data-score-id]');
@@ -2121,9 +2446,68 @@ const scoreFields = {
   locked:document.getElementById('score-item-locked')
 };
 const courseTermId = () => isDraftSubject() ? subjectDraft.termId : currentTermId;
-const captureCourse = () => ({ owner:dataKey(), termId:courseTermId(), subjectId:getSubject()?.id });
-const currentCourse = context => context && dataKey() === context.owner && courseTermId() === context.termId &&
-  getSubject()?.id === context.subjectId ? getSubject() : null;
+const captureCourse = (subject = getSubject(), origin = null) => ({
+  owner:dataKey(), termId:courseTermId(), subjectId:subject?.id, origin
+});
+const currentCourse = context => {
+  if (!context || dataKey() !== context.owner || courseTermId() !== context.termId) return null;
+  if (context.origin) return currentView === context.origin ? getSubjects().find(s => s.id === context.subjectId) : null;
+  return getSubject()?.id === context.subjectId ? getSubject() : null;
+};
+const refreshEntryList = context => {
+  if (context.origin === 'calendar') renderStudyCalendar();
+  else renderDashboard();
+  const key = context.itemId ? '[data-item="' + context.itemId + '"]' : ':not([data-item])';
+  const action = document.querySelector('#view-' + context.origin + ' [data-entry-subject="' + context.subjectId + '"]' + key);
+  (action || document.getElementById('page-title')).focus({preventScroll:true});
+};
+document.addEventListener('keydown', event => {
+  if (!event.target.matches('[data-inline-score]')) return;
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    event.target.blur();
+  }
+  if (event.key === 'Tab') {
+    const fields = [...document.querySelectorAll('[data-inline-score]')].filter(field => field.getClientRects().length);
+    const next = fields[fields.indexOf(event.target) + (event.shiftKey ? -1 : 1)];
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    }
+  }
+});
+document.addEventListener('change', event => {
+  const input = event.target;
+  if (!input.matches('[data-inline-score]')) return;
+  const [subjectId, categoryId, itemId] = input.dataset.inlineScore.split('-').map(Number);
+  const subject = currentView === 'subject' ? getSubject() : getSubjects().find(s => s.id === subjectId);
+  const item = subject?.categories.find(c => c.id === categoryId)?.items.find(i => i.id === itemId);
+  if (!item || subject.id !== subjectId || document.documentElement.classList.contains('hide-grades')) return;
+  const previous = item.score;
+  const score = input.value === '' ? '' : input.valueAsNumber;
+  if (!input.validity.valid) {
+    input.value = previous;
+    toast('กรอกคะแนนระหว่าง 0 ถึง ' + item.maxScore, true);
+    return;
+  }
+  if (score === previous) return;
+  item.score = score;
+  bustCache();
+  if (!isDraftSubject() && !saveData({requireLocal:true})) {
+    item.score = previous;
+    input.value = previous;
+    toast('บันทึกไม่ได้ กรุณาลองอีกครั้ง', true);
+    return;
+  }
+  // Let the next control receive focus before replacing the score rows.
+  setTimeout(() => {
+    if (!input.isConnected || activeModal) return;
+    const next = document.activeElement?.dataset.inlineScore;
+    renderApp();
+    if (next) document.getElementById('categories-container').querySelector('[data-inline-score="' + next + '"]')?.focus({preventScroll:true});
+  }, 0);
+});
+
 const saveCourseChange = () => {
   bustCache();
   if (isDraftSubject()) return true;
@@ -2133,9 +2517,41 @@ const refreshSubject = (selector) => {
   renderSubjectDetail();
   if (selector) document.querySelector(selector)?.focus({preventScroll:true});
 };
+const inlineEditor = document.getElementById('inline-score-editor');
+const modalScoreBody = scoreForm.parentElement;
+const deadlineLabel = scoreFields.deadline.closest('label');
+const scoreOptions = scoreForm.querySelector('.score-more-options');
 let scoreEditing;
-const openScoreEditor = (categoryId, itemId = null) => {
-  const subject = getSubject();
+const closeScoreEditor = () => {
+  if (scoreEditing.origin) closeModal('subject-score-editor');
+  else inlineEditor.hidden = true;
+};
+document.getElementById('cancel-inline-score').onclick = closeScoreEditor;
+const placeScoreEditor = () => {
+  const section = document.querySelector(`#categories-container [data-cid="${scoreEditing.categoryId}"]`);
+  if (!section) return;
+  section.open = true;
+  const row = section.querySelector(`[data-score-id="${scoreEditing.itemId}"]`)?.closest('.score-item');
+  if (row) row.after(inlineEditor);
+  else section.querySelector('[data-score-id=""]').before(inlineEditor);
+};
+// Keep blank scores pending. Reserve suffixes only within the chosen category.
+const automaticScoreName = (category, editingId) => {
+  const prefix = safeText(category.name, 115).trim() || 'รายการ';
+  const used = new Set(category.items.filter(entry => entry.id !== editingId).map(entry => entry.name.trim()));
+  let number = 1;
+  while (used.has(prefix + ' ' + number)) number++;
+  return prefix + ' ' + number;
+};
+const previewScoreName = () => {
+  const subject = currentCourse(scoreEditing);
+  const category = subject?.categories.find(entry => entry.id === Number(scoreForm.elements.category.value));
+  if (category) scoreFields.name.placeholder = automaticScoreName(category, scoreEditing.itemId);
+};
+scoreForm.addEventListener('change', event => {
+  if (event.target.name === 'category') previewScoreName();
+});
+const openScoreEditor = (categoryId, itemId = null, subject = getSubject(), origin = null) => {
   if (document.documentElement.classList.contains('hide-grades')) {
     toast('เปิดการแสดงเกรดในการตั้งค่าก่อนแก้ไขคะแนน', true);
     return;
@@ -2143,7 +2559,7 @@ const openScoreEditor = (categoryId, itemId = null) => {
   const category = subject?.categories.find(entry => entry.id === categoryId);
   const item = category?.items.find(entry => entry.id === itemId);
   if (!category || (itemId && !item)) return;
-  scoreEditing = { ...captureCourse(), categoryId, itemId, baseline:item && JSON.stringify(item) };
+  scoreEditing = { ...captureCourse(subject, origin), categoryId, itemId, baseline:item && JSON.stringify(item) };
   const total = subject.categories.flatMap(entry => entry.items).reduce((sum, entry) => sum + Number(entry.weight || 0), 0);
   const values = item || { name:'', score:'', maxScore:100, weight:Math.max(0,Math.min(10,100-total)), deadline:'', locked:true };
   for (const [key, input] of Object.entries(scoreFields)) {
@@ -2155,10 +2571,25 @@ const openScoreEditor = (categoryId, itemId = null) => {
   document.getElementById('score-editor-categories').insertAdjacentHTML('beforeend', subject.categories.map(entry =>
     `<label><input type="radio" name="category" value="${entry.id}"${entry.id === categoryId ? ' checked' : ''}><span>${escapeHTML(entry.name.replace(/^สอบ/, ''))}</span></label>`
   ).join(''));
+  previewScoreName();
   scoreForm.querySelector('details').open = false;
   scoreDelete.hidden = !item;
   scoreFeedback.textContent = '';
-  openModal('subject-score-editor');
+  scoreFields.score.toggleAttribute('data-initial-focus', !item);
+  if (origin) {
+    inlineEditor.hidden = true;
+    scoreForm.querySelector('.surface-callout').before(deadlineLabel);
+    modalScoreBody.append(scoreForm);
+    openModal('subject-score-editor');
+    return;
+  }
+  scoreOptions.querySelector('summary').after(deadlineLabel);
+  inlineEditor.append(scoreForm);
+  placeScoreEditor();
+  inlineEditor.hidden = false;
+  inlineEditor.classList.toggle('adding-score', !item);
+  scoreFields.score.focus();
+  scoreFields.score.select();
 };
 scoreForm.addEventListener('submit', event => {
   event.preventDefault();
@@ -2182,10 +2613,9 @@ scoreForm.addEventListener('submit', event => {
   const weight = scoreFields.weight.valueAsNumber;
   const rest = subject.categories.flatMap(category => category.items).filter(entry => entry !== item)
     .reduce((sum, entry) => sum + Number(entry.weight || 0), 0);
-  if (!name) { scoreFeedback.textContent = 'กรอกชื่อรายการก่อนบันทึก'; scoreFields.name.focus(); return; }
   if (score !== '' && score > maxScore) { scoreFeedback.textContent = 'คะแนนที่ได้ต้องไม่เกินคะแนนเต็ม'; scoreFields.score.focus(); return; }
   if (rest + weight > 100.001) { scoreFeedback.textContent = 'น้ำหนักคะแนนรวมต้องไม่เกิน 100%'; scoreFields.weight.focus(); return; }
-  const updated = {id:item?.id || generateId(), name, score, maxScore, weight, locked:scoreFields.locked.checked, deadline:scoreFields.deadline.value};
+  const updated = {id:item?.id || generateId(), name: name || automaticScoreName(destination, item?.id), score, maxScore, weight, locked:scoreFields.locked.checked, deadline:scoreFields.deadline.value};
   if (item && origin === destination) Object.assign(item, updated);
   else {
     if (item) origin.items = origin.items.filter(entry => entry !== item);
@@ -2196,7 +2626,13 @@ scoreForm.addEventListener('submit', event => {
     subject.quickMode = false;
   }
   const saved = saveCourseChange();
-  closeModal('subject-score-editor');
+  const saveMessage = score === '' ? 'บันทึก ' + updated.name + ' ไว้รอคะแนนแล้ว' : 'บันทึกคะแนนแล้ว';
+  closeScoreEditor();
+  if (scoreEditing.origin) {
+    refreshEntryList(scoreEditing);
+    if (saved) toast(saveMessage);
+    return;
+  }
   renderSubjectDetail();
   const section = document.querySelector(`#categories-container [data-cid="${destination.id}"]`);
   if (section) {
@@ -2204,7 +2640,7 @@ scoreForm.addEventListener('submit', event => {
     section.querySelector(`[data-score-id="${updated.id}"]`)?.focus({preventScroll:true});
   }
   if (isDraftSubject()) updateDraftFeedback('เพิ่มคะแนนในแบบร่างแล้ว กดบันทึกรายวิชาเพื่อเก็บข้อมูล');
-  else if (saved) toast('บันทึกคะแนนแล้ว');
+  else if (saved) toast(saveMessage);
 });
 scoreDelete.addEventListener('click', () => {
   const editing = scoreEditing;
@@ -2218,7 +2654,8 @@ scoreDelete.addEventListener('click', () => {
     }
     category.items.splice(index,1);
     saveCourseChange();
-    closeModal('subject-score-editor');
+    closeScoreEditor();
+    if (editing.origin) return refreshEntryList(editing);
     refreshSubject(`#categories-container [data-cid="${category.id}"] summary`);
   });
 });
@@ -2230,28 +2667,31 @@ let gradeEditing;
 let selectedGrade;
 const renderGradeEditor = () => {
   gradeEditor.querySelectorAll('[data-grade]').forEach(button => {
-    const selected = button.dataset.grade === selectedGrade;
+    const selected = gradeMode.checked && button.dataset.grade === selectedGrade;
     button.classList.toggle('active', selected);
     button.setAttribute('aria-pressed', String(selected));
   });
   const canSave = gradeMode.checked ? !!selectedGrade : true;
   const preview = document.getElementById('grade-editor-reaction');
-  preview.hidden = !gradeMode.checked || !gradeReactions[selectedGrade];
-  preview.innerHTML = preview.hidden ? '' : gradeReactionCard(selectedGrade, 'ตัวอย่างก่อนบันทึก');
+  preview.hidden = false;
+  preview.textContent = !gradeMode.checked ? 'กลับไปใช้คะแนนย่อยที่บันทึกไว้'
+    : !selectedGrade ? 'เลือกเกรดที่ประกาศแล้ว'
+    : selectedGrade === 'W' ? 'ถอนรายวิชา · ไม่นำมาคิด GPA'
+    : Number.isFinite(GP[selectedGrade]) ? gradeReactions[selectedGrade][1] + ' · GP ' + GP[selectedGrade].toFixed(2)
+    : gradeLabel(selectedGrade) + ' · ไม่นำมาคิด GPA';
   gradeCommit.disabled = !canSave;
   gradeCommit.textContent = gradeMode.checked ? `บันทึกเกรด${selectedGrade ? ' ' + selectedGrade : ''}` : 'ใช้คะแนนย่อย';
 };
-const openGradeEditor = () => {
-  const subject = getSubject();
+const openGradeEditor = (subject = getSubject(), origin = null) => {
   if (!subject) return;
   if (document.documentElement.classList.contains('hide-grades')) { toast('เปิดการแสดงเกรดในการตั้งค่าก่อนแก้ไข', true); return; }
-  gradeEditing = captureCourse();
-  selectedGrade = subject.quickGrade;
+  gradeEditing = captureCourse(subject, origin);
+  selectedGrade = subject.quickMode ? subject.quickGrade : null;
   gradeMode.checked = true;
   document.getElementById('subject-grade-editor-subtitle').textContent = subject.name || 'รายวิชาใหม่';
   gradeEditor.querySelector('details').open = selectedGrade === 'W';
-  document.getElementById('qg-btns-container').innerHTML = GRADES.map(letter =>
-    `<button type="button" class="qg-btn" data-grade="${letter}" aria-pressed="false">${letter}</button>`).join('');
+  document.getElementById('qg-btns-container').innerHTML = ENTRY_GRADES.map(letter =>
+    `<button type="button" class="qg-btn" data-grade="${letter}" aria-pressed="false">${gradeLabel(letter)}</button>`).join('');
   renderGradeEditor();
   openModal('subject-grade-editor');
 };
@@ -2268,11 +2708,24 @@ gradeCommit.addEventListener('click', () => {
   if (!subject) { toast('รายวิชาเปลี่ยนไป กรุณาเปิดแบบฟอร์มใหม่',true); return; }
   if (document.documentElement.classList.contains('hide-grades')) { closeModal('subject-grade-editor'); return; }
   if (gradeMode.checked && !selectedGrade) return;
+  const previous = {quickMode:subject.quickMode,quickGrade:subject.quickGrade};
   subject.quickMode = gradeMode.checked;
   if (gradeMode.checked) subject.quickGrade = selectedGrade;
   if (isDraftSubject()) subject.entrySelected = true;
-  const saved = saveCourseChange();
+  bustCache();
+  const saved = isDraftSubject() || saveData({requireLocal:true});
+  if (!saved) {
+    Object.assign(subject,previous);
+    bustCache();
+    toast('บันทึกเกรดไม่ได้ กรุณาลองอีกครั้ง',true);
+    return;
+  }
   closeModal('subject-grade-editor');
+  if (gradeEditing.origin) {
+    refreshEntryList(gradeEditing);
+    if (saved) toast(subject.quickMode ? 'บันทึกเกรดแล้ว' : 'เปลี่ยนเป็นโหมดคะแนนย่อยแล้ว');
+    return;
+  }
   refreshSubject('#btn-open-grade');
   if (isDraftSubject()) updateDraftFeedback(subject.quickMode
     ? `เลือกเกรด ${selectedGrade} แล้ว กดบันทึกรายวิชาเพื่อเก็บข้อมูล`
@@ -2282,7 +2735,20 @@ gradeCommit.addEventListener('click', () => {
     else toast(subject.quickMode ? 'บันทึกเกรดแล้ว' : 'เปลี่ยนเป็นโหมดคะแนนย่อยแล้ว');
   }
 });
-document.getElementById('btn-open-grade').addEventListener('click',openGradeEditor);
+document.getElementById('btn-open-grade').addEventListener('click', () => openGradeEditor());
+document.getElementById('main-wrap').addEventListener('click', event => {
+  const action = event.target.closest('[data-entry-subject]');
+  if (!action || !['dashboard','calendar'].includes(currentView)) return;
+  const subject = getSubjects().find(s => s.id === Number(action.dataset.entrySubject));
+  if (!subject) return;
+  if (action.dataset.item) {
+    openScoreEditor(Number(action.dataset.category), Number(action.dataset.item), subject, currentView);
+  } else if (subject.quickMode || !subject.categories.length) {
+    openGradeEditor(subject, currentView);
+  } else {
+    openScoreEditor(subject.categories[0].id, null, subject, currentView);
+  }
+});
 document.getElementById('btn-revise-saved-grade').addEventListener('click', () => {
   closeModal('grade-saved-modal');
   openGradeEditor();
@@ -2383,6 +2849,9 @@ function updateDraftFeedback(message = '', error = false) {
 document.querySelectorAll('[data-entry-mode]').forEach(button => button.addEventListener('click', () => {
   if (!isDraftSubject()) return;
   if (button.dataset.entryMode === 'grade') { openGradeEditor(); return; }
+  subjectDraft.entrySelected = true;
+  subjectDraft.quickMode = false;
+  renderSubjectDetail();
   openScoreEditor(subjectDraft.categories[0].id);
 }));
 
@@ -2457,13 +2926,14 @@ document.getElementById('btn-dup-subject')?.addEventListener('click', () => {
   copy.categories.forEach(c => { c.id = generateId(); c.items.forEach(i => { i.id = generateId(); i.score = ''; }); });
   getTerm().subjects.push(copy); saveData(); closeModal('subject-edit-modal'); switchView('subjects'); toast('คัดลอกวิชาเรียบร้อย');
 });
+const newCourseCategories = () => [{ id: generateId(), type: 'assignment', name: 'คะแนนเก็บ', items: [] }, { id: generateId(), type: 'midterm', name: 'สอบกลางภาค', items: [] }, { id: generateId(), type: 'final', name: 'สอบปลายภาค', items: [] }];
 window.startSubjectDraft = () => {
   if (subjectDraft) return;
   const id = generateId();
   updateDraftFeedback();
   draftName.removeAttribute('aria-invalid');
   draftCode.removeAttribute('aria-invalid');
-  subjectDraft = { id, termId: getTerm().id, name: '', credits: 3, status: 'draft', categories: [{ id: generateId(), type: 'assignment', name: 'คะแนนเก็บ', items: [] }, { id: generateId(), type: 'midterm', name: 'สอบกลางภาค', items: [] }, { id: generateId(), type: 'final', name: 'สอบปลายภาค', items: [] }], note: '', quickMode: false, quickGrade: null };
+  subjectDraft = { id, termId: getTerm().id, name: '', credits: 3, status: 'draft', categories: newCourseCategories(), note: '', quickMode: false, quickGrade: null };
   switchView('subject', id);
   requestAnimationFrame(() => { if (subjectDraft?.id === id && currentView === 'subject') draftName.focus(); });
 };
@@ -2501,7 +2971,8 @@ const renderTargetReaction = gp => {
   const letter = mapGPtoLetter(gp);
   if (panel.dataset.grade === letter) return;
   panel.dataset.grade = letter;
-  panel.innerHTML = gradeReactionCard(letter, 'เกรดเป้าหมาย');
+  const [pose] = gradeReactions[letter];
+  panel.innerHTML = `<span class="grade-emblem grade-emblem-${pose}">${letter}</span>`;
 };
 const renderTargetView = () => {
   const subjects = getSubjects();
@@ -2540,7 +3011,7 @@ const renderTargetView = () => {
     <p role="status" class="target-hero-explanation grade-letter ${feasible ? '' : 'target-unreachable'}">${hasSubjects ? goalCopy : 'ยังไม่มีวิชาในเทอมนี้'}</p>
     ${!hasSubjects ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="startSubjectDraft()">เพิ่มวิชาแรก</button><button class="btn btn-outline" type="button" onclick="openBuuImport()">เชื่อมต่อ BUU REG</button></div>` : !rem.length ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="switchView('analytics')">ดูผลวิเคราะห์</button><button class="btn btn-outline" type="button" onclick="document.getElementById('term-select').focus()">เปลี่ยนเทอม</button></div>` : ''}
     <section id="target-reaction-container" class="target-reaction" data-grade-sensitive aria-labelledby="target-reaction-heading">
-      <h2 id="target-reaction-heading">นวลตอบรับเป้าหมาย GPA</h2>
+      <h2 id="target-reaction-heading">เกรดเป้าหมาย</h2>
       <div id="target-reaction-card" aria-live="polite"></div>
     </section>
   </div>`;
@@ -2549,14 +3020,14 @@ const renderTargetView = () => {
     const required = feasible && reqGp !== null ? mapGPtoLetter(reqGp) : '–';
     return `<button type="button" class="target-course" onclick="openTargetCourse(${Number(subject.id)}, '${required}')">
       ${courseIcon(getSubjects().indexOf(subject))}
-      <span><strong>${escapeHTML(subject.name)}</strong><small>ขั้นต่ำจากเป้าหมาย GPA</small></span>
+      <span><strong>${escapeHTML(subject.name)}</strong><small>${subject.credits} หน่วยกิต</small></span>
       <span class="tag grade-letter ${required}">${required}</span>${UI_ICONS.chevron}
     </button>`;
   }).join('');
   document.getElementById('target-list-container').innerHTML = rem.length ? `<div class="target-list">
     <h2>เกรดขั้นต่ำที่ต้องทำ</h2>
     <div class="target-course-list">${body}</div>
-    <p class="surface-callout"><span aria-hidden="true">ⓘ</span><span>คำนวณจากเกรดจริง คะแนนที่บันทึก และหน่วยกิตของแต่ละวิชา</span></p>
+    <small>ประมาณการเมื่อทุกวิชาที่เหลือได้เกรดเท่ากัน</small>
   </div>` : '';
 };
 
@@ -2600,7 +3071,7 @@ targetSummaryBox.addEventListener('keydown', event => {
 });
 
 const getAllDeadlines = () => {
-  const all = []; getSubjects().forEach(s => { (s.categories || []).forEach(c => { c.items.forEach(i => { if (i.deadline) all.push({ dl: i.deadline, item: i.name||'งาน', subj: s.name, cat: c.name, sId: s.id }); }); }); });
+  const all = []; getSubjects().forEach(s => { (s.categories || []).forEach(c => { c.items.forEach(i => { if (i.deadline) all.push({ dl: i.deadline, item: i.name||'งาน', subj: s.name, cat: c.name, sId: s.id, categoryId:c.id, itemId:i.id }); }); }); });
   return all.sort((a, b) => new Date(a.dl) - new Date(b.dl));
 };
 
@@ -2631,9 +3102,9 @@ document.getElementById('analytics-privacy-button').addEventListener('click', ()
 const analyticsTooltip = () => ({
   ...chartTooltip(document.documentElement.dataset.theme === 'dark'),
   backgroundColor:chartCssColor('--paper','#fffefa'),
-  titleColor:chartCssColor('--ink','#182f29'),
-  bodyColor:chartCssColor('--ink2','#566a60'),
-  borderColor:chartCssColor('--glass-border','#dadfd3')
+  titleColor:chartCssColor('--ink','#181e25'),
+  bodyColor:chartCssColor('--ink2','#4a535e'),
+  borderColor:chartCssColor('--glass-border','#dfdbd2')
 });
 
 const analyticsFinalGrades = term => term.subjects.filter(isFinalized).map(subject => ({
@@ -2924,7 +3395,7 @@ const pdfPrint = document.getElementById('pdf-export-print');
 const pdfTermSelect = document.getElementById('pdf-export-term');
 const pdfName = document.getElementById('pdf-export-name');
 const pdfGrades = document.getElementById('pdf-export-grades');
-const reportArt = 'assets/nual-gpa-book.webp';
+const reportArt = 'assets/shore-mark.svg';
 const populateReportTermSelect = select => {
   const selected = getTerm();
   select.replaceChildren(...chronologicalTerms(appData.terms).map(term => new Option(analyticsTermLabel(term), String(term.id))));
@@ -3017,7 +3488,7 @@ function preparePdfReport({term, grades, name, date, cumulative}) {
     const page = document.createElement('article');
     page.className = 'grade-report';
     page.innerHTML = `<header class="grade-report-header">
-      <div class="grade-report-brand"><img src="assets/nual-head.webp" width="28" height="28" alt=""> UniGrade</div>
+      <div class="grade-report-brand"><img src="assets/shore-mark.svg" width="28" height="28" alt=""> UniGrade</div>
       <div class="grade-report-date"><span>วันที่ออกรายงาน</span><strong>${escapeHTML(date)}</strong></div>
     </header>
     ${first ? `<div class="grade-report-hero">
@@ -3254,7 +3725,7 @@ function renderSharedPage(data, state = '') {
   const heading = data ? escapeHTML(data.t) : 'ผลการเรียนที่แชร์';
   const summary = data?.h ? `${data.s.length} วิชา · ซ่อนเกรดและ GPA` :
     data ? `${data.s.length} วิชา · GPA ${data.g ? data.g.gpa.toFixed(2) : '–'}` : state;
-  page.innerHTML = `<section><p class="shared-brand"><img src="assets/nual-head.webp" alt="" width="36" height="36">UniGrade</p><h1>${heading}</h1>
+  page.innerHTML = `<section><p class="shared-brand"><img src="assets/shore-mark.svg" alt="" width="36" height="36">UniGrade</p><h1>${heading}</h1>
     <p class="shared-summary" role="status">${escapeHTML(summary)}</p>${data ? gradeShareTable(data) : ''}
     ${data ? '<p class="shared-note">สำเนาจาก UniGrade ผลอย่างเป็นทางการตรวจได้จากระบบทะเบียน</p>' : ''}
     <a class="btn btn-accent" href="${escapeHTML(location.pathname)}">เปิด UniGrade</a></section>`;
@@ -3309,7 +3780,7 @@ const csvSubjects = text => {
     const p=row.map(x=>x.trim());
     if(index===0&&/^(วิชา|ชื่อวิชา|subject|course|name)$/i.test(p[0]))return;
     const name=safeText(p[0],120), credits=p[1]===''?3:Number(p[1]), grade=(p[2]||'').toUpperCase();
-    if(!name||p.length<2||!Number.isFinite(credits)||credits<0||credits>20||(grade&&![...GRADES,'W'].includes(grade))){errors.push(index+1);return;}
+    if(!name||p.length<2||!Number.isFinite(credits)||credits<0||credits>20||(grade&&![...ENTRY_GRADES,'W'].includes(grade))){errors.push(index+1);return;}
     subjects.push({id:generateId(),name,credits,note:'',quickMode:!!grade,quickGrade:grade||null,categories:['assignment','midterm','final'].map((type,i)=>({id:generateId(),type,name:['คะแนนเก็บ','สอบกลางภาค','สอบปลายภาค'][i],items:[]}))});
   });
   return {subjects,errors};
@@ -3638,7 +4109,7 @@ document.getElementById('calendar-export-download')?.addEventListener('click',as
 
 // Gemini receives only an explicit learning-data projection after the user opts in.
 let geminiController=null,geminiProgressTimer=null,geminiOpenGeneration=0;
-const geminiProgressMessages=[['นวลกำลังอ่านข้อมูลการเรียน','รวบรวมเกรด คะแนน และเป้าหมายที่เลือก'],['กำลังมองหารูปแบบ','เปรียบเทียบจุดแข็งและวิชาที่ควรโฟกัส'],['กำลังจัดลำดับสิ่งสำคัญ','เลือกหัวข้อและแบบฝึกที่เหมาะกับเวลาของคุณ'],['กำลังสร้างแผนส่วนตัว','เรียบเรียงคำแนะนำและแผนอ่านหนังสือรายสัปดาห์']];
+const geminiProgressMessages=[['กำลังวิเคราะห์ข้อมูลการเรียน','รวบรวมเกรด คะแนน และเป้าหมายที่เลือก'],['กำลังมองหารูปแบบ','เปรียบเทียบจุดแข็งและวิชาที่ควรโฟกัส'],['กำลังจัดลำดับสิ่งสำคัญ','เลือกหัวข้อและแบบฝึกที่เหมาะกับเวลาของคุณ'],['กำลังสร้างแผนส่วนตัว','เรียบเรียงคำแนะนำและแผนอ่านหนังสือรายสัปดาห์']];
 function setGeminiProcessing(state='idle'){
   clearInterval(geminiProgressTimer);geminiProgressTimer=null;
   const panel=document.getElementById('gemini-processing'),form=document.getElementById('gemini-form');if(!panel||!form)return;
@@ -3701,7 +4172,7 @@ async function renderGeminiLogs(){
   const scopeLabel={term:'เทอมที่เลือก',all:'ทุกเทอม',subject:'รายวิชา'};
   root.innerHTML=history.map(entry=>`<button type="button" class="settings-row gemini-log-item" data-gemini-log="${escapeHTML(entry.id)}">
     <span class="settings-row-icon icon-purple"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></svg></span>
-    <span class="settings-row-label gemini-log-copy"><strong>${escapeHTML(entry.headline || 'คำแนะนำจากนวล')}</strong><small>${new Date(entry.generatedAt).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'})} · ${scopeLabel[entry.scope] || 'เทอมที่เลือก'} · ${entry.courseCount} วิชา</small></span>
+    <span class="settings-row-label gemini-log-copy"><strong>${escapeHTML(entry.headline || 'คำแนะนำการอ่าน')}</strong><small>${new Date(entry.generatedAt).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'})} · ${scopeLabel[entry.scope] || 'เทอมที่เลือก'} · ${entry.courseCount} วิชา</small></span>
     <svg class="settings-row-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
   </button>`).join('');
   root.querySelectorAll('[data-gemini-log]').forEach(button=>button.addEventListener('click',()=>openGeminiLog(button.dataset.geminiLog)));
@@ -3820,7 +4291,7 @@ const refreshInstallState = () => {
   document.getElementById('pwa-offline-notice').hidden = !offline;
   offlineSummary.textContent = shellReady ? 'ไฟล์แอปพร้อมสำหรับเปิดแบบออฟไลน์' : 'เบราว์เซอร์ยังไม่ได้เตรียมแอปสำหรับเปิดแบบออฟไลน์';
   offlineDetail.textContent = shellReady
-    ? 'เปิดข้อมูลการเรียนที่เคยบันทึกบนอุปกรณ์นี้ได้เมื่อบัญชีพร้อมใช้งาน การซิงก์ Google, BUU REG และนวลช่วยคิดต้องใช้อินเทอร์เน็ต'
+    ? 'เปิดข้อมูลการเรียนที่เคยบันทึกบนอุปกรณ์นี้ได้เมื่อบัญชีพร้อมใช้งาน การซิงก์ Google, BUU REG และวิเคราะห์การเรียนด้วย AIต้องใช้อินเทอร์เน็ต'
     : 'เชื่อมต่ออินเทอร์เน็ตแล้วเปิด UniGrade ให้โหลดเสร็จ หากยังไม่พร้อม เบราว์เซอร์นี้อาจยังเปิดแอปใหม่ขณะออฟไลน์ไม่ได้';
   document.getElementById('pwa-installed-message').hidden = !installed;
   document.documentElement.classList.toggle('ios-standalone', navigator.standalone === true);
@@ -3907,6 +4378,7 @@ const updateConnectionStatus = () => {
   const offline = !navigator.onLine;
   document.documentElement.toggleAttribute('data-offline', offline);
   document.getElementById('offline-status').hidden = !offline;
+  document.getElementById('access-offline').hidden = !offline;
   for (const id of ['btn-login-google', 'btn-login-reg', 'btn-sync-google']) document.getElementById(id).disabled = offline;
   const connect = document.getElementById('buu-connect');
   connect.disabled = offline || !!buuController;
@@ -3930,3 +4402,48 @@ if ('serviceWorker' in navigator) {
 }
 
 if (!checkShareLink()) restoreAppSession();
+
+/* Search current term and navigate through the existing actions. */
+const finder = document.getElementById('finder');
+window.showFinder = () => {
+  if (activeModal || finder.open || mainApp.style.display === 'none') return;
+  const field = finder.querySelector('input');
+  const results = finder.querySelector('#found');
+  const options = [
+    ['สมุดเกรด',()=>switchView('dashboard')],
+    ['จัดการรายวิชา',()=>switchView('subjects')],
+    ['วางแผนเป้าหมาย GPA',()=>switchView('targets')],
+    ['ปฏิทิน งานและสอบ',()=>switchView('calendar')],
+    ['วิเคราะห์ผลการเรียน',()=>switchView('analytics')],
+    ['ตั้งค่า',()=>switchView('settings')],
+    ['จัดการเทอม',()=>openModal('settings-term-page')],
+    ['นำเข้า ส่งออก PDF และสำรองข้อมูล',()=>openModal('settings-data-page')],
+    ['เชื่อมต่อ BUU REG',()=>openModal('settings-reg-page')],
+    ...getSubjects().map(s=>[[s.regCode,s.name].filter(Boolean).join(' · '),()=>switchView('subject',s.id)])
+  ];
+  field.value='';
+  field.oninput=()=>{
+    results.replaceChildren();
+    for (const [name,action] of options) {
+      if (!name.toLowerCase().includes(field.value.trim().toLowerCase())) continue;
+      const button=document.createElement('button');
+      button.textContent=name;
+      button.onclick=()=>{ finder.close(); action(); };
+      results.append(button);
+    }
+    if (!results.childElementCount) results.textContent='ไม่พบวิชาหรือคำสั่ง';
+  };
+  field.oninput();
+  field.onkeydown=e=>{
+    if (e.key==='Enter' && !e.isComposing) {e.preventDefault(); results.firstElementChild?.click();}
+    if (e.key==='ArrowDown') {e.preventDefault();results.firstElementChild?.focus();}
+  };
+  finder.showModal();
+  field.focus();
+};
+document.addEventListener('keydown',e=>{
+  if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k' && !activeModal && mainApp.style.display!=='none') {
+    e.preventDefault();
+    window.showFinder();
+  }
+});

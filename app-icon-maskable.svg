@@ -1,3 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" fill="#182f29"/><g transform="translate(56 56) scale(12.12121212)"><g transform="translate(0 0)"><rect width="33" height="33" rx="8.58" fill="#182F29"/></g>
-<g transform="translate(7.260000228881836 6.599999904632568)"><path d="M0.769989 2.31V10.78C0.769989 15.4 5.38999 17.71 9.23999 17.71C13.09 17.71 17.71 15.4 17.71 10.78V2.31L9.23999 6.93L0.769989 2.31Z" fill="#D9E985"/></g>
-<g transform="translate(7.260000228881836 6.599999904632568)"><path d="M9.24001 7.7V14.63M3.85001 5.39V10.01M14.63 5.39V10.01" stroke-width="1.155" stroke-linecap="round" stroke-linejoin="round" stroke="#182F29"/></g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" role="img" aria-label="UniGrade">
+  <defs>
+    <linearGradient id="ocean" x2="100%" y2="100%">
+      <stop stop-color="#005aff"/>
+      <stop offset=".55" stop-color="#0011df"/>
+      <stop offset="1" stop-color="#0000ac"/>
+    </linearGradient>
+  </defs>
+  <rect width="1254" height="1254" rx="0" fill="url(#ocean)"/>
+  <path fill="#fff" d="M283 303H504V645a123 123 0 0 0 246 0V303H971V673C812 600 737 793 540 861C365 913 283 808 283 655Z"/>
+  <path fill="#00efd3" d="M351 865C486 962 666 852 766 756C837 695 900 668 969 694C941 948 589 1164 351 865Z"/>
+</svg>

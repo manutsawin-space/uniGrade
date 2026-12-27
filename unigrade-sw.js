@@ -1,19 +1,17 @@
 // The cache contains public app files only. API requests always go to the network.
-const CACHE = 'unigrade-shell-2026-12-13-pwa70';
+const CACHE = 'unigrade-shell-2026-12-27-pwa102';
 const CORE = [
-  './', './index.html', './app.js?v=pwa-studio-45', './unigrade-pwa.css?v=50',
+  './burapha.css?v=31', './assets/bangsaen-aerial.webp', './assets/shore-mark.svg',
+  './assets/noto-sans-thai.woff2', './assets/plus-jakarta-sans.woff2',
+  './', './index.html', './app.js?v=pwa-studio-66', './unigrade-pwa.css?v=51',
   './redesign.css?v=3', './studio.css?v=3', './buu-import.css?v=2', './gemini-coach.css?v=2',
-  './liquid-glass.css?v=11', './liquid-glass.js?v=2',
+  './liquid-glass.js?v=9',
   './pin.css?v=3', './mobile-layout.css?v=2', './workspace.css?v=4',
   './buu-import.js?v=2', './buu-sync.js?v=2', './buu-calendar.js', './calendar-export.js?v=2',
-  './vendor/firebase-11.6.1.js', './ai-context.js', './grade-share.js', './assets/nual-head.webp', './assets/nual-head-waiting.webp', './ai-history.js?v=2',
-  './manifest.webmanifest?v=6', './icon-192.png?v=5', './icon-512.png?v=5',
-  './icon-maskable-512.png?v=5', './apple-touch-icon.png?v=5', './favicon-32.png?v=5',
-  './assets/nual-login-wave.webp', './assets/login-shore.svg',
-  './assets/login-shore-desk.svg', './assets/login-google.svg', './assets/nual-gpa-book.webp',
-  './assets/nual-grade-a.webp', './assets/nual-grade-b-plus.webp',
-  './assets/nual-grade-b.webp', './assets/nual-grade-c-plus.webp', './assets/nual-grade-c.webp',
-  './assets/nual-grade-d-plus.webp', './assets/nual-grade-d.webp', './assets/nual-grade-f.webp'
+  './vendor/firebase-11.6.1.js', './ai-context.js', './grade-share.js', './ai-history.js?v=2',
+  './manifest.webmanifest?v=10', './icon-192.png?v=7', './icon-512.png?v=7',
+  './icon-maskable-512.png?v=7', './apple-touch-icon.png?v=7', './favicon-32.png?v=7',
+  './assets/login-google.svg', './vendor/chart.umd.min.js'
 ];
 const publicFiles = new Set(CORE.map(file => new URL(file, self.registration.scope).href));
 const firebaseBundle = new URL('./vendor/firebase-11.6.1.js', self.registration.scope).href;

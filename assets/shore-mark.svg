@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" role="img" aria-label="UniGrade">
+  <defs>
+    <linearGradient id="ocean" x2="100%" y2="100%">
+      <stop stop-color="#005aff"/>
+      <stop offset=".55" stop-color="#0011df"/>
+      <stop offset="1" stop-color="#0000ac"/>
+    </linearGradient>
+  </defs>
+  <rect width="1254" height="1254" rx="270" fill="url(#ocean)"/>
+  <path fill="#fff" d="M283 303H504V645a123 123 0 0 0 246 0V303H971V673C812 600 737 793 540 861C365 913 283 808 283 655Z"/>
+  <path fill="#00efd3" d="M351 865C486 962 666 852 766 756C837 695 900 668 969 694C941 948 589 1164 351 865Z"/>
+</svg>

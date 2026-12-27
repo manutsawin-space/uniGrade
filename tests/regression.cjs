@@ -16,6 +16,37 @@ run(src.slice(src.indexOf('let _calcCache ='),src.indexOf('// ─── SWIPE TO
 run(src.slice(src.indexOf('const parseCSV ='),src.indexOf("document.getElementById('csv-upload')?.addEventListener")));
 run(src.slice(src.indexOf('let storageWarningShown'),src.indexOf('// ─── AUTHENTICATION & APP FLOW')));
 run(`appData=emptyAppData();`);
+run(src.slice(src.indexOf('const automaticScoreName ='),src.indexOf('const previewScoreName =')));
+run(src.slice(src.indexOf('const scoreLabel = value =>'),src.indexOf('function setCourseGoal(')));
+check('course goals survive a saved-data round trip and use weighted final scores',()=>{
+  const course = {name:'Design',goalGrade:'A',categories:[
+    {type:'assignment',items:[{maxScore:100,score:85,weight:60,locked:true}]},
+    {type:'final',items:[{maxScore:100,score:'',weight:40,locked:true}]}
+  ]};
+  const saved=run('normalizeSubject('+JSON.stringify(course)+')');
+  assert.equal(saved.goalGrade,'A');
+  assert.equal(run('finalGoalFor('+JSON.stringify(saved)+',"A").value'),'72.5 / 100');
+  assert.equal(run('finalGoalFor('+JSON.stringify(saved)+',"D").value'),'0');
+  assert.equal(run('normalizeSubject({goalGrade:"invalid"}).goalGrade'),undefined);
+  saved.quickMode=true;
+  saved.quickGrade='B+';
+  assert.equal(run('finalGoalFor('+JSON.stringify(saved)+',"A").value'),'–');
+});
+run(src.slice(src.indexOf('const categoryPoints ='),src.indexOf('const SCORE_ICONS =')));
+check('automatic names reuse free suffixes and ignore the edited item',()=>{
+  const category = {name:'Quiz',items:[{id:1,name:'Quiz 1'},{id:3,name:'Quiz 3'}]};
+  assert.equal(ctxName(category),'Quiz 2');
+  assert.equal(ctxName(category,1),'Quiz 1');
+  function ctxName(value,id){return run('automaticScoreName('+JSON.stringify(value)+','+id+')')}
+});
+check('pending scores stay blank after normalization and differ from zero',()=>{
+  for (const [score,points,expected] of [['','– / 10%',null],[0,'0.0 / 10%',0]]) {
+    const subject=run('normalizeSubject('+JSON.stringify({name:'Course', categories:[{name:'Quiz',items:[{name:'Quiz 1',score,maxScore:100,weight:10,locked:true}]}]})+')');
+    assert.equal(subject.categories[0].items[0].score,score);
+    assert.equal(run('categoryPoints('+JSON.stringify(subject.categories[0])+')'),points);
+    assert.equal(run('calcSubject('+JSON.stringify(subject)+').score'),expected);
+  }
+});
 run(src.slice(src.indexOf('const regTermKey ='),src.indexOf('const termDescription =')));
 check('GPA trend orders dated terms from oldest to newest without moving undated terms',()=>{
   assert.equal(run(`(()=>{
@@ -65,10 +96,10 @@ check('GPA target reaction follows the selected goal grade',()=>{
   try {
     run('appData.gpaTarget = 3.5; renderTargetView()');
     assert.equal(elements.get('target-reaction-card').dataset.grade,'B+');
-    assert.match(elements.get('target-reaction-card').innerHTML,/nual-grade-b-plus\.webp/);
+    assert.match(elements.get('target-reaction-card').innerHTML,/grade-emblem-b-plus/);
     run('appData.gpaTarget = 0; renderTargetView()');
     assert.equal(elements.get('target-reaction-card').dataset.grade,'F');
-    assert.match(elements.get('target-reaction-card').innerHTML,/nual-grade-f\.webp/);
+    assert.match(elements.get('target-reaction-card').innerHTML,/grade-emblem-f/);
   } finally {
     run(`appData.gpaTarget = ${previous}; renderTargetView()`);
   }
@@ -104,6 +135,20 @@ check('W and S display saved results and are excluded from GPA',()=>{
   assert.match(run("courseResultStatusHtml({quickMode:true,quickGrade:'W'},null)"),/ถอนรายวิชา/);
   assert.match(run("courseResultStatusHtml({quickMode:true,quickGrade:'S'},null)"),/ผ่าน/);
   assert.equal(run("calcTermGPA({subjects:[{quickMode:true,quickGrade:'W',credits:3},{quickMode:true,quickGrade:'S',credits:3}]}).gpa"),null);
+});
+check('S/U import and display without contributing credits or points to GPA and GPAX',()=>{
+  const result=run(`(()=>{
+    const previous=appData;
+    try {
+      const {subjects,errors}=csvSubjects('Lab,3,S\\nPractice,2,u');
+      const only={subjects:subjects.map(s=>normalizeSubject(s))};
+      const mixed={subjects:[...only.subjects,{quickMode:true,quickGrade:'B+',credits:3}]};
+      appData={terms:[only,mixed]};
+      return JSON.stringify([errors,only.subjects.map(s=>scoreToGrade(null,s)),calcTermGPA(only),calcTermGPA(mixed),calcCumGPA()]);
+    } finally { appData=previous; }
+  })()`);
+  assert.deepEqual(JSON.parse(result),[[],[{letter:'S',gp:null},{letter:'U',gp:null}],{gpa:null,credits:0},{gpa:3.5,credits:3},{gpa:3.5,credits:3}]);
+  assert.match(run("courseResultStatusHtml({quickMode:true,quickGrade:'U'},null)"),/ไม่ผ่าน/);
 });
 check('zero GPA target preserved',()=>assert.equal(run(`normalizeAppData({terms:[],gpaTarget:0}).gpaTarget`),0));
 check('malformed subject rejected',()=>assert.throws(()=>run(`normalizeAppData({terms:[{id:1,subjects:[null]}]})`)));

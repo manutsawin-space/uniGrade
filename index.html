@@ -52,30 +52,28 @@
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="น้องนวลอ่านหนังสือข้างชื่อ UniGrade และข้อความ ติดตามคะแนน วางแผนเกรด">
+<meta property="og:image:alt" content="UniGrade พื้นที่วางแผนการเรียนและติดตามคะแนน">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="UniGrade | พื้นที่วางแผนการเรียน">
 <meta name="twitter:description" content="ติดตามคะแนน วางแผนเกรด และเห็นความก้าวหน้าของการเรียนในที่เดียว">
 <meta name="twitter:image" content="https://uni-grade-six.vercel.app/assets/unigrade-social-banner.jpg">
-<meta name="twitter:image:alt" content="น้องนวลอ่านหนังสือข้างชื่อ UniGrade และข้อความ ติดตามคะแนน วางแผนเกรด">
+<meta name="twitter:image:alt" content="UniGrade พื้นที่วางแผนการเรียนและติดตามคะแนน">
 
 <!-- iOS / PWA / Web App Manifest & Icons -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="UniGrade">
 <meta name="application-name" content="UniGrade">
-<meta name="theme-color" content="#f7f6ef">
+<meta name="theme-color" content="#082f4c">
 
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=5">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=5">
-<link rel="manifest" href="manifest.webmanifest?v=6">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=7">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=7">
+<link rel="manifest" href="manifest.webmanifest?v=10">
 <link rel="modulepreload" href="vendor/firebase-11.6.1.js">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Noto+Sans+Thai:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="preload" as="font" href="assets/noto-sans-thai.woff2" type="font/woff2" crossorigin>
 <!-- Core libraries. Feature-only libraries are loaded on demand. -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" integrity="sha384-DhxhYObIMeMNGyAG7iK11OHzBIKyEIeRL0ad1iFPAOwZB8iirUlTT0O/WJJUk8+o" crossorigin="anonymous" defer></script>
+<script src="vendor/chart.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js" integrity="sha384-0d+Gr7vM4Drod8E3hXKgciWJSWbjD/opKLLygI9ktiWbuvlDwQLzU46wJ9s5gsp7" crossorigin="anonymous" defer></script>
 <style>
 /* ─── Variables & Modern White Gradient Theming ─── */
@@ -258,8 +256,6 @@ button { cursor: pointer; user-select: none; }
   -webkit-overflow-scrolling: touch;
   scroll-padding-top: 80px;
 }
-.main-wrap::-webkit-scrollbar { width: 6px; }
-.main-wrap::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: var(--r-sm); }
 
 @media (max-width: 768px) {
   .main-wrap { padding: 16px 12px calc(120px + env(safe-area-inset-bottom, 0px)) 12px; }
@@ -1444,7 +1440,7 @@ input:checked + .slider:before { transform: translateX(18px); }
 <link rel="stylesheet" href="pin.css?v=3">
 <link rel="stylesheet" href="mobile-layout.css?v=2">
 <link rel="stylesheet" href="workspace.css?v=4">
-<link rel="stylesheet" href="unigrade-pwa.css?v=50">
+<link rel="stylesheet" href="unigrade-pwa.css?v=51">
 <style>
   #portrait-notice { display: none; }
   .phone-landscape body > :not(#portrait-notice) { visibility: hidden !important; }
@@ -1693,9 +1689,7 @@ input:checked + .slider:before { transform: translateX(18px); }
     .wide-device #main-app { --workspace-rail: clamp(164px, 15.5vw, 224px); }
     .wide-device #top-nav {
       overflow: clip;
-      scrollbar-gutter: auto;
-      /* Match the 6px scrollbar gutter on each side of the scrollable content. */
-      padding-inline: calc(var(--desktop-gutter) + 6px);
+      padding-inline: var(--desktop-gutter);
     }
     .wide-device #top-nav .top-bar { min-height: 61px; }
     .wide-device #main-wrap { padding-top: 19px; }
@@ -1733,22 +1727,23 @@ input:checked + .slider:before { transform: translateX(18px); }
     }
   }
 </style>
-<link rel="stylesheet" href="liquid-glass.css?v=11">
+<!-- liquid-glass.css retired in Burapha Formal rebuild -->
+<link rel="stylesheet" href="burapha.css?v=31">
 </head>
 <body>
 
 <section id="portrait-notice" aria-labelledby="portrait-notice-title" role="status">
-  <img src="assets/nual-head.webp" width="76" height="76" alt="">
+  <img src="assets/shore-mark.svg" width="68" height="68" alt="">
   <h1 id="portrait-notice-title">กรุณาหมุนโทรศัพท์กลับเป็นแนวตั้ง</h1>
   <p>UniGrade ใช้งานในแนวตั้ง</p>
 </section>
 
 <div id="launch-screen">
   <div class="launch-mark" aria-hidden="true">
-    <img class="launch-waiting" src="assets/nual-head-waiting.webp" width="128" height="128" alt="" fetchpriority="high">
-    <img class="launch-ready" src="assets/nual-head.webp" width="128" height="128" alt="">
+    <img class="launch-waiting" src="assets/shore-mark.svg" width="76" height="76" alt="" fetchpriority="high">
+    <img class="launch-ready" src="assets/shore-mark.svg" width="76" height="76" alt="">
   </div>
-  <p id="launch-status" role="status">กำลังเปิด UniGrade…</p>
+  <p id="launch-status" role="status">กำลังเปิดระบบ UniGrade…</p>
   <div id="launch-actions" hidden>
     <button type="button" class="btn btn-accent" id="launch-retry">ลองใหม่</button>
     <button type="button" class="text-link" id="launch-login">ไปหน้าเข้าสู่ระบบ</button>
@@ -1769,6 +1764,7 @@ input:checked + .slider:before { transform: translateX(18px); }
   <div class="settings-panel" role="region" aria-label="ตั้งค่า">
     <!-- Body -->
     <div class="settings-body">
+      <div class="search-preferences"><input type="search" id="settings-search" placeholder="ค้นหาการตั้งค่า เช่น PIN, REG, PDF" aria-label="ค้นหาการตั้งค่า"><p hidden id="settings-none" role="status">ไม่พบการตั้งค่านี้</p></div>
       <button type="button" class="settings-profile" aria-haspopup="dialog" onclick="openStudentProfile()">
         <span class="sr-only">เปิดโปรไฟล์นิสิต</span>
         <img id="modal-profile-img" src="" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);flex-shrink:0;">
@@ -1829,7 +1825,7 @@ input:checked + .slider:before { transform: translateX(18px); }
     <div id="cm-icon" style="width:56px;height:56px;margin:0 auto 12px;border-radius:16px;display:flex;align-items:center;justify-content:center;"></div>
     <div class="modal-title" id="cm-title">Title</div>
     <div style="font-size: 14px; color: var(--ink2); margin-bottom: 20px;" id="cm-text">Text content goes here</div>
-    <input type="text" id="cm-input" class="modal-input" style="display: none; text-align: center;">
+    <input type="text" id="cm-input" aria-labelledby="cm-title" aria-describedby="cm-text" class="modal-input" style="display: none; text-align: center;">
     <div style="display: flex; gap: 12px;">
       <button id="cm-cancel" class="btn btn-outline" style="flex:1;">ยกเลิก</button>
       <button id="cm-confirm" class="btn btn-accent" style="flex:1;">ตกลง</button>
@@ -1837,6 +1833,7 @@ input:checked + .slider:before { transform: translateX(18px); }
   </div>
 </div>
 
+<dialog id="finder" aria-label="ค้นหาวิชาและคำสั่ง"><form method="dialog"><input type="search" placeholder="ค้นหาวิชาและคำสั่ง" aria-label="ค้นหา"><button value="close">ปิด</button></form><div id="found"></div></dialog>
 <div id="info-modal" class="modal-overlay detail-screen settings-screen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
     <button class="screen-back" type="button" onclick="closeModal('info-modal')"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> กลับ</button>
@@ -1850,18 +1847,18 @@ input:checked + .slider:before { transform: translateX(18px); }
       <section data-info-tab="guide" hidden>
         <article class="info-card"><h3>เริ่มจากเทอมและรายวิชา</h3><ol><li>ในหน้า <strong>รายวิชา</strong> แตะ <strong>เพิ่มวิชา</strong> แล้วใส่ชื่อ รหัส และหน่วยกิต</li><li>เลือก <strong>กรอกคะแนนย่อย</strong> หรือ <strong>เกรดรวบยอด</strong> แล้วกด <strong>บันทึกรายวิชา</strong></li><li>หากเรียนที่มหาวิทยาลัยบูรพา ใช้ <strong>เชื่อมต่อ BUU REG</strong> จากนั้นตรวจเทอม เกรด และปฏิทินก่อนนำเข้า</li></ol></article>
         <article class="info-card"><h3>อ่านคะแนนและ GPA</h3><p><strong>เกรดคาดการณ์</strong> ใช้คะแนนที่บันทึกและเปิดนับคะแนนไว้ ส่วน <strong>เกรดจริง</strong> มาจากเกรดรวบยอดที่บันทึกหรือนำเข้าจาก REG</p><p>GPA ใช้แต้มเกรดถ่วงด้วยหน่วยกิตของวิชาที่มีผลจริงและนับ GPA หากยังไม่มีผลจริง จะแสดงขีดแทนตัวเลข</p></article>
-        <article class="info-card"><h3>วางแผนการอ่านกับนวล</h3><p>เลือกวิชาหรือเทอม ระบุเวลาที่มี แล้วตรวจข้อมูลและให้ความยินยอมก่อนเริ่มวิเคราะห์ เปิดคำแนะนำเดิมได้จาก <strong>ตั้งค่า → แผนการอ่านและศูนย์ช่วยเหลือ → ประวัติคำแนะนำจากนวล</strong></p></article>
+        <article class="info-card"><h3>วางแผนการอ่านด้วย AI</h3><p>เลือกวิชาหรือเทอม ระบุเวลาที่มี แล้วตรวจข้อมูลและให้ความยินยอมก่อนเริ่มวิเคราะห์ เปิดคำแนะนำเดิมได้จาก <strong>ตั้งค่า → แผนการอ่านและศูนย์ช่วยเหลือ → ประวัติคำแนะนำการอ่าน</strong></p></article>
         <article class="info-card"><h3>ปฏิทินและไฟล์สำรอง</h3><p>กำหนดส่งและวันสอบจากรายการคะแนนจะแสดงในปฏิทิน หากต้องการนำไปใช้อีกแอปให้ส่งออกเป็นไฟล์ .ics ไฟล์สำรองข้อมูลการเรียนอยู่ใน <strong>ตั้งค่า → นำเข้า ส่งออก และสำรอง</strong></p></article>
       </section>
       <section data-info-tab="privacy" hidden>
         <article class="info-card"><h3>ข้อมูลในเครื่องและบัญชี Google</h3><p>โหมด Guest เก็บข้อมูลการเรียนในเบราว์เซอร์นี้ เมื่อเข้าสู่ระบบด้วย Google แอปใช้ Firebase Authentication สำหรับบัญชี และ Cloud Firestore สำหรับซิงก์ข้อมูลการเรียนและโปรไฟล์ที่บันทึก</p><p><a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">ความเป็นส่วนตัวของ Firebase</a></p></article>
-        <article class="info-card"><h3>ข้อมูลที่ส่งเมื่อนวลช่วยคิด</h3><p>เมื่อกดยินยอม UniGrade จะส่งข้อมูลวิชา คะแนน เกรด เป้าหมาย และข้อความที่คุณกรอกไปประมวลผลกับ Gemini รวมถึงผลเกรดจริงจากเทอมอื่นเพื่อเปรียบเทียบ โน้ตรายวิชาจะรวมเมื่อคุณเลือกตัวเลือกนั้น</p><p>หากเปิดการค้นเว็บ ระบบใช้ชื่อวิชา รหัสวิชา หรือหัวข้อสำหรับค้นด้วย Google ประวัติคำแนะนำเก็บในเบราว์เซอร์นี้แยกตามบัญชีและลบได้ในหน้าประวัติ</p><p><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer">ข้อกำหนดการประมวลผลของ Gemini API</a></p></article>
+        <article class="info-card"><h3>ข้อมูลที่ส่งเมื่อวิเคราะห์การเรียนด้วย AI</h3><p>เมื่อกดยินยอม UniGrade จะส่งข้อมูลวิชา คะแนน เกรด เป้าหมาย และข้อความที่คุณกรอกไปประมวลผลกับ Gemini รวมถึงผลเกรดจริงจากเทอมอื่นเพื่อเปรียบเทียบ โน้ตรายวิชาจะรวมเมื่อคุณเลือกตัวเลือกนั้น</p><p>หากเปิดการค้นเว็บ ระบบใช้ชื่อวิชา รหัสวิชา หรือหัวข้อสำหรับค้นด้วย Google ประวัติคำแนะนำเก็บในเบราว์เซอร์นี้แยกตามบัญชีและลบได้ในหน้าประวัติ</p><p><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer">ข้อกำหนดการประมวลผลของ Gemini API</a></p></article>
         <article class="info-card"><h3>การเชื่อมต่อ BUU REG</h3><p>รหัสนิสิตและรหัสผ่าน REG ส่งผ่านเซิร์ฟเวอร์ UniGrade ไปยังระบบทะเบียนเพื่อดึงข้อมูล หากเลือกจำบัญชี แอปใช้คุกกี้เข้ารหัสสำหรับการเชื่อมต่อครั้งถัดไป ลบข้อมูลที่จำไว้ได้ที่ <strong>ตั้งค่า BUU REG</strong></p></article>
         <article class="info-card"><h3>ล็อกหน้าจอและการแชร์</h3><p>PIN ใช้ล็อกหน้าจอ UniGrade ข้อมูลรายวิชาและคะแนนยังอยู่ในที่เก็บเดิมและไม่ได้เข้ารหัสด้วย PIN</p><p>ลิงก์ใหม่เก็บสำเนารายงานที่เลือกใน Cloud Firestore ผู้ที่มีลิงก์ดูได้ 7 วันหรือจนกว่าเจ้าของจะยกเลิกลิงก์ สำเนาจะแสดงข้อมูลตามที่เลือกเมื่อสร้างลิงก์</p></article>
       </section>
       <section data-info-tab="terms" hidden>
         <article class="info-card"><h3>ขอบเขตการใช้งาน</h3><p>UniGrade ใช้ติดตามคะแนนและวางแผนการเรียน เกรดในแอปอาจเปลี่ยนตามข้อมูลและเกณฑ์ที่กรอก ตรวจเกรด วันสอบ กำหนดส่ง และกำหนดการทะเบียนกับมหาวิทยาลัยก่อนใช้ตัดสินใจ</p></article>
-        <article class="info-card"><h3>คำแนะนำจากนวล</h3><p>แผนการอ่านสร้างจากข้อมูลที่เลือกและอาจคลาดเคลื่อน ใช้ประกอบการทบทวนและตรวจเนื้อหากับเอกสารรายวิชาหรือผู้สอน</p></article>
+        <article class="info-card"><h3>คำแนะนำจาก AI</h3><p>แผนการอ่านสร้างจากข้อมูลที่เลือกและอาจคลาดเคลื่อน ใช้ประกอบการทบทวนและตรวจเนื้อหากับเอกสารรายวิชาหรือผู้สอน</p></article>
         <article class="info-card"><h3>บัญชี บริการ และไฟล์สำรอง</h3><p>ใช้บัญชี REG ที่คุณมีสิทธิ์เข้าถึง การนำเข้าและซิงก์ขึ้นกับการเชื่อมต่อและบริการของผู้ให้บริการภายนอก สำรองข้อมูลก่อนล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนอุปกรณ์</p><p>แจ้งปัญหาได้ใน <a href="https://github.com/Manutsawin-Sarothon/uni-grade/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> โดยตัดรหัสผ่าน รหัสนิสิต และรายละเอียดส่วนตัวออกก่อนส่ง</p></article>
       </section>
     </div>
@@ -1900,21 +1897,21 @@ input:checked + .slider:before { transform: translateX(18px); }
 <div id="gemini-modal" class="modal-overlay" hidden aria-hidden="true">
  <div class="bento-card modal-box gemini-modal-box" role="dialog" aria-modal="true" aria-labelledby="gemini-title">
   <div class="buu-head"><button type="button" class="screen-back" onclick="closeModal('gemini-modal')"><span aria-hidden="true">←</span> กลับ</button><h2 class="modal-title" id="gemini-title">วางแผนการอ่าน</h2><button type="button" class="btn-icon" onclick="closeModal('gemini-modal')" aria-label="ปิดแผนการอ่าน">✕</button></div>
-  <p class="buu-description">ให้นวลช่วยจัดแผนจากผลการเรียนและเวลาที่คุณมี</p>
+  <p class="buu-description">จัดทำแผนการอ่านจากผลการเรียนและเวลาที่มีด้วย Gemini AI</p>
   <form id="gemini-form">
    <div class="gemini-input-grid"><label for="gemini-scope"><span>วิเคราะห์อะไร</span><select id="gemini-scope" class="modal-input app-select"><option value="term">เทอมที่กำลังดู</option><option value="all">ทุกเทอม</option><option value="subject">วิชาที่กำลังเปิด</option></select></label><label for="gemini-hours"><span>เวลาที่มีต่อสัปดาห์</span><div class="gemini-hours-control"><input id="gemini-hours" class="modal-input" type="number" min="1" max="80" value="8" required><span>ชั่วโมง</span></div></label></div>
    <label class="gemini-focus-label" for="gemini-focus"><span>อยากให้ช่วยเรื่องไหน <small>ไม่กรอกก็ได้</small></span><textarea id="gemini-focus" class="modal-input" rows="2" maxlength="2000" placeholder="เช่น SQL ยังไม่แน่น หรืออยากวางแผนก่อนสอบ"></textarea></label>
    <details class="gemini-options"><summary>ตัวเลือกเพิ่มเติม <span aria-hidden="true">＋</span></summary><div><label class="buu-options"><input type="checkbox" id="gemini-notes"><span>ใช้บันทึกในรายวิชาประกอบการวิเคราะห์</span></label><label class="buu-options"><input type="checkbox" id="gemini-search"><span>ค้นข้อมูลรายวิชาเพิ่มเติมด้วย Google Search</span></label></div></details>
    <p class="gemini-data-summary" id="gemini-data-summary"></p>
    <label class="buu-options gemini-consent"><input type="checkbox" id="gemini-consent" required><span>ยินยอมส่งข้อมูลการเรียนและสรุปเกรดจริงให้ Gemini <small>ไม่ส่งบัญชีหรือรหัสผ่าน REG</small></span></label>
-   <button type="submit" class="btn btn-accent" id="gemini-generate">ให้นวลช่วยคิด</button>
+   <button type="submit" class="btn btn-accent" id="gemini-generate">วิเคราะห์การเรียนด้วย AI</button>
   </form>
   <section id="gemini-processing" class="gemini-processing" hidden aria-live="polite" aria-busy="true">
    <div class="gemini-thinking" aria-hidden="true">
-     <img src="assets/nual-gpa-book.webp" width="152" height="135" alt="">
+     <img src="assets/shore-mark.svg" width="64" height="64" alt="">
      <span class="nual-thinking-dots"><i></i><i></i><i></i></span>
    </div>
-   <div><h3 id="gemini-processing-title">นวลกำลังอ่านข้อมูลการเรียน</h3><p id="gemini-processing-text">รวบรวมผลการเรียนและสิ่งที่ต้องโฟกัส</p></div>
+   <div><h3 id="gemini-processing-title">กำลังวิเคราะห์ข้อมูลการเรียน</h3><p id="gemini-processing-text">รวบรวมผลการเรียนและสิ่งที่ต้องโฟกัส</p></div>
    <div class="gemini-progress-track"><span></span></div>
   </section>
   <p class="buu-status" id="gemini-feedback" role="status" aria-live="polite"></p>
@@ -2023,7 +2020,7 @@ input:checked + .slider:before { transform: translateX(18px); }
       <div class="code-surface" style="margin-bottom: 12px;">
         วิชา,หน่วยกิต,เกรด<br>คณิตศาสตร์,3,A<br>ฟิสิกส์,3,B+
       </div>
-      <span style="font-weight:700;">เกรดที่รองรับ:</span> A, B+, B, C+, C, D+, D, F, W
+      <span style="font-weight:700;">เกรดที่รองรับ:</span> A, B+, B, C+, C, D+, D, F, S, U, W
     </div>
     <div id="csv-preview" style="margin-bottom: 16px; font-size: 13px; font-weight: 700; text-align: center;"></div>
     <div style="display: flex; gap: 12px;">
@@ -2077,7 +2074,7 @@ input:checked + .slider:before { transform: translateX(18px); }
 <!-- ════ PIN ENTRY VIEW ════ -->
 <div id="pin-entry-view" style="display:none">
   <main class="pin-entry-card">
-    <img src="assets/nual-head.webp" width="62" height="62" alt="">
+    <img src="assets/shore-mark.svg" width="56" height="56" alt="">
     <h1>ปลดล็อก UniGrade</h1>
     <p class="screen-subtitle" id="pin-entry-hint">กรอก PIN เพื่อปลดล็อกอัตโนมัติ</p>
     <div id="pin-entry-fields"><form class="pin-panel" id="pin-entry-form" tabindex="-1" aria-label="แป้นรหัส PIN" aria-describedby="pin-entry-hint">
@@ -2092,54 +2089,36 @@ input:checked + .slider:before { transform: translateX(18px); }
 
 <!-- ════ LOGIN VIEW ════ -->
 <div id="login-view" role="main" aria-labelledby="login-title" hidden>
-  <div class="login-shell">
-    <div class="login-brand"><img class="brand-mark" src="assets/nual-head.webp" width="40" height="40" alt=""><strong>UniGrade</strong></div>
-    <div class="login-panel">
-      <div class="login-intro">
-        <div class="login-intro-copy">
-          <h2>เห็นทุกเกรด<br>วางแผนทุกเทอม</h2>
-          <p>รวมรายวิชา ผลการเรียน และปฏิทินไว้ดูได้ทุกวัน</p>
-        </div>
-        <ul class="login-study-index" aria-label="ขั้นตอนวางแผนการเรียน">
-          <li><span aria-hidden="true">01</span><strong>รายวิชา</strong></li>
-          <li><span aria-hidden="true">02</span><strong>คะแนน</strong></li>
-          <li><span aria-hidden="true">03</span><strong>เป้าหมาย GPA</strong></li>
-        </ul>
-        <div class="login-study-art" aria-hidden="true">
-          <svg class="login-study-ledger" viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="12" y="18" width="296" height="144" rx="10" fill="#FFFEFA" stroke="#DADFD3"/>
-            <path d="M30 47H290" stroke="#DADFD3"/>
-            <circle cx="37" cy="69" r="4" fill="#235744"/>
-            <path d="M51 69H159" stroke="#A8B9A8" stroke-width="6" stroke-linecap="round"/>
-            <circle cx="37" cy="91" r="4" fill="#235744"/>
-            <path d="M51 91H145" stroke="#A8B9A8" stroke-width="6" stroke-linecap="round"/>
-            <circle cx="37" cy="113" r="4" fill="#D9E985"/>
-            <path d="M51 113H157" stroke="#A8B9A8" stroke-width="6" stroke-linecap="round"/>
-            <rect x="198" y="59" width="86" height="77" rx="8" fill="#E3EDDB"/>
-            <circle cx="241" cy="97" r="20" fill="#235744"/>
-            <path d="m232 97 6 6 12-14" stroke="#FFFEFA" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <img class="login-mascot" src="assets/nual-gpa-book.webp" width="304" height="270" alt="">
-        </div>
-      </div>
-      <div class="login-card">
-        <h1 id="login-title">เข้าสู่ระบบ UniGrade</h1>
-        <p>ใช้ Google เพื่อซิงก์แผนการเรียนข้ามอุปกรณ์</p>
-        <div id="login-buttons">
-          <button type="button" class="btn btn-outline" id="btn-login-google">
-            <img src="assets/login-google.svg" width="20" height="20" alt="">ดำเนินการต่อด้วย Google
-          </button>
-          <button type="button" id="btn-login-guest">ใช้งานโดยไม่เข้าสู่ระบบ</button>
-          <p class="login-storage-note">ข้อมูลในโหมดนี้จะเก็บไว้บนอุปกรณ์ของคุณ</p>
-          <button type="button" class="login-reg" id="btn-login-reg">
-            <svg class="login-reg-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 5l9 5-9 5-9-5Zm3 2v5c3 2 9 2 12 0v-5m3-2v6"/></svg>
-            <span><strong>นำเข้าจาก BUU REG</strong><small>เกรด รายวิชา และปฏิทินการศึกษา</small></span>
-            <svg class="login-reg-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-          </button>
-        </div>
-      </div>
-    </div>
-    <small class="app-copyright">© 2026 UniGrade</small>
+  <div class="tide-entry">
+    <section class="tide-panel">
+      <div class="tide-logo"><img src="assets/shore-mark.svg" width="46" height="46" alt="">UniGrade</div>
+      <section class="tide-auth" aria-labelledby="login-title">
+          <div class="portal-auth-head">
+            <h1 id="login-title">เข้าสู่ระบบ</h1>
+            <p>จัดการคะแนนและวางแผนเกรดในที่เดียว</p>
+          </div>
+
+          <div id="login-buttons" class="portal-actions">
+            <button type="button" id="btn-login-google" aria-describedby="cloud-note">
+              <img src="assets/login-google.svg" width="20" height="20" alt="">
+              <span>เข้าสู่ระบบด้วย Google</span>
+            </button>
+            <small id="cloud-note">สำรองและซิงก์ข้อมูลข้ามอุปกรณ์</small>
+
+            <div class="login-alternatives">
+              <button type="button" id="btn-login-guest" aria-describedby="guest-note">เข้าแบบผู้เยี่ยมชม</button>
+              <button type="button" id="btn-login-reg" aria-describedby="reg-import-note">นำเข้าจาก BUU REG</button>
+            </div>
+            <span class="sr-only" id="guest-note">บันทึกข้อมูลในเบราว์เซอร์นี้เท่านั้น</span>
+            <span class="sr-only" id="reg-import-note">นำเข้ารายวิชา เกรด และปฏิทินการศึกษา</span>
+          </div>
+
+          <p id="access-offline" role="status" hidden>ขณะนี้ไม่มีการเชื่อมต่ออินเทอร์เน็ต สามารถเข้าใช้งานแบบผู้เยี่ยมชมได้</p>
+        </section>
+      <nav class="tide-links"><button onclick="openInfoTab('guide')">วิธีใช้</button><button onclick="openInfoTab('privacy')">ความเป็นส่วนตัว</button><button onclick="openInfoTab('terms')">ข้อกำหนด</button></nav>
+      <small>UniGrade เป็นเครื่องมือส่วนบุคคล ไม่ใช่เว็บไซต์ทางการของมหาวิทยาลัย</small>
+    </section>
+    <aside class="tide-art"><strong>ทุกเทอม<br>มีเป้าหมาย</strong><span>บางแสน · ชลบุรี</span></aside>
   </div>
 </div>
 
@@ -2147,8 +2126,8 @@ input:checked + .slider:before { transform: translateX(18px); }
 <div class="app" id="main-app" style="display: none;">
   <button type="button" class="workspace-skip btn btn-accent no-print" onclick="document.getElementById('page-title').focus()">ข้ามไปเนื้อหาหลัก</button>
   <div class="app-brand no-print" role="region" aria-label="UniGrade">
-    <img class="brand-mark" src="assets/nual-head.webp" alt="โลโก้ UniGrade">
-    <div><strong>UniGrade</strong><small>พื้นที่วางแผนการเรียน</small></div>
+    <img class="brand-mark" src="assets/shore-mark.svg" alt="โลโก้ UniGrade">
+    <div><strong>UniGrade</strong><small>ระบบวางแผนการเรียน</small></div>
     <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-label="ย่อแถบนำทาง" aria-expanded="true" aria-controls="apple-dock" title="ย่อแถบนำทาง">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m7-11-3 3 3 3"/></svg>
     </button>
@@ -2156,8 +2135,8 @@ input:checked + .slider:before { transform: translateX(18px); }
   
   <!-- Floating Top Nav -->
   <div class="top-bar-container no-print" id="top-nav">
-    <header class="top-bar">
-      <div class="mobile-app-brand"><img src="assets/nual-head.webp" width="34" height="34" alt=""><strong>UniGrade</strong></div>
+    <header class="top-bar"><button class="tide-find" type="button" aria-label="ค้นหาวิชาหรือคำสั่ง" onclick="showFinder()"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>ค้นหาวิชาและคำสั่ง　Ctrl K</span></button>
+      <div class="mobile-app-brand" aria-hidden="true"><img src="assets/shore-mark.svg" width="34" height="34" alt=""><strong>UniGrade</strong></div>
       <button type="button" class="top-bar-left" onclick="openStudentProfile()" aria-haspopup="dialog">
         <span class="sr-only">เปิดโปรไฟล์นิสิต</span>
         <img id="profile-img" class="profile-avatar" src="" alt="">
@@ -2176,6 +2155,9 @@ input:checked + .slider:before { transform: translateX(18px); }
       <button type="button" class="mobile-theme-toggle" id="mobile-theme-toggle" aria-label="เปลี่ยนเป็นธีมมืด" title="เปลี่ยนเป็นธีมมืด">
         <svg class="ui-icon" data-theme-icon="dark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>
         <svg class="ui-icon" data-theme-icon="light" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+      </button>
+      <button type="button" class="mobile-settings" aria-label="ตั้งค่า" onclick="switchView('settings')">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m10 3 .6-1h2.8L14 3l.5 1.7 1.8.9 2-.5 1.9 2.1-.6 2 1 1.8 1.4.6v2.6l-2 .9-.9 1.6.5 2-2.1 1.8-2-.6-1.6.7-.7 1.4h-2.8l-.8-1.9-1.8-.9-1.9.5-1.9-2.1.6-2-1-1.7L2 13v-2.5l1.9-.8.9-1.8-.5-2 2.1-1.8 2 .6 1.1-.5Z"/><circle cx="12" cy="12" r="3.5"/></svg>
       </button>
       <div class="top-bar-right">
         <div class="sync-badge" id="sync-badge">
@@ -2272,13 +2254,15 @@ input:checked + .slider:before { transform: translateX(18px); }
 
       <div class="subject-plan-stack col-12">
         <section class="subject-goal-card col-12" aria-labelledby="subject-goal-title">
-          <h2 id="subject-goal-title">เป้าหมายรายวิชา</h2>
+          <header class="course-goal-head"><h2 id="subject-goal-title">เป้าหมายรายวิชา</h2><button type="button" class="text-link" id="clear-course-goal" hidden>ล้างเป้าหมาย</button></header>
           <div id="final-target-btns" role="group" aria-label="เป้าหมายเกรด"></div>
-        </section>
-
-        <section class="subject-exam-card col-12 grade-letter" aria-live="polite" aria-label="เป้าหมายสอบปลายภาค">
-          <strong id="final-exam-score">เลือกเกรดเพื่อดูคะแนนปลายภาคที่ต้องทำ</strong>
-          <p id="final-exam-info"></p>
+          <div class="subject-exam-card grade-letter" aria-live="polite">
+            <div class="course-goal-line"><strong id="course-goal-progress"></strong><span id="course-goal-cutoff"></span></div>
+            <div class="course-goal-meter" aria-hidden="true"><span></span></div>
+            <strong id="final-exam-score"></strong>
+            <p id="final-exam-info"></p>
+            <button type="button" class="text-link" id="plan-final-exam" hidden>เพิ่มรายการสอบปลายภาค</button>
+          </div>
         </section>
 
       </div>
@@ -2303,16 +2287,18 @@ input:checked + .slider:before { transform: translateX(18px); }
           <h2>บันทึกคะแนน</h2>
           <div class="subject-score-actions">
             <button type="button" class="text-link" id="btn-open-grade" aria-haspopup="dialog">เกรดรวบยอด</button>
-            <button type="button" class="btn btn-outline" id="btn-add-score" aria-haspopup="dialog" hidden>เพิ่มคะแนน</button>
           </div>
         </header>
         <div class="grade-reaction" id="grade-reaction" aria-live="polite" hidden></div>
+        <div id="inline-score-editor" hidden data-grade-sensitive>
+          <button type="button" class="text-link" id="cancel-inline-score">ยกเลิก</button>
+        </div>
         <div id="categories-container"></div>
       </section>
 
       <div class="subject-utility-actions col-12">
         <button type="button" class="btn btn-outline" id="btn-subject-note" aria-haspopup="dialog">โน้ตรายวิชา</button>
-        <button type="button" class="btn btn-outline" onclick="openGeminiCoach('subject')">ให้นวลช่วยคิด</button>
+        <button type="button" class="btn btn-outline" onclick="openGeminiCoach('subject')">วิเคราะห์การเรียนด้วย AI</button>
       </div>
       <div class="subject-draft-actions col-12"><p id="subject-draft-feedback" role="status"></p><button type="button" class="btn btn-accent" id="btn-save-subject" style="display:none;gap:6px;">บันทึกรายวิชา</button></div>
     </div>
@@ -2377,12 +2363,13 @@ input:checked + .slider:before { transform: translateX(18px); }
         </section>
         <section class="analytics-coach">
           <div><h2>วางแผนการอ่าน</h2><p>เลือกผลการเรียนที่ต้องการวิเคราะห์ใน Gemini</p></div>
-          <button type="button" class="btn btn-accent" onclick="openGeminiCoach('all')">ให้นวลช่วยคิด <span aria-hidden="true">↗</span></button>
+          <button type="button" class="btn btn-accent" onclick="openGeminiCoach('all')">เริ่มวิเคราะห์ <span aria-hidden="true">↗</span></button>
         </section>
       </div>
     </div>
 
     <section id="view-calendar" class="calendar-view hide-on-print" style="display:none;" aria-hidden="true">
+    <section id="study-month" aria-label="ปฏิทินรายเดือน"></section>
     <div id="study-calendar-filters" class="study-calendar-filters" role="group" aria-label="กรองกำหนดการ">
       <button type="button" class="btn btn-outline" data-calendar-source="all" aria-pressed="true">ทั้งหมด</button>
       <button type="button" class="btn btn-outline" data-calendar-source="course" aria-pressed="false">งานและสอบ</button>
@@ -2401,6 +2388,7 @@ input:checked + .slider:before { transform: translateX(18px); }
   <!-- Apple Dock -->
   <div class="dock-container no-print">
     <nav class="apple-dock" id="apple-dock" aria-label="เมนูหลัก">
+      <span class="dock-lens" aria-hidden="true"></span>
       <button type="button" class="dock-item dock-primary active" data-view="dashboard" aria-current="page" data-tooltip="ภาพรวม">
         <span class="nav-label">ภาพรวม</span>
         <svg class="dock-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg>
@@ -2417,6 +2405,7 @@ input:checked + .slider:before { transform: translateX(18px); }
         <span class="nav-label">วิเคราะห์</span>
         <svg class="dock-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v17h18M7 15l5-5 4 3 5-6"/></svg>
       </button>
+      <button type="button" class="dock-item" data-view="calendar" data-tooltip="ปฏิทิน"><span class="nav-label">ปฏิทิน</span><svg class="dock-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4m8-4v4M3 10h18"/></svg></button>
       <button type="button" class="dock-item" data-view="settings" data-tooltip="ตั้งค่า">
         <span class="nav-label">ตั้งค่า</span>
         <svg class="dock-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M9 3v6m6 0v6m-5 0v6"/></svg>
@@ -2433,7 +2422,7 @@ input:checked + .slider:before { transform: translateX(18px); }
     <h2 class="modal-title" id="student-profile-title">โปรไฟล์นิสิต</h2>
     <p class="screen-subtitle">ปรับชื่อและรูปที่ใช้ใน UniGrade</p>
     <div class="profile-image-editor">
-      <img id="student-profile-preview" src="assets/nual-login-wave.webp" width="98" height="98" alt="">
+      <img id="student-profile-preview" src="assets/shore-mark.svg" width="96" height="96" alt="">
       <button type="button" class="btn btn-outline" onclick="openModal('settings-profile-picture')">เปลี่ยนรูปโปรไฟล์</button>
     </div>
     <form class="detail-form" id="student-profile-form">
@@ -2580,13 +2569,13 @@ input:checked + .slider:before { transform: translateX(18px); }
     <button type="button" class="screen-back" onclick="closeModal('settings-help-page')"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> ตั้งค่า</button>
     <h2 class="modal-title" id="settings-help-page-title">ช่วยเหลือและประวัติ</h2>
     <p class="screen-subtitle">เรียนรู้การใช้แอปและดูคำแนะนำที่ผ่านมา</p>
-<div class="detail-settings-list"><button type="button" class="settings-row" onclick="openGeminiCoach()"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13m0-13c-2-2-5-2-9-1v13c4-1 7-1 9 1 2-2 5-2 9-1V6c-4-1-7-1-9 1Z"/></svg></span><span class="settings-row-label">วางแผนการอ่านกับนวล<small>เลือกวิชาหรือเทอมที่ต้องการวิเคราะห์</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="settings-row" onclick="openModal('settings-gemini-history')"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13m0-13c-2-2-5-2-9-1v13c4-1 7-1 9 1 2-2 5-2 9-1V6c-4-1-7-1-9 1Z"/></svg></span><span class="settings-row-label">ประวัติคำแนะนำจากนวล<small>บันทึกในเครื่องสูงสุด 8 ครั้ง</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="settings-row" id="btn-info-center"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg></span><span class="settings-row-label">คู่มือการใช้งาน<small>การบันทึกคะแนนและนำเข้าข้อมูล</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="settings-row" onclick="openInfoTab('privacy')"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 1 1 6 0v3m-3 3v4"/></svg></span><span class="settings-row-label">ความเป็นส่วนตัว<small>ข้อมูลและสิทธิ์ที่แอปใช้</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="settings-row" onclick="openInfoTab('terms')"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13m0-13c-2-2-5-2-9-1v13c4-1 7-1 9 1 2-2 5-2 9-1V6c-4-1-7-1-9 1Z"/></svg></span><span class="settings-row-label">ข้อกำหนดการใช้งาน<small>ขอบเขตการใช้งาน UniGrade</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></div>
+<div class="detail-settings-list"><button type="button" class="settings-row" onclick="openGeminiCoach()"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13m0-13c-2-2-5-2-9-1v13c4-1 7-1 9 1 2-2 5-2 9-1V6c-4-1-7-1-9 1Z"/></svg></span><span class="settings-row-label">วางแผนการอ่านด้วย AI<small>เลือกวิชาหรือเทอมที่ต้องการวิเคราะห์</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="settings-row" onclick="openModal('settings-gemini-history')"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13m0-13c-2-2-5-2-9-1v13c4-1 7-1 9 1 2-2 5-2 9-1V6c-4-1-7-1-9 1Z"/></svg></span><span class="settings-row-label">ประวัติคำแนะนำการอ่าน<small>บันทึกในเครื่องสูงสุด 8 ครั้ง</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="settings-row" id="btn-info-center"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg></span><span class="settings-row-label">คู่มือการใช้งาน<small>การบันทึกคะแนนและนำเข้าข้อมูล</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="settings-row" onclick="openInfoTab('privacy')"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 1 1 6 0v3m-3 3v4"/></svg></span><span class="settings-row-label">ความเป็นส่วนตัว<small>ข้อมูลและสิทธิ์ที่แอปใช้</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="settings-row" onclick="openInfoTab('terms')"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13m0-13c-2-2-5-2-9-1v13c4-1 7-1 9 1 2-2 5-2 9-1V6c-4-1-7-1-9 1Z"/></svg></span><span class="settings-row-label">ข้อกำหนดการใช้งาน<small>ขอบเขตการใช้งาน UniGrade</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></div>
   </div>
 </div>
 <div id="settings-gemini-history" class="modal-overlay detail-screen detail-with-dock settings-screen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="settings-gemini-history-title">
     <button type="button" class="screen-back" onclick="closeModal('settings-gemini-history')"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> <span id="gemini-history-back">ช่วยเหลือ</span></button>
-    <h2 class="modal-title" id="settings-gemini-history-title">ประวัติคำแนะนำจากนวล</h2>
+    <h2 class="modal-title" id="settings-gemini-history-title">ประวัติคำแนะนำการอ่าน</h2>
     <p class="screen-subtitle">ดูผลวิเคราะห์ที่บันทึกไว้บนอุปกรณ์นี้</p>
 <p class="settings-help">บันทึกผลวิเคราะห์ล่าสุดไว้ในอุปกรณ์นี้สูงสุด 8 ครั้ง โดยไม่บันทึกรหัสผ่านหรือข้อมูลบัญชี REG</p>
       <div id="gemini-log-list" class="gemini-log-list" aria-live="polite"></div>
@@ -2604,8 +2593,8 @@ input:checked + .slider:before { transform: translateX(18px); }
     <p class="screen-subtitle" id="settings-theme-subtitle">เลือกการแสดงผลของ UniGrade</p>
     <div class="detail-settings-list" role="group" aria-label="ธีมแอป">
       <button type="button" class="settings-row" data-theme-choice="system" aria-pressed="false"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16M9 3v6m6 0v6m-5 0v6"/></svg></span><span class="settings-row-label">ตามระบบ<small>ใช้ค่าหน้าตาของอุปกรณ์</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></button>
-      <button type="button" class="settings-row" data-theme-choice="light" aria-pressed="false"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span><span class="settings-row-label">สว่าง<small>พื้นกระดาษอุ่น</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></button>
-      <button type="button" class="settings-row" data-theme-choice="dark" aria-pressed="false"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="settings-row-label">มืด<small>พื้นหมึกเขียวเข้ม</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></button>
+      <button type="button" class="settings-row" data-theme-choice="light" aria-pressed="false"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span><span class="settings-row-label">สว่าง<small>พื้นฟ้าอ่อน</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></button>
+      <button type="button" class="settings-row" data-theme-choice="dark" aria-pressed="false"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="settings-row-label">มืด<small>พื้นน้ำเงินทะเลลึก</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></button>
     </div>
   </div>
 </div>
@@ -2647,20 +2636,20 @@ input:checked + .slider:before { transform: translateX(18px); }
 </div>
 <div id="subject-score-editor" class="modal-overlay detail-screen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="subject-score-editor-title">
-    <button type="button" class="screen-back" onclick="closeModal('subject-score-editor')"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> รายวิชา</button>
+    <button type="button" class="screen-back" onclick="closeModal('subject-score-editor')"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> กลับ</button>
     <h2 class="modal-title" id="subject-score-editor-title">บันทึกคะแนน</h2>
     <p class="screen-subtitle" id="subject-score-editor-subtitle"></p>
     <form id="score-editor-form" class="detail-form">
       <fieldset class="score-category-tabs" id="score-editor-categories"><legend class="sr-only">หมวดคะแนน</legend></fieldset>
-      <label for="score-item-name">ชื่อรายการ<input id="score-item-name" class="w-input" type="text" maxlength="120" placeholder="เช่น ออกแบบ ER Diagram" required></label>
+      <label for="score-item-name">ชื่อรายการ (เว้นว่างเพื่อตั้งชื่ออัตโนมัติ)<input id="score-item-name" class="w-input" type="text" maxlength="120" placeholder="ตั้งชื่ออัตโนมัติตามหมวด"></label>
       <div class="detail-form-pair">
-        <label for="score-item-earned">คะแนนที่ได้<input id="score-item-earned" class="w-input" type="number" inputmode="decimal" min="0" step="any"></label>
+        <label for="score-item-earned">คะแนนที่ได้<input id="score-item-earned" placeholder="รอคะแนน" aria-label="คะแนนที่ได้ (ไม่บังคับ)" class="w-input" type="number" inputmode="decimal" min="0" step="any"></label>
         <label for="score-item-max">คะแนนเต็ม<input id="score-item-max" class="w-input" type="number" inputmode="decimal" min="0.01" max="100000" step="any" required></label>
       </div>
-      <label for="score-item-weight">น้ำหนักต่อคะแนนรวม (%)<input id="score-item-weight" class="w-input" type="number" inputmode="decimal" min="0" max="100" step="any" required></label>
+      <label for="score-item-weight">น้ำหนัก (%)<input id="score-item-weight" class="w-input" type="number" inputmode="decimal" min="0" max="100" step="any" required></label>
       <label for="score-item-deadline">กำหนดส่งหรือวันสอบ<input id="score-item-deadline" class="w-input" type="date" min="1900-01-01" max="9999-12-31"></label>
       <p class="surface-callout"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg><span>กำหนดส่งและวันสอบจะแสดงในปฏิทิน</span></p>
-      <details class="score-more-options"><summary>ตัวเลือกคะแนน</summary>
+      <details class="score-more-options"><summary>เพิ่มเติม</summary>
         <label class="detail-toggle" for="score-item-locked"><span><strong>นับคะแนนรายการนี้</strong><small>ใช้คะแนนนี้คำนวณเกรด</small></span><input id="score-item-locked" type="checkbox" role="switch"></label>
         <button type="button" class="text-link danger-color" id="score-item-delete" hidden>ลบรายการ</button>
       </details>
@@ -2671,18 +2660,17 @@ input:checked + .slider:before { transform: translateX(18px); }
     </form>
   </div>
 </div>
-<div id="subject-grade-editor" class="modal-overlay detail-screen detail-with-dock" hidden aria-hidden="true">
+<div id="subject-grade-editor" class="modal-overlay detail-screen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="subject-grade-editor-title">
-    <button type="button" class="screen-back" onclick="closeModal('subject-grade-editor')"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> รายวิชา</button>
+    <button type="button" class="screen-back" onclick="closeModal('subject-grade-editor')"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> กลับ</button>
     <h2 class="modal-title" id="subject-grade-editor-title">เกรดรวบยอด</h2>
     <p class="screen-subtitle" id="subject-grade-editor-subtitle"></p>
-    <p class="surface-callout"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg><span>เลือกเกรดที่ประกาศแล้วเพื่อบันทึกผลจริง</span></p>
     <h3 class="detail-section-heading">เกรดที่ได้รับ</h3>
     <div class="qg-grid detail-grade-grid" id="qg-btns-container" role="group" aria-label="เกรดที่ได้รับ"></div>
     <div id="grade-editor-reaction" class="grade-reaction" role="status" hidden></div>
     <label class="detail-toggle" for="quick-toggle"><span><strong>ใช้โหมดเกรดรวบยอด</strong><small>เปลี่ยนกลับไปกรอกคะแนนย่อยได้</small></span><input id="quick-toggle" type="checkbox" role="switch"></label>
-    <button type="button" class="btn btn-accent detail-primary grade-commit" id="btn-commit-grade">บันทึกเกรด</button>
     <details class="additional-grades"><summary>ผลการเรียนอื่น</summary><button type="button" class="qg-btn" data-grade="W" aria-pressed="false">W · ถอนรายวิชา</button></details>
+    <div class="grade-save-bar"><button type="button" class="btn btn-accent detail-primary grade-commit" id="btn-commit-grade">บันทึกเกรด</button></div>
   </div>
 </div>
 <div id="subject-credit-editor" class="modal-overlay detail-screen" hidden aria-hidden="true">
@@ -2726,8 +2714,8 @@ input:checked + .slider:before { transform: translateX(18px); }
     <h2 class="modal-title" id="pwa-install-title">ติดตั้ง UniGrade</h2>
     <p class="screen-subtitle">เปิดแบบเต็มหน้าจอจากไอคอนบนเครื่อง</p>
     <div class="pwa-install-illustration">
-      <img src="assets/nual-head.webp" width="64" height="64" alt="">
-      <div><strong>UniGrade</strong><small>สมุดเกรดบนหน้าจอโฮม</small></div>
+      <img src="assets/shore-mark.svg" width="56" height="56" alt="">
+      <div><strong>UniGrade</strong><small>ระบบวางแผนการเรียนบนหน้าจอโฮม</small></div>
     </div>
     <p class="surface-callout" id="pwa-offline-notice" role="status" hidden>ออฟไลน์ · คู่มือติดตั้งยังเปิดดูได้ เชื่อมต่ออินเทอร์เน็ตเพื่อติดตั้งหรืออัปเดตแอป</p>
     <p class="surface-callout" id="pwa-installed-message" hidden>กำลังใช้ UniGrade ในโหมดแอป</p>
@@ -2771,7 +2759,7 @@ input:checked + .slider:before { transform: translateX(18px); }
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pwa-install-preview-title">
     <button type="button" class="screen-back" onclick="closeModal('pwa-install-preview')"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> ติดตั้ง UniGrade</button>
     <h2 class="modal-title" id="pwa-install-preview-title">ตัวอย่างหน้าจอหลังติดตั้ง</h2>
-    <figure class="pwa-app-preview"><figcaption><img src="assets/nual-head.webp" width="34" height="34" alt=""> UniGrade</figcaption><div class="pwa-preview-hero"><div><strong>ภาพรวมการเรียน</strong><small>ดู GPA คะแนน และกำหนดส่ง</small></div><img src="assets/nual-gpa-book.webp" alt="" width="104" height="92"></div></figure>
+    <figure class="pwa-app-preview"><figcaption><img src="assets/shore-mark.svg" width="32" height="32" alt=""> UniGrade</figcaption><div class="pwa-preview-hero"><div><strong>ภาพรวมการเรียน</strong><small>ดู GPA คะแนน และกำหนดส่ง</small></div><img src="assets/shore-mark.svg" alt="" width="64" height="64"></div></figure>
     <button type="button" class="btn btn-accent detail-primary" onclick="closeModal('pwa-install-preview')">กลับหน้าติดตั้ง</button>
   </div>
 </div>
@@ -2804,9 +2792,9 @@ input:checked + .slider:before { transform: translateX(18px); }
 <!-- Hidden PDF Exporter Container -->
 <div id="pdf-export-wrap"></div>
 
-<script type="module" src="liquid-glass.js?v=2"></script>
+<script type="module" src="liquid-glass.js?v=9"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-45');
+  import('./app.js?v=pwa-studio-66');
 </script>
 </body>
 </html>

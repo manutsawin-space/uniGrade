@@ -1036,9 +1036,7 @@ html body { background: var(--canvas); color: var(--ink); font-family: var(--bod
     flex-shrink: 0;
     background: var(--canvas);
     overflow: hidden;
-    scrollbar-gutter: stable both-edges;
   }
-  #top-nav::-webkit-scrollbar { width: 6px; }
   #top-nav .top-bar, #top-nav.scrolled .top-bar {
     width: 100%;
     min-height: 73px;
@@ -2124,7 +2122,6 @@ select.app-select:disabled { opacity: .58; cursor: not-allowed; }
   #view-dashboard .dashboard-actions .btn { min-height: 46px; justify-content: center; }
   #view-dashboard .dashboard-actions .btn { padding-inline: 8px; }
   #view-dashboard .dashboard-actions .btn svg { position: static; flex: none; }
-  #view-dashboard .dashboard-courses { scrollbar-gutter: stable; }
   .analytics-content, .analytics-hero, #view-targets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .analytics-content .analytics-panel { align-self: stretch; }
   .dock-container { overflow-y: auto; }
@@ -2177,7 +2174,6 @@ select.app-select:disabled { opacity: .58; cursor: not-allowed; }
   #view-subject .subject-plan-stack .subject-goal-card { padding: 16px; border: 1px solid var(--glass-border); border-radius: 16px; background: var(--paper); }
 }
 @media (width > 900px) {
-  #main-wrap { scrollbar-gutter: stable both-edges; }
   #view-dashboard :is(.dashboard-goal, .dashboard-side, .dashboard-index, .dashboard-history) { align-self: stretch; }
   #view-dashboard:not(.dashboard-onboarding) .dashboard-side { display: flex; flex-direction: column; }
   #view-dashboard .dashboard-calendar-export { align-self: flex-start; margin-top: auto; }
