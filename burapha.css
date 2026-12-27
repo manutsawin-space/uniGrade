@@ -1655,9 +1655,13 @@
   html body #main-app #apple-dock .dock-item .nav-label { font-size:11.5px !important; }
   #main-app #view-dashboard .reg-panel-tools .text-link, .mobile-reg-slot .reg-long { display:none !important; }
   .mobile-reg-slot .reg-short { display:inline; }
-  #main-app #view-dashboard .mobile-reg-slot .btn { font-size:13px; padding:0 4px; min-height:44px; }
+  #main-app #view-dashboard .mobile-reg-slot .btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    width:max-content; flex:none; white-space:nowrap; font-size:13px; padding:0 4px; min-height:44px;
+  }
+  #main-app #view-dashboard .mobile-reg-slot .btn svg { width:18px; height:18px; }
   #main-app #view-dashboard .reg-panel-tools { gap:6px; }
-  #main-app .ledger-main .reg-row { padding:11px 14px; gap:8px; }
+  #main-app .ledger-main .reg-row { padding:6px 12px; gap:8px; min-height:56px !important; }
   #main-app .ledger-main .reg-title { position:relative; padding-left:13px; }
   #main-app .ledger-main .reg-title strong { font-size:15px; }
   .course-spine { display:block; position:absolute; left:0; top:5px; bottom:5px; width:4px; background:var(--accent); border-radius:6px; }
@@ -1706,13 +1710,23 @@
   html body #main-app #top-nav { display:block !important; flex:none; }
   html body #main-app #main-wrap > .app-copyright,
   html body #main-app #view-analytics .analytics-toolbar { display:none !important; }
-  html body #main-app #subjects-grid:has(.subject-card) { grid-template-columns:1fr !important; gap:0 !important; }
-  html body #main-app #subjects-grid .subject-card {
-    padding:15px 2px !important; border:0 !important; border-radius:0 !important;
+  #main-app #view-subjects .subject-directory { padding:12px !important; }
+  #main-app #view-subjects .subject-sort { margin-bottom:6px; }
+  #main-app #view-subjects .subject-list-actions .btn { min-height:44px; white-space:nowrap; padding-inline:5px; }
+  html body #main-app #subjects-grid:has(.subject-card) {
+    grid-template-columns:minmax(0,1fr) !important; gap:0 !important; align-content:start; grid-auto-rows:max-content;
   }
+  html body #main-app #subjects-grid .subject-card {
+    padding:7px 0 !important; min-height:56px; gap:7px !important; border:0 !important; border-radius:0 !important;
+  }
+  html body #main-app #subjects-grid .subject-card::after { display:none; }
+  html body #main-app #subjects-grid .subject-card:has(.course-reorder) { grid-template-columns:minmax(0,1fr) auto auto !important; }
+  html body #main-app #subjects-grid .subject-card:has(.course-reorder) .subject-list-icon { display:none !important; }
+  #main-app #subjects-grid .course-reorder button { width:40px; min-height:44px; }
   html body #main-app #subjects-grid .subject-card + .subject-card { border-top:1px solid var(--border) !important; }
   html body #main-app #subjects-grid .subject-card .tag { border-radius:10px !important; }
-  html body #main-app #subjects-grid .subject-list-copy strong { font-size:15px; }
+  html body #main-app #subjects-grid .subject-card-name { display:block; font-size:15px; line-height:1.35; }
+  #main-app #subjects-grid .subject-list-meta { margin-top:1px; line-height:1.4; }
 }
 
 /* Mobile navigation floats above the scrolling content. */

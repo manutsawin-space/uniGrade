@@ -651,7 +651,7 @@ html body { background: var(--canvas); color: var(--ink); font-family: var(--bod
 .dashboard-side .dashboard-empty, .dashboard-history .dashboard-empty { padding: 15px 0; margin: 0; }
 .dashboard-actions { grid-area: actions; }
 .dashboard-actions .btn { position: relative; padding-inline: 30px; }
-.dashboard-actions .btn svg { position: absolute; left: 13px; }
+.dashboard-actions .btn svg { position: static; flex: none; }
 .dashboard-coach {
   grid-area: coach;
   display: grid;
