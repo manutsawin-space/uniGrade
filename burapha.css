@@ -1467,8 +1467,6 @@
   html #main-app #top-nav .top-bar { gap: 5px !important; }
   html #main-app #apple-dock .dock-item .nav-label { font-size: 10px !important; }
   #main-app .record-cell { padding: 10px; }
-  #main-app .reg-row { grid-template-columns: minmax(0,1fr) 48px auto; gap: 5px; padding-inline: 8px; }
-  #main-app .entry-action { padding-inline: 6px; }
   .tide-links { gap: 9px; flex-wrap: wrap; }
 }
 
@@ -1655,13 +1653,24 @@
   html body #main-app #apple-dock .dock-item .nav-label { font-size:11.5px !important; }
   #main-app #view-dashboard .reg-panel-tools .text-link, .mobile-reg-slot .reg-long { display:none !important; }
   .mobile-reg-slot .reg-short { display:inline; }
+  .mobile-reg-slot .dashboard-actions { display:flex; grid-template-columns:none; width:max-content; }
   #main-app #view-dashboard .mobile-reg-slot .btn {
     display:inline-flex; align-items:center; justify-content:center; gap:6px;
     width:max-content; flex:none; white-space:nowrap; font-size:13px; padding:0 4px; min-height:44px;
   }
-  #main-app #view-dashboard .mobile-reg-slot .btn svg { width:18px; height:18px; }
+  #main-app #view-dashboard .mobile-reg-slot .btn svg { position:static; flex:none; width:18px; height:18px; }
   #main-app #view-dashboard .reg-panel-tools { gap:6px; }
-  #main-app .ledger-main .reg-row { padding:6px 12px; gap:8px; min-height:56px !important; }
+  html body #main-app #main-wrap[data-current-view="dashboard"] {
+    padding-inline: clamp(9px, 25vw - 81px, 14px) !important;
+  }
+  /* Grow the controls gradually so wider screens keep at least as much room for course names. */
+  #main-app .ledger-main .reg-row {
+    grid-template-columns: minmax(0, 1fr) clamp(48px, 20cqi - 24px, 62px) auto;
+    padding: 2px clamp(9px, 10cqi - 24px, 12px);
+    gap: clamp(5px, 10cqi - 28px, 8px);
+    min-height: 48px !important;
+  }
+  #main-app .ledger-main .entry-action { padding-inline: clamp(6px, 5cqi - 12px, 10px); }
   #main-app .ledger-main .reg-title { position:relative; padding-left:13px; }
   #main-app .ledger-main .reg-title strong { font-size:15px; }
   .course-spine { display:block; position:absolute; left:0; top:5px; bottom:5px; width:4px; background:var(--accent); border-radius:6px; }
@@ -1704,7 +1713,6 @@
   html #main-app #top-nav #term-select { max-width:88px !important; }
   html body #main-app #main-wrap { padding-inline:9px !important; }
   #main-app #toggle-course { padding-inline:9px; }
-  #main-app .ledger-main .reg-row { padding-inline:9px; gap:5px; }
 }
 @media screen and (max-width:900px) {
   html body #main-app #top-nav { display:block !important; flex:none; }
