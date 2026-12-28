@@ -146,9 +146,16 @@ npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 # ในอีก terminal: python3 -m http.server 8856
 node tests/browser-access.cjs
+node tests/browser-zaki-dock.cjs
 ```
 
 การทดสอบนี้จำลอง Firebase Auth popup และใช้ข้อมูล Guest ตัวอย่างเท่านั้น ไม่เชื่อมบัญชีบุคคลจริง ภาพผลลัพธ์อยู่ใน `evidence/` (ไม่ commit อัตโนมัติ)
+
+### Mobile navigation: Liquid Glass
+
+หน้าจอขนาดไม่เกิน 900px ใช้ [Zaki Sheriff Liquid Glass](https://www.npmjs.com/package/@zakisheriff/liquid-glass) (GlassNav 5.0.1, MIT) แบบโหลดเมื่อจำเป็น พร้อมการลากเลือกเมนูและการเปลี่ยนสถานะจาก WebGL. ระบบนำทางและการยืนยันแบบร่างเดิมยังทำงานผ่านปุ่มเดิม หากโหลดไม่ได้ ใช้การตั้งค่าลด motion/transparency หรือเปิดซ่อนเกรด จะใช้แถบเดิมแทน ส่วน desktop ไม่โหลด React หรือ WebGL สำหรับแถบนี้
+
+ดูวิธี build และข้อจำกัดใน [tools/zaki-dock/README.md](./tools/zaki-dock/README.md).
 
 ### รัน API ในเครื่อง
 

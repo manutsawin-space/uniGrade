@@ -13,6 +13,7 @@ export const signInWithPopup=()=>{},signInWithCustomToken=()=>{},signOut=async()
     const page=await context.newPage();const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('https://**',r=>r.abort());
+    await page.route('**/vendor/zaki-glass-nav.js*',r=>r.abort()); // legacy fallback regression
     await page.route('**/vendor/firebase-11.6.1.js*',r=>r.fulfill({body:mock,contentType:'application/javascript'}));
     await page.addInitScript(theme=>{localStorage.st_theme=theme;localStorage['st_data:guest:reg-intro-dismissed']='true';localStorage['st_data:guest']=JSON.stringify({terms:[{id:1,name:'เทอมตัวอย่าง',subjects:[{id:2,name:'Software Engineering',credits:3,quickMode:true,quickGrade:'A'}]}],currentTermId:1});},theme);
     await page.goto(process.env.TEST_URL||'http://127.0.0.1:8856');await page.locator('#btn-login-guest').click();await page.locator('#main-app').waitFor();await page.waitForTimeout(300);

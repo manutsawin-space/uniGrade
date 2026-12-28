@@ -25,4 +25,4 @@ Keep shared control rules in the design system; avoid adding identical overrides
 Historical login fragments and visuals live in [archive/template](archive/template/README.md). Keep this material outside the runtime shell.
 - **PDF:** the preview, direct PDF and print route share the white A4 report layout in `pdf-report.css`. Preview pages are measured at print size; the printable report honors the hide-grades setting.
 
-- **Mobile dock:** the outer capsule and selection lens share pill geometry; the glass surface keeps its frosted backdrop (opaque fallbacks for accessibility). Only the desktop sidebar uses generic pressed-button scaling.
+- **Mobile dock:** the optional Zaki Sheriff GlassNav renderer provides the refractive lens and drag-to-select interaction on eligible screens up to 900px. UniGrade retains its icons, labels, route handlers and fallback dock for privacy, accessibility preferences and loading failures. Desktop navigation remains unchanged. See [adapter documentation](tools/zaki-dock/README.md).
