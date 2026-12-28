@@ -2130,3 +2130,80 @@
   #calendar-planner { margin-block:4px 14px; }
   #study-calendar-feed .calendar-confirmation { font-weight:600; color:var(--accent); margin:6px 0; }
 }
+
+/* Shared controls use the theme's surface, text and accent tokens. */
+@media screen {
+  #main-app {
+    --control-height:44px;
+    --control-radius:12px;
+    --control-gap:8px;
+  }
+  #main-app :is(.directory-tools, .planner-actions, .course-filters, .subject-list-actions) {
+    gap:var(--control-gap);
+  }
+  #main-app :is(.directory-tools, #calendar-planner, .course-filters, #fast-course, .subject-list-actions, #directory-filters, #view-settings)
+    :is(input:not([type=checkbox],[type=radio]),select,.btn,button[data-filter],#pending-courses) {
+    min-height:var(--control-height);
+    border-radius:var(--control-radius) !important;
+  }
+  #main-app :is(input,select,button,summary,a):focus-visible {
+    outline:2px solid var(--accent) !important;
+    outline-offset:2px;
+  }
+  #main-app #view-subjects :is(.directory-tools,#directory-filters,#directory-empty,.subject-card,button[data-filter])[hidden],
+  #main-app .next-deadline { display:none !important; }
+  #main-app .directory-tools {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; margin-block:14px 8px;
+  }
+  #main-app .directory-tools .subject-sort { margin:0; padding:0; min-width:0; }
+  #main-app .directory-tools :is(#directory-search,#subject-sort) {
+    width:100%; min-width:0; font-size:15px; padding:8px 12px;
+    background:var(--surface-muted) !important; color:var(--ink) !important;
+    border:1px solid var(--border) !important;
+  }
+  #main-app .directory-tools #subject-sort { padding-right:28px; }
+  #main-app #directory-filters { display:flex; gap:4px; flex-wrap:wrap; }
+  #main-app #directory-filters button {
+    border:1px solid var(--border); background:var(--paper); color:var(--ink2);
+    padding-inline:13px; font-size:14px; font-weight:600; cursor:pointer;
+  }
+  #main-app #directory-filters button[aria-pressed=true] {
+    background:var(--accent-light); color:var(--accent); border-color:currentColor;
+  }
+  #directory-count:not(:empty) { margin:12px 0 6px; color:var(--ink2); font-size:13px; }
+  #directory-empty { padding:22px 8px; text-align:center; }
+  #directory-empty button { min-height:var(--control-height); }
+  #main-app #subjects-grid .subject-card { animation:none !important; }
+  #main-app #subjects-grid .subject-list-copy { min-width:0; overflow-wrap:anywhere; }
+  #main-app .directory-next {
+    display:block; margin-top:4px; font-size:13px; color:var(--accent); font-weight:600;
+    overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+  }
+}
+@media screen and (max-width:1180px) {
+  #main-app #view-dashboard .ledger-main .next-deadline {
+    display:grid !important; grid-template-columns:minmax(0,1fr) auto; text-align:left;
+    align-items:center; gap:2px 10px; width:100%; background:var(--accent-light);
+    color:var(--ink); padding:12px 16px; border:0; cursor:pointer;
+  }
+  #main-app .next-deadline span { font-size:13px; font-weight:600; color:var(--accent); }
+  #main-app .next-deadline strong { font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #main-app .next-deadline svg { grid-column:2; grid-row:1/3; }
+}
+@media screen and (max-width:680px) {
+  #main-app .directory-tools { grid-template-columns:minmax(0,1fr); }
+  #main-app .directory-tools :is(#directory-search,#subject-sort) { font-size:16px; }
+  #main-app #directory-filters button { flex:1 0 auto; font-size:13px; padding-inline:6px; }
+}
+@media screen {
+  #main-app #pending-courses[hidden] { display:none !important; }
+  #main-app .directory-tools #subject-sort {
+    min-height:var(--control-height) !important;
+    height:var(--control-height) !important;
+    font-size:15px !important;
+  }
+  #main-app #subjects-grid .subject-card .tag { border-radius:10px !important; }
+}
+@media screen and (max-width:680px) {
+  #main-app .directory-tools #subject-sort { width:100% !important; font-size:16px !important; }
+}
