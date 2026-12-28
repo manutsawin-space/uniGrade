@@ -1,7 +1,7 @@
 // The cache contains public app files only. API requests always go to the network.
-const CACHE = 'unigrade-shell-2026-12-29-pwa117';
+const CACHE = 'unigrade-shell-2026-12-29-pwa118';
 const CORE = [
-  './access.css?v=2', './interaction.css?v=1', './pdf-report.css?v=1', './motion.css?v=2', './gpa-planner.js', './design-system.css?v=1', './burapha.css?v=42', './assets/bangsaen-aerial.webp', './assets/shore-mark.svg',
+  './access.css?v=3', './interaction.css?v=1', './pdf-report.css?v=1', './motion.css?v=2', './gpa-planner.js', './design-system.css?v=1', './burapha.css?v=42', './assets/bangsaen-aerial.webp', './assets/shore-mark.svg',
   './assets/noto-sans-thai.woff2', './assets/plus-jakarta-sans.woff2',
   './', './index.html', './app.js?v=pwa-studio-75', './unigrade-pwa.css?v=54',
   './redesign.css?v=4', './studio.css?v=3', './buu-import.css?v=2', './gemini-coach.css?v=2',

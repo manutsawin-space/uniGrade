@@ -86,7 +86,7 @@
 <!-- Shared theme and controls precede screen-specific rules. -->
 <link rel="stylesheet" href="design-system.css?v=1">
 <link rel="stylesheet" href="burapha.css?v=42">
-<link rel="stylesheet" href="access.css?v=2">
+<link rel="stylesheet" href="access.css?v=3">
 <link rel="stylesheet" href="pdf-report.css?v=1">
 <link rel="stylesheet" href="motion.css?v=2">
 <link rel="stylesheet" href="zaki-dock.css?v=2">
@@ -471,32 +471,38 @@
 <!-- ════ LOGIN VIEW ════ -->
 <div id="login-view" role="main" aria-labelledby="login-title" hidden>
   <div class="access-layout">
-    <section class="access-panel">
-      <header class="access-brand"><img src="assets/shore-mark.svg" width="44" height="44" alt=""><strong>UniGrade</strong></header>
+    <section class="access-panel" aria-labelledby="login-title">
+      <header class="access-brand">
+        <img src="assets/shore-mark.svg" width="44" height="44" alt="">
+        <h1 id="login-title" tabindex="-1">เข้าสู่ UniGrade</h1>
+      </header>
       <div class="access-content">
-        <h1 id="login-title" tabindex="-1">เข้าสู่ระบบ</h1>
-        <p class="access-intro">ติดตามคะแนนและวางแผน GPA ในที่เดียว</p>
         <div id="login-buttons" class="access-actions">
-          <button type="button" id="btn-login-google" aria-describedby="cloud-note">
-            <img src="assets/login-google.svg" width="20" height="20" alt="">
-            <span>เข้าสู่ระบบด้วย Google</span><span class="access-spinner" aria-hidden="true"></span>
-          </button>
-          <small id="cloud-note">สำรองและซิงก์ข้อมูลข้ามอุปกรณ์</small>
-          <div class="access-separator"><span>หรือใช้งานโดยไม่สร้างบัญชี</span></div>
-          <button type="button" id="btn-login-guest" aria-describedby="guest-note"><span>เข้าแบบผู้เยี่ยมชม</span></button>
-          <small id="guest-note">ข้อมูลจะอยู่ในเบราว์เซอร์นี้เท่านั้น</small>
+          <div class="access-choice">
+            <button type="button" id="btn-login-google" aria-describedby="cloud-note">
+              <img src="assets/login-google.svg" width="20" height="20" alt="">
+              <span>เข้าสู่ระบบด้วย Google</span><span class="access-spinner" aria-hidden="true"></span>
+            </button>
+            <small id="cloud-note">ซิงก์ข้อมูลข้ามอุปกรณ์</small>
+          </div>
+          <div class="access-separator" aria-hidden="true"><span>หรือ</span></div>
+          <div class="access-choice">
+            <button type="button" id="btn-login-guest" aria-describedby="guest-note"><span>เข้าแบบผู้เยี่ยมชม</span></button>
+            <small id="guest-note">เก็บข้อมูลในเบราว์เซอร์นี้เท่านั้น</small>
+          </div>
           <button type="button" id="btn-login-reg" aria-describedby="reg-import-note">
-            <span><strong>นำเข้าจาก BUU REG</strong><small id="reg-import-note">เริ่มแบบผู้เยี่ยมชม พร้อมนำเข้าข้อมูลการเรียน</small></span><span aria-hidden="true">›</span>
+            <span>นำเข้าจาก BUU REG <span aria-hidden="true">›</span></span>
           </button>
+          <small id="reg-import-note">นำเข้าผลการเรียนในโหมดผู้เยี่ยมชม</small>
         </div>
         <p id="login-feedback" class="access-feedback" role="status" aria-live="polite" hidden></p>
         <p id="access-offline" class="access-feedback" role="status" hidden>ออฟไลน์อยู่ · เข้าแบบผู้เยี่ยมชมได้</p>
       </div>
-      <footer class="access-footer">
-        <nav aria-label="ข้อมูลเกี่ยวกับ UniGrade"><button type="button" onclick="openInfoTab('guide')">วิธีใช้</button><button type="button" onclick="openInfoTab('privacy')">ความเป็นส่วนตัว</button><button type="button" onclick="openInfoTab('terms')">ข้อกำหนด</button></nav>
-        <small>เครื่องมือส่วนบุคคล ไม่ใช่เว็บไซต์ทางการของมหาวิทยาลัย</small>
-      </footer>
     </section>
+    <footer class="access-footer">
+      <nav aria-label="ข้อมูลเกี่ยวกับ UniGrade"><button type="button" onclick="openInfoTab('guide')">วิธีใช้</button><button type="button" onclick="openInfoTab('privacy')">ความเป็นส่วนตัว</button><button type="button" onclick="openInfoTab('terms')">ข้อกำหนด</button></nav>
+      <small>เครื่องมือส่วนบุคคล ไม่ใช่เว็บไซต์ทางการของมหาวิทยาลัย</small>
+    </footer>
   </div>
 </div>
 
