@@ -179,7 +179,7 @@ const courseResultStatusHtml = (subject, score, prefix = '') => {
     const status = { W:'ถอนรายวิชา', ...PASS_FAIL }[subject.quickGrade] || 'มีผลการเรียน';
     return `<span class="grade-letter">${prefix}${status}</span>`;
   }
-  return score !== null ? `${prefix}คาดการณ์` : '';
+  return score !== null ? `${prefix}รอคะแนนครบ` : '';
 };
 
 // ─── UI Component helpers ───
@@ -1146,6 +1146,26 @@ const scoreToGrade = (score, s) => {
   return { letter: 'F', gp: 0 };
 };
 
+// An earned subtotal is not a prediction of the final letter grade.
+const resultGrade = (score, subject) => scoreToGrade(
+  subject.quickMode || isFinalized(subject) ? score : null, subject
+);
+
+const scoreProgress = (subject, except = null) => {
+  let assessed = 0, pending = 0, excluded = 0;
+  for (const category of subject.categories || []) {
+    for (const item of category.items) {
+      if (item === except) continue;
+      const weight = Number(item.weight) || 0;
+      if (!item.locked) excluded += weight;
+      else if (item.score === '' || item.score == null) pending += weight;
+      else assessed += weight;
+    }
+  }
+  const allocated = assessed + pending + excluded;
+  return {assessed, pending, excluded, allocated, remaining:Math.max(0,100-allocated)};
+};
+
 const calcTermGPA = term => {
   if (_calcCache.has(term)) return _calcCache.get(term);
   let cr = 0, gp = 0;
@@ -1654,11 +1674,11 @@ const renderDashboard = () => {
   const gradeOptions = ENTRY_GRADES.map(letter => `<option>${letter}</option>`).join('');
 
   const courseRows = subjects.map((s) => {
-    const r = calcSubject(s), grade = scoreToGrade(r.score, s);
+    const r = calcSubject(s), grade = resultGrade(r.score, s);
     const label = escapeHTML(s.name);
     const code = s.regCode ? escapeHTML(s.regCode) : '—';
     const directGrade = s.quickMode || !s.categories.length;
-    const items = s.categories.flatMap(c => c.items);
+    const items = s.categories.flatMap(c => c.items).filter(i=>i.locked && i.weight > 0);
     const counted = items.filter(i => i.score !== '').length;
     const statusText = directGrade ? (s.quickGrade ? 'บันทึกเกรดแล้ว' : 'รอผลเกรด') : (items.length ? `คะแนน ${counted}/${items.length} รายการ` : 'ยังไม่บันทึกคะแนน');
     return `<div class="reg-row ledger-row" role="row" data-course="${s.id}" data-pending="${awaitingResult(s)}">
@@ -2157,7 +2177,7 @@ const subjectSortKeys = {
 const orderSubjectRows = (subjects, order) => {
   const rows = subjects.map(subject => {
     const result = calcSubject(subject);
-    return { subject, result, grade: scoreToGrade(result.score, subject) };
+    return { subject, result, grade: resultGrade(result.score, subject) };
   });
   const [field, direction] = order.split('-');
   if (!Object.hasOwn(subjectSortKeys, field)) return rows;
@@ -2413,10 +2433,16 @@ const renderSubjectDetail = () => {
     `<button type="button" class="btn btn-outline" aria-pressed="${s.credits === credits}" onclick="updateCredit(${credits})">${credits}</button>`
   ).join('')}<button type="button" class="btn btn-outline" aria-haspopup="dialog" onclick="openCustomCredit()">กำหนดเอง${creditChoices.includes(s.credits) ? '' : ` · ${s.credits}`}</button></div>`;
 
-  const r = calcSubject(s), g = scoreToGrade(r.score, s);
+  const r = calcSubject(s), g = resultGrade(r.score, s);
+  const progress = scoreProgress(s);
+  const breakdown = document.getElementById('weight-breakdown');
+  breakdown.hidden = s.quickMode || document.documentElement.classList.contains('hide-grades');
+  breakdown.innerHTML = breakdown.hidden ? '' : weightBreakdown(progress);
   document.getElementById('subject-result-name').textContent = s.name;
-  document.getElementById('subject-result-score').textContent = s.quickMode ? 'เกรดรวบยอด' : r.score === null ? 'ยังไม่บันทึกคะแนน' : `คะแนนสะสม ${r.score.toFixed(1)}%`;
-  document.getElementById('subject-result-grade').textContent = g.gp == null ? (s.quickMode ? gradeLabel(s.quickGrade) || 'รอผลเกรด' : '') : `${isFinalized(s) ? 'เกรดจริง' : 'เกรดคาดการณ์'} ${g.letter}`;
+  document.getElementById('subject-result-score').textContent = s.quickMode ? 'เกรดรวบยอด' : !progress.assessed ? 'ยังไม่มีคะแนนที่นับ' :
+    `ได้ ${scoreLabel(r.score ?? 0)} จาก ${scoreLabel(progress.assessed)} คะแนนที่ประเมินแล้ว`;
+  document.getElementById('subject-result-grade').textContent = g.gp == null ? (s.quickMode ? gradeLabel(s.quickGrade) || 'รอผลเกรด' : 'รอคะแนนครบ 100%') :
+    `${s.quickMode ? 'เกรดที่บันทึก' : 'เกรดตามเกณฑ์'} ${g.letter}`;
   if (!draftMode) {
     document.getElementById('page-description').textContent = [s.regCode, `${s.credits} หน่วยกิต`, getTerm()?.regTermKey || getTerm()?.name].filter(Boolean).join(' · ');
   }
@@ -2569,15 +2595,25 @@ window.openTargetCourse = (id, grade) => {
   else if (subject) switchView('subject', id);
 };
 
+const weightBreakdown = ({assessed, pending, excluded, allocated, remaining}) => {
+  const parts = [
+    ['นับแล้ว', assessed, 'scored'], ['รอคะแนน', pending, 'waiting'],
+    ['ไม่นับ', excluded, 'excluded'], ['ยังไม่กำหนด', remaining, 'unused']
+  ].filter(([,value,key]) => key !== 'excluded' || value > 0);
+  return `<div class="weight-total"><strong>น้ำหนักคะแนน</strong><span>กำหนดแล้ว ${scoreLabel(allocated)}%</span></div>
+    <div class="weight-track" aria-hidden="true">${parts.map(([,value,key]) =>
+      `<span class="weight-${key}" style="width:${Math.min(100,value)}%"></span>`).join('')}</div>
+    <div class="weight-key">${parts.map(([label,value,key]) =>
+      `<span><i class="weight-${key}" aria-hidden="true"></i>${label} ${scoreLabel(value)}%</span>`).join('')}</div>`;
+};
+
 const categoryPoints = category => {
-  let total = 0;
-  let earned = null;
-  for (const item of category.items) {
-    const weight = Number(item.weight) || 0;
-    total += weight;
-    if (item.locked && item.score !== '') earned = (earned ?? 0) + Number(item.score) / (Number(item.maxScore) || 100) * weight;
-  }
-  return `${earned === null ? "–" : earned.toFixed(1)} / ${total}%`;
+  const {assessed,allocated} = scoreProgress({categories:[category]});
+  if (!allocated) return 'ยังไม่กำหนดน้ำหนัก';
+  if (!assessed) return 'น้ำหนัก ' + scoreLabel(allocated) + '%';
+  const earned = category.items.reduce((sum,item) =>
+    item.locked && item.score !== '' ? sum + Number(item.score) / (Number(item.maxScore) || 100) * Number(item.weight || 0) : sum, 0);
+  return `ได้ ${scoreLabel(earned ?? 0)} จาก ${scoreLabel(assessed)} คะแนน`;
 };
 
 const SCORE_ICONS = {
@@ -2601,7 +2637,7 @@ const renderCategories = () => {
         ${category.items.map(item => `<div class="score-item">
           <button type="button" data-score-id="${item.id}">
           <span><strong>${escapeHTML(item.name || 'รายการคะแนน')}</strong>
-          <small>${item.deadline ? dateLabel(item.deadline + 'T00:00:00+07:00') : 'ยังไม่มีกำหนดส่ง'}${item.locked ? '' : ' · ไม่นับคะแนน'}</small></span>
+          <small>${item.deadline ? dateLabel(item.deadline + 'T00:00:00+07:00') : 'ยังไม่มีกำหนดส่ง'} · ${item.locked ? 'น้ำหนัก ' + scoreLabel(Number(item.weight))+'%' : 'ไม่นับคะแนน'}</small></span>
           ${UI_ICONS.chevron}</button>
           ${scoreInput(subject, category, item)}
         </div>`).join('')}
@@ -2676,6 +2712,7 @@ document.addEventListener('change', event => {
   bustCache();
   if (!isDraftSubject() && !saveData({requireLocal:true})) {
     item.score = previous;
+    bustCache();
     input.value = previous;
     toast('บันทึกไม่ได้ กรุณาลองอีกครั้ง', true);
     return;
@@ -2732,6 +2769,41 @@ const previewScoreName = () => {
 scoreForm.addEventListener('change', event => {
   if (event.target.name === 'category') previewScoreName();
 });
+const updateScorePreview = () => {
+  const subject = currentCourse(scoreEditing);
+  if (!subject) return;
+  const {score, maxScore, weight, locked} = scoreFields;
+  const editing = subject.categories.find(c=>c.id===scoreEditing.categoryId)?.items.find(i=>i.id===scoreEditing.itemId);
+  const {remaining,allocated} = scoreProgress(subject,editing);
+  const amount = weight.valueAsNumber;
+  const help = document.getElementById('weight-help');
+  const tooHeavy = amount + allocated > 100.001;
+  const tooHigh = score.valueAsNumber > maxScore.valueAsNumber;
+  const invalid = tooHeavy || tooHigh || !weight.validity.valid || !maxScore.validity.valid || !score.validity.valid;
+  help.classList.toggle('invalid-score',invalid);
+  weight.setAttribute('aria-invalid', String(tooHeavy || !weight.validity.valid));
+  score.setAttribute('aria-invalid', String(tooHigh || !score.validity.valid));
+  maxScore.setAttribute('aria-invalid', String(!maxScore.validity.valid));
+  let message;
+  if (!maxScore.validity.valid) message = 'กรอกคะแนนเต็มตั้งแต่ 0.01 ถึง 100,000';
+  else if (tooHigh || !score.validity.valid) message = 'กรอกคะแนนตั้งแต่ 0 ถึง ' + maxScore.value;
+  else if (tooHeavy || !weight.validity.valid) message = 'กำหนดน้ำหนักรายการนี้ได้ 0–' + scoreLabel(remaining) + '%';
+  else if (subject.quickMode) message = 'ใช้เกรดที่บันทึกไว้ · คะแนนย่อยยังไม่เปลี่ยนเกรด';
+  else if (!amount) message = 'น้ำหนัก 0% · ไม่มีผลต่อคะแนนรวม';
+  else if (!locked.checked) message = 'ไม่นับคะแนน · ยังจองน้ำหนัก ' + scoreLabel(amount) + '%';
+  else if (score.value === '') message = 'เว้นว่างเพื่อรอคะแนน · ยังไม่นับเป็นศูนย์';
+  else message = `คิดเป็น ${scoreLabel(score.valueAsNumber / maxScore.valueAsNumber * amount)} จาก ${scoreLabel(amount)} คะแนนของวิชา`;
+  help.textContent = message;
+  if (!invalid) {
+    const rest = document.createElement('small');
+    rest.textContent = 'หลังบันทึก เหลือน้ำหนักให้กำหนด ' + scoreLabel(Math.max(0,remaining-amount)) + '%';
+    help.append(rest);
+  }
+};
+scoreForm.addEventListener('input', () => {
+  scoreFeedback.textContent = '';
+  updateScorePreview();
+});
 const openScoreEditor = (categoryId, itemId = null, subject = getSubject(), origin = null) => {
   if (document.documentElement.classList.contains('hide-grades')) {
     toast('เปิดการแสดงเกรดในการตั้งค่าก่อนแก้ไขคะแนน', true);
@@ -2741,8 +2813,8 @@ const openScoreEditor = (categoryId, itemId = null, subject = getSubject(), orig
   const item = category?.items.find(entry => entry.id === itemId);
   if (!category || (itemId && !item)) return;
   scoreEditing = { ...captureCourse(subject, origin), categoryId, itemId, baseline:item && JSON.stringify(item) };
-  const total = subject.categories.flatMap(entry => entry.items).reduce((sum, entry) => sum + Number(entry.weight || 0), 0);
-  const values = item || { name:'', score:'', maxScore:100, weight:Math.max(0,Math.min(10,100-total)), deadline:'', locked:true };
+  const {remaining} = scoreProgress(subject);
+  const values = item || { name:'', score:'', maxScore:100, weight:Math.min(10,Number(remaining.toFixed(6))), deadline:'', locked:true };
   for (const [key, input] of Object.entries(scoreFields)) {
     if (key === 'locked') input.checked = values[key];
     else input.value = values[key];
@@ -2756,8 +2828,7 @@ const openScoreEditor = (categoryId, itemId = null, subject = getSubject(), orig
   scoreForm.querySelector('details').open = false;
   scoreDelete.hidden = !item;
   scoreFeedback.textContent = '';
-  document.getElementById('weight-help').textContent =
-    'สัดส่วนต่อคะแนนทั้งวิชา · ใส่ได้อีก ' + Number(Math.max(0,100-total+Number(item?.weight||0)).toFixed(2)) + '% รวมรายการนี้';
+  updateScorePreview();
   scoreFields.score.toggleAttribute('data-initial-focus', !item);
   if (origin) {
     inlineEditor.hidden = true;
@@ -2771,7 +2842,8 @@ const openScoreEditor = (categoryId, itemId = null, subject = getSubject(), orig
   placeScoreEditor();
   inlineEditor.hidden = false;
   inlineEditor.classList.toggle('adding-score', !item);
-  scoreFields.score.focus();
+  inlineEditor.scrollIntoView({block:'center',behavior:'instant'});
+  scoreFields.score.focus({preventScroll:true});
   scoreFields.score.select();
 };
 scoreForm.addEventListener('submit', event => {
@@ -2794,8 +2866,7 @@ scoreForm.addEventListener('submit', event => {
   const score = scoreFields.score.value === '' ? '' : scoreFields.score.valueAsNumber;
   const maxScore = scoreFields.maxScore.valueAsNumber;
   const weight = scoreFields.weight.valueAsNumber;
-  const rest = subject.categories.flatMap(category => category.items).filter(entry => entry !== item)
-    .reduce((sum, entry) => sum + Number(entry.weight || 0), 0);
+  const {allocated:rest} = scoreProgress(subject,item);
   if (score !== '' && score > maxScore) { scoreFeedback.textContent = 'คะแนนที่ได้ต้องไม่เกินคะแนนเต็ม'; scoreFields.score.focus(); return; }
   if (rest + weight > 100.001) { scoreFeedback.textContent = 'น้ำหนักคะแนนรวมต้องไม่เกิน 100%'; scoreFields.weight.focus(); return; }
   const previousItems = subject.categories.map(c=>c.items.slice());
@@ -2844,8 +2915,15 @@ scoreDelete.addEventListener('click', () => {
       scoreFeedback.textContent = 'รายการมีการเปลี่ยนแปลง กรุณาเปิดแก้ไขใหม่';
       return;
     }
-    category.items.splice(index,1);
-    saveCourseChange();
+    const [removed] = category.items.splice(index,1);
+    if (!isDraftSubject() && !saveData({requireLocal:true})) {
+      category.items.splice(index,0,removed);
+      bustCache();
+      scoreFeedback.textContent = 'ลบไม่ได้ รายการเดิมยังอยู่ กรุณาลองใหม่';
+      toast(scoreFeedback.textContent,true);
+      return;
+    }
+    bustCache();
     closeScoreEditor();
     if (editing.origin) return refreshEntryList(editing);
     refreshSubject(`#categories-container [data-cid="${category.id}"] summary`);
@@ -3725,11 +3803,11 @@ function preparePdfReport({term, grades, name, date, cumulative}) {
     let gradesHtml = '';
     if (grades) {
       const {score} = calcSubject(course);
-      const {letter} = scoreToGrade(score, course);
-      const isEstimate = !course.quickMode && letter !== '-' && !isFinalized(course);
+      const {letter} = resultGrade(score, course);
+      const pending = !course.quickMode && !isFinalized(course);
       const scoreLabel = course.quickMode || score === null ? '–' : score.toFixed(1);
-      const tone = isEstimate || letter === '-' ? 'neutral' : ['A','B+','B'].includes(letter) ? 'positive' : ['D','D+','F'].includes(letter) ? 'warm' : 'neutral';
-      gradesHtml = `<td>${scoreLabel}</td><td><span class="report-grade report-grade-${tone}">${letter === '-' ? '–' : escapeHTML(letter)}</span>${isEstimate ? '<small>คาดการณ์</small>' : ''}</td>`;
+      const tone = pending || letter === '-' ? 'neutral' : ['A','B+','B'].includes(letter) ? 'positive' : ['D','D+','F'].includes(letter) ? 'warm' : 'neutral';
+      gradesHtml = `<td>${scoreLabel}</td><td><span class="report-grade report-grade-${tone}">${letter === '-' ? '–' : escapeHTML(letter)}</span>${pending ? '<small>รอผล</small>' : ''}</td>`;
     }
     row.innerHTML = `<td><strong>${escapeHTML(course.name)}</strong>${course.regCode ? `<small>${escapeHTML(course.regCode)}</small>` : ''}</td><td>${course.credits}</td>${gradesHtml}`;
     body.append(row);
@@ -3808,8 +3886,8 @@ const reportForTerm = (term, hide) => normalizeGradeReport({
   t:term.name, g:calcTermGPA(term), h:hide,
   s:term.subjects.map(subject => ({
     n:subject.name, c:subject.credits,
-    gr:!hide ? scoreToGrade(calcSubject(subject).score, subject).letter : null,
-    estimated:!hide && !isFinalized(subject)
+    gr:!hide ? resultGrade(calcSubject(subject).score, subject).letter : null,
+    estimated:false
   }))
 });
 const shareProblem = error => error?.code === 'permission-denied'
@@ -4336,7 +4414,7 @@ const geminiFeedback=message=>document.getElementById('gemini-feedback').textCon
 const geminiSelectedScope=()=>document.getElementById('gemini-scope').value;
 const getGeminiContext=()=>({...buildCoachContext(appData,{scope:geminiSelectedScope(),termId:currentTermId,subjectId:currentSubjId,
   hours:Number(document.getElementById('gemini-hours').value),focus:document.getElementById('gemini-focus').value,includeNotes:document.getElementById('gemini-notes').checked},s=>{
-    const result=calcSubject(s);return {letter:scoreToGrade(result.score,s).letter,score:s.quickMode?null:result.score,finalized:isFinalized(s)};
+    const result=calcSubject(s);return {letter:resultGrade(result.score,s).letter,score:s.quickMode?null:result.score,finalized:isFinalized(s)};
   }),search:document.getElementById('gemini-search').checked,consent:document.getElementById('gemini-consent').checked});
 function updateGeminiScope(){
   try{const data=getGeminiContext();const courses=data.terms.reduce((n,t)=>n+t.subjects.length,0);document.getElementById('gemini-data-summary').textContent=`ใช้ข้อมูล ${data.terms.length} เทอม · ${courses} วิชา · เทียบกับประวัติการเรียนที่บันทึกไว้`;}
