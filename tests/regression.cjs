@@ -177,6 +177,13 @@ check('CSV preserves zero credit',()=>assert.equal(run(`csvSubjects('subject,cre
 check('CSV rejects invalid grades and credits',()=>assert.equal(run(`csvSubjects('Test,-3,A\\nOther,3,Z').errors.length`),2));
 check('CSV rejects unclosed quotes',()=>assert.throws(()=>run(`parseCSV('"unclosed')`)));
 run(src.slice(src.indexOf('const subjectNameCollator'),src.indexOf('const subjectSortSelect')));
+run(src.slice(src.indexOf('const matchesSetting ='),src.indexOf('const updateSettingsSearch =')));
+check('settings search combines aliases and Thai labels',()=>{
+  const matches=run('matchesSetting');
+  assert.equal(matches('ธีมแอป','dark light','DARK ธีม'),true);
+  assert.equal(matches('ธีมแอป','dark light','dark pdf'),false);
+  assert.equal(matches('นำเข้า ส่งออก','PDF backup','  pdf  '),true);
+});
 check('directory combines name or code search with pending and upcoming filters',()=>{
   const match = run('directoryMatches');
   const course = {id:3,name:'Software Engineering',regCode:'88823465',quickMode:true,quickGrade:null};
