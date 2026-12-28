@@ -1379,7 +1379,9 @@ const switchView = (view, subjId = null, fromHistory = false) => {
   
   renderApp();
   wrap.scrollTop = restoreY;
-  if (changedView) playUiMotion(targetEl);
+  // GlassNav already supplies the transition on mobile. Animating the whole
+  // page simultaneously makes the optical backdrop rescan each frame.
+  if (changedView && !(mobile && document.querySelector('#zaki-mobile-dock[data-ready]'))) playUiMotion(targetEl);
   if(!fromHistory && !subjectDraft && !location.hash.startsWith('#s=')){
     const route=new URLSearchParams({view,term:String(currentTermId)});if(view==='subject'&&currentSubjId)route.set('subject',String(currentSubjId));
     const hash='#'+route.toString();if(location.hash!==hash)history.pushState(null,'',hash);

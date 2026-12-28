@@ -13,6 +13,10 @@ npm run build
 
 Commit the resulting JS, CSS and license notices under `vendor/`. Dependencies are pinned in the local lockfile; production serves the vendored files without a CDN or a separate React app. The combined JS and CSS transfer is approximately 164 KB gzip, loaded only when eligible. Non-mobile, reduced-effects, privacy mode, and failed loading use the existing navigation. This is a web implementation, not an Apple native API.
 
+## Mobile performance tuning
+
+The isolated build applies three guarded replacements to the pinned upstream module: cap optical raster resolution at 1.5× (instead of 3×), shorten the lens settle/follow spring, and shorten its release hold. DOM icons/text still render at the device's native resolution; the optical layer alone trades a little sharpness for lower GPU cost. The build fails if these patches no longer match or are not applied. The app avoids animating the entire route while the mobile glass dock is active, and the adapter avoids duplicate React renders. Fallback/desktop motion is unchanged.
+
 ## Test
 
-From the root, install Playwright separately as described in the main README, start a static server on port 8856 and run `node tests/browser-zaki-dock.cjs`. Tests use mocked Firebase and synthetic data. Chromium software WebGL is useful for regression testing, but is not a replacement for physical iOS Safari testing.
+From the root, install Playwright separately as described in the main README, start a static server on port 8856 and run `node tests/browser-zaki-dock.cjs`. Run `node tests/browser-zaki-performance.cjs` for an informational touch timing comparison at 390px and DPR 3; results depend on hardware and software rendering. Tests use mocked Firebase and synthetic data. Chromium software WebGL is useful for regression testing, but is not a replacement for physical iOS Safari testing.
