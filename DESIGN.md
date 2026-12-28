@@ -34,3 +34,7 @@ Historical login fragments and visuals live in [archive/template](archive/templa
 - Make touch targets at least 44 × 44 CSS px where space permits. Only the seven-column calendar on very narrow screens uses narrower (at least 38 px) days with 46 px height and a direct date input as an alternative. Desktop compact controls remain available.
 - Show alternative GPA plans side by side, with grade locks per course and direct validated numeric goal input. Record grades and forecasts remain separate.
 - Keep confirmation for destructive actions, retain unsaved form state when changing calendar entry type or rejecting draft discard, and keep toast overlays non-interactive.
+
+## Score entry
+
+One editor is shared by course details, Dashboard and Calendar. Keep the category selector available at add and edit, pair earned/max scores, and show weighted contribution and remaining allocation as the user enters values. An empty earned score remains pending; numeric zero remains a recorded score. Use progressive disclosure for deadline, inclusion and deletion. The name is optional and generated from the selected category when absent. Use the existing validated save/rollback path; cancel or in-app navigation asks before discarding changed score fields. See [score editor audit](tests/score-editor-audit.md).

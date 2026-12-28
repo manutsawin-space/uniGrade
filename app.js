@@ -389,7 +389,7 @@ window.closeModal = (id) => {
 document.querySelectorAll('.modal-overlay').forEach(modal => { modal.hidden = true; modal.inert = true; modal.setAttribute('aria-hidden', 'true'); });
 document.addEventListener('keydown', event => {
   if (!activeModal) return;
-  if (event.key === 'Escape') { event.preventDefault(); activeModal.id === 'onboarding-overlay' ? dismissOnboard() : closeModal(activeModal.id); return; }
+  if (event.key === 'Escape') { event.preventDefault(); activeModal.id === 'onboarding-overlay' ? dismissOnboard() : activeModal.id==='subject-score-editor' && window.cancelScoreEditor ? window.cancelScoreEditor() : closeModal(activeModal.id); return; }
   if (event.key === 'Enter' && event.target.id === 'cm-input' && !event.isComposing) {
     event.preventDefault();
     document.getElementById('cm-confirm').click();
@@ -1264,6 +1264,7 @@ document.getElementById('main-wrap').addEventListener('scroll', function() {
 const confirmDiscardSubject = proceed => {
   if (!isDraftSubject()) { proceed(); return; }
   showConfirm('ยกเลิกการเพิ่มวิชา', 'ข้อมูลในแบบร่างนี้ยังไม่ได้บันทึก ต้องการออกโดยไม่บันทึกหรือไม่?', 'warn', () => {
+    if (scoreEditorVisible()) closeScoreEditor();
     subjectDraft = null;
     currentSubjId = null;
     proceed();
@@ -1297,13 +1298,15 @@ termSelect.addEventListener('change', () => {
   const id = Number(termSelect.value);
   termSelect.value = String(currentTermId);
   if (id === currentTermId || !appData.terms.some(term => term.id === id)) return;
-  confirmDiscardSubject(() => {
+  const changeTerm = () => confirmDiscardSubject(() => {
     currentTermId = id;
     currentSubjId = null;
     saveData();
     switchView(currentView === 'subject' ? 'subjects' : currentView);
     playTermChangeAnimation();
   });
+  if (!isDraftSubject() && scoreEditorVisible()) confirmDiscardScore(changeTerm);
+  else changeTerm();
 });
 compactTermLayout.addEventListener('change', placeTermSelector);
 compactTermLayout.addEventListener('change', placeDashboardActions);
@@ -1314,6 +1317,9 @@ const switchView = (view, subjId = null, fromHistory = false) => {
     return;
   }
   const changedView = currentView !== view || (view === 'subject' && subjId !== null && currentSubjId !== subjId);
+  if (changedView && currentView==='subject' && !isDraftSubject() && scoreEditorVisible()) {
+    confirmDiscardScore(() => switchView(view,subjId,fromHistory)); return;
+  }
   const mobile = matchMedia('(max-width:900px)').matches;
   const wrap = document.getElementById('main-wrap');
   const positions = switchView.positions ||= new Map();
@@ -1673,7 +1679,7 @@ let bookOwner;
 const scoreInput = (subject, category, item) => `
   <span class="inline-score" data-grade-sensitive>
     <input type="number" inputmode="decimal" step="any" min="0" max="${item.maxScore}"
-      value="${item.score}" placeholder="–" data-inline-score="${subject.id}-${category.id}-${item.id}"
+      value="${item.score}" placeholder="รอผล" data-inline-score="${subject.id}-${category.id}-${item.id}"
       aria-label="คะแนน ${escapeHTML(item.name)} วิชา ${escapeHTML(subject.name)} เต็ม ${item.maxScore}">
     <span>/ ${item.maxScore}</span>
   </span>`;
@@ -2542,7 +2548,7 @@ const renderSubjectDetail = () => {
   if (!s.quickMode) renderCategories();
   view.classList.toggle('subject-is-quick', !!s.quickMode);
   const entryCategory = !s.quickMode && s.categories.find(category => category.items.length < 100);
-  if (!entryCategory || currentCourse(scoreEditing) !== s || document.documentElement.classList.contains('hide-grades')) {
+  if (s.quickMode || (!entryCategory && !scoreEditing?.itemId) || currentCourse(scoreEditing) !== s || document.documentElement.classList.contains('hide-grades')) {
     inlineEditor.hidden = true;
   }
 
@@ -2728,7 +2734,7 @@ const renderCategories = () => {
           ${UI_ICONS.chevron}</button>
           ${scoreInput(subject, category, item)}
         </div>`).join('')}
-        <button type="button" class="btn btn-outline" data-score-id="">${UI_ICONS.plus} เพิ่มรายการคะแนน</button>
+        <button type="button" class="btn btn-outline" data-score-id="" ${category.items.length>=100?'disabled':''}>${UI_ICONS.plus} เพิ่มรายการคะแนน</button>
       </div>
     </details>`).join('');
   if (!inlineEditor.hidden && currentCourse(scoreEditing) === subject) placeScoreEditor();
@@ -2758,9 +2764,14 @@ const currentCourse = context => {
   if (context.origin) return currentView === context.origin ? getSubjects().find(s => s.id === context.subjectId) : null;
   return getSubject()?.id === context.subjectId ? getSubject() : null;
 };
-const refreshEntryList = context => {
-  if (context.origin === 'calendar') renderStudyCalendar();
-  else renderDashboard();
+const refreshEntryList = (context, updated = null) => {
+  if (context.origin === 'calendar') {
+    const board = document.getElementById('study-month');
+    if (board.dataset.day && updated?.deadline && isCalendarDate(updated.deadline)) {
+      board.dataset.day = updated.deadline; board.dataset.month = updated.deadline.slice(0,7);
+    }
+    renderStudyCalendar();
+  } else renderDashboard();
   const key = context.itemId ? '[data-item="' + context.itemId + '"]' : ':not([data-item])';
   const action = document.querySelector('#view-' + context.origin + ' [data-entry-subject="' + context.subjectId + '"]' + key);
   (action || document.getElementById('page-title')).focus({preventScroll:true});
@@ -2804,6 +2815,7 @@ document.addEventListener('change', event => {
     toast('บันทึกไม่ได้ กรุณาลองอีกครั้ง', true);
     return;
   }
+  if (!isDraftSubject()) toast(score === '' ? 'บันทึกสถานะรอคะแนนแล้ว' : 'บันทึกคะแนนแล้ว');
   // Let the next control receive focus before replacing the score rows.
   setTimeout(() => {
     if (!input.isConnected || activeModal) return;
@@ -2824,18 +2836,42 @@ const refreshSubject = (selector) => {
 };
 const inlineEditor = document.getElementById('inline-score-editor');
 const modalScoreBody = scoreForm.parentElement;
-const deadlineLabel = scoreFields.deadline.closest('label');
 const scoreOptions = scoreForm.querySelector('.score-more-options');
 let scoreEditing;
+const scoreCategory = document.getElementById('score-editor-categories');
+const scoreFillWeight = document.getElementById('score-fill-weight');
+const scoreDraftState = () => JSON.stringify([scoreCategory.value,...Object.entries(scoreFields).map(([key,input])=>key==='locked'?input.checked:[input.value,input.validity.badInput])]);
+let scoreDraftBaseline = null;
+const scoreEditorVisible = () => !!scoreEditing && (!inlineEditor.hidden || !document.getElementById('subject-score-editor').hidden);
+const scoreDraftDirty = () => scoreEditorVisible() && scoreDraftBaseline !== null && scoreDraftState() !== scoreDraftBaseline;
 const closeScoreEditor = () => {
+  if (!scoreEditing) return;
+  scoreDraftBaseline = null;
   if (scoreEditing.origin) closeModal('subject-score-editor');
   else inlineEditor.hidden = true;
 };
-document.getElementById('cancel-inline-score').onclick = closeScoreEditor;
+const confirmDiscardScore = proceed => {
+  if (!scoreEditorVisible()) { proceed(); return; }
+  if (!scoreDraftDirty()) { closeScoreEditor(); proceed(); return; }
+  showConfirm('ทิ้งแบบร่างคะแนน?', 'คะแนนที่แก้ไขยังไม่ได้บันทึก ต้องการทำต่อหรือทิ้งแบบร่างนี้?', 'warn', () => {
+    closeScoreEditor(); proceed();
+  }, {destructive:true,confirmLabel:'ทิ้งแบบร่าง',cancelLabel:'กรอกต่อ'});
+};
+window.cancelScoreEditor = () => {
+  const trigger = scoreEditing?.trigger;
+  confirmDiscardScore(() => {
+    if (trigger?.getClientRects().length) trigger.focus({preventScroll:true});
+  });
+};
+document.getElementById('cancel-inline-score').onclick = window.cancelScoreEditor;
 const placeScoreEditor = () => {
   const section = document.querySelector(`#categories-container [data-cid="${scoreEditing.categoryId}"]`);
   if (!section) return;
   section.open = true;
+  if (!scoreEditing.itemId) {
+    document.getElementById('weight-breakdown').before(inlineEditor);
+    return;
+  }
   const row = section.querySelector(`[data-score-id="${scoreEditing.itemId}"]`)?.closest('.score-item');
   if (row) row.after(inlineEditor);
   else section.querySelector('[data-score-id=""]').before(inlineEditor);
@@ -2854,7 +2890,7 @@ const previewScoreName = () => {
   if (category) scoreFields.name.placeholder = automaticScoreName(category, scoreEditing.itemId);
 };
 scoreForm.addEventListener('change', event => {
-  if (event.target.name === 'category') previewScoreName();
+  if (event.target.name === 'category') { previewScoreName(); updateScorePreview(); }
 });
 const updateScorePreview = () => {
   const subject = currentCourse(scoreEditing);
@@ -2863,6 +2899,10 @@ const updateScorePreview = () => {
   const editing = subject.categories.find(c=>c.id===scoreEditing.categoryId)?.items.find(i=>i.id===scoreEditing.itemId);
   const {remaining,allocated} = scoreProgress(subject,editing);
   const amount = weight.valueAsNumber;
+  const available = Math.max(0,Number(remaining.toFixed(6)));
+  scoreFillWeight.textContent = 'ใช้ที่เหลือ ' + scoreLabel(available) + '%';
+  scoreFillWeight.disabled = available <= 0 || Math.abs(amount - available) < 1e-6;
+  document.getElementById('score-options-status').textContent = [scoreFields.deadline.value ? dateLabel(scoreFields.deadline.value+'T00:00:00+07:00',true) : '', locked.checked ? '' : 'ไม่นับคะแนน'].filter(Boolean).join(' · ');
   const help = document.getElementById('weight-help');
   const tooHeavy = amount + allocated > 100.001;
   const tooHigh = score.valueAsNumber > maxScore.valueAsNumber;
@@ -2898,8 +2938,19 @@ const openScoreEditor = (categoryId, itemId = null, subject = getSubject(), orig
   }
   const category = subject?.categories.find(entry => entry.id === categoryId);
   const item = category?.items.find(entry => entry.id === itemId);
-  if (!category || (itemId && !item)) return;
-  scoreEditing = { ...captureCourse(subject, origin), categoryId, itemId, baseline:item && JSON.stringify(item) };
+  if (!category || (itemId && !item) || (!item && category.items.length>=100)) return;
+  if (scoreEditorVisible()) {
+    if (currentCourse(scoreEditing)===subject && scoreEditing.categoryId===categoryId && scoreEditing.itemId===itemId && scoreEditing.origin===origin) {
+      scoreFields.score.focus({preventScroll:true}); return;
+    }
+    const trigger = document.activeElement;
+    confirmDiscardScore(() => {
+      if (trigger?.getClientRects().length) trigger.focus({preventScroll:true});
+      openScoreEditor(categoryId,itemId,subject,origin);
+    });
+    return;
+  }
+  scoreEditing = { ...captureCourse(subject, origin), categoryId, itemId, baseline:item && JSON.stringify(item), trigger:document.activeElement };
   const {remaining} = scoreProgress(subject);
   const values = item || { name:'', score:'', maxScore:100, weight:Math.min(10,Number(remaining.toFixed(6))), deadline:'', locked:true };
   for (const [key, input] of Object.entries(scoreFields)) {
@@ -2907,32 +2958,40 @@ const openScoreEditor = (categoryId, itemId = null, subject = getSubject(), orig
     else input.value = values[key];
   }
   document.getElementById('subject-score-editor-subtitle').textContent = [subject.name || 'รายวิชาใหม่', subject.regCode].filter(Boolean).join(' · ');
-  document.getElementById('score-editor-categories').querySelectorAll('label').forEach(label => label.remove());
-  document.getElementById('score-editor-categories').insertAdjacentHTML('beforeend', subject.categories.map(entry =>
-    `<label><input type="radio" name="category" value="${entry.id}"${entry.id === categoryId ? ' checked' : ''}><span>${escapeHTML(entry.name.replace(/^สอบ/, ''))}</span></label>`
-  ).join(''));
+  scoreCategory.innerHTML = subject.categories.map(entry =>
+    `<option value="${entry.id}"${entry.id === categoryId ? ' selected' : ''}${entry.items.length >= 100 && !(item && entry.id===categoryId) ? ' disabled' : ''}>${escapeHTML(entry.name)}${entry.items.length>=100?' (เต็ม)':''}</option>`
+  ).join('');
+  document.getElementById('subject-score-editor-title').textContent = item ? 'แก้ไขคะแนน' : 'เพิ่มคะแนน';
+  document.getElementById('score-inline-heading').textContent = item ? 'แก้ไขคะแนน' : 'เพิ่มคะแนน';
   previewScoreName();
-  scoreForm.querySelector('details').open = false;
+  scoreOptions.open = !!item?.deadline || item?.locked===false || origin==='calendar';
   scoreDelete.hidden = !item;
   scoreFeedback.textContent = '';
   updateScorePreview();
+  scoreDraftBaseline = scoreDraftState();
   scoreFields.score.toggleAttribute('data-initial-focus', !item);
   if (origin) {
     inlineEditor.hidden = true;
-    scoreForm.querySelector('.surface-callout').before(deadlineLabel);
     modalScoreBody.append(scoreForm);
     openModal('subject-score-editor');
     return;
   }
-  scoreOptions.querySelector('summary').after(deadlineLabel);
   inlineEditor.append(scoreForm);
   placeScoreEditor();
   inlineEditor.hidden = false;
   inlineEditor.classList.toggle('adding-score', !item);
-  inlineEditor.scrollIntoView({block:'center',behavior:'instant'});
+  inlineEditor.scrollIntoView({block:'start',behavior:'instant'});
   scoreFields.score.focus({preventScroll:true});
   scoreFields.score.select();
 };
+scoreFillWeight.addEventListener('click', () => {
+  const subject = currentCourse(scoreEditing);
+  if (!subject) return;
+  const item = subject.categories.find(c=>c.id===scoreEditing.categoryId)?.items.find(i=>i.id===scoreEditing.itemId);
+  scoreFields.weight.value = String(Math.max(0, Number(scoreProgress(subject,item).remaining.toFixed(6))));
+  scoreFields.weight.dispatchEvent(new Event('input',{bubbles:true}));
+  scoreFields.weight.focus({preventScroll:true});
+});
 scoreForm.addEventListener('submit', event => {
   event.preventDefault();
   const subject = currentCourse(scoreEditing);
@@ -2979,7 +3038,7 @@ scoreForm.addEventListener('submit', event => {
   const saveMessage = score === '' ? 'บันทึก ' + updated.name + ' ไว้รอคะแนนแล้ว' : 'บันทึกคะแนนแล้ว';
   closeScoreEditor();
   if (scoreEditing.origin) {
-    refreshEntryList(scoreEditing);
+    refreshEntryList(scoreEditing, updated);
     if (saved) toast(saveMessage);
     return;
   }
@@ -3108,7 +3167,9 @@ document.getElementById('main-wrap').addEventListener('click', event => {
   } else if (subject.quickMode || !subject.categories.length) {
     openGradeEditor(subject, currentView);
   } else {
-    openScoreEditor(subject.categories[0].id, null, subject, currentView);
+    const category = subject.categories.find(entry=>entry.items.length<100);
+    if (category) openScoreEditor(category.id, null, subject, currentView);
+    else toast('หมวดคะแนนในวิชานี้เต็มแล้ว',true);
   }
 });
 document.getElementById('btn-revise-saved-grade').addEventListener('click', () => {
@@ -3233,6 +3294,13 @@ for (const field of [draftName, draftCode]) {
 }
 saveSubjectButton.addEventListener('click', () => {
   if (!isDraftSubject()) return;
+  if (scoreDraftDirty()) {
+    updateDraftFeedback('บันทึกหรือยกเลิกรายการคะแนนที่กำลังกรอกก่อน',true);
+    inlineEditor.scrollIntoView({block:'start',behavior:'instant'});
+    scoreForm.querySelector('.score-commit').focus({preventScroll:true});
+    return;
+  }
+  if (scoreEditorVisible()) closeScoreEditor();
   const name = safeText(draftName.value, 120);
   const invalidField = !name ? draftName : draftCode.value && !/^\d{6,12}$/.test(draftCode.value) ? draftCode : null;
   if (invalidField) {

@@ -124,3 +124,81 @@
   #main-app .planner-matrix .planner-course-col { width:44%; }
   #main-app .planner-matrix select { padding-inline:4px; }
 }
+
+/* One consistent score form for the workspace and the dashboard/calendar dialog.
+   The earned/max pair is never squeezed into a three-column numeric row. */
+@media screen {
+  html body #main-app #inline-score-editor:not([hidden]) {
+    display:block; padding:16px; background:var(--surface-subtle); border-radius:16px;
+    border:1px solid var(--border); margin:10px 0 14px; scroll-margin-top:76px;
+  }
+  html body #score-editor-form {
+    display:grid; gap:12px; min-width:0; align-content:start;
+  }
+  html body #main-app #inline-score-editor #score-editor-form { display:grid; grid-template-columns:minmax(0,1fr); }
+  html body #score-editor-form > * { min-width:0; }
+  html body #score-editor-form .score-inline-heading { margin:0; font:700 18px/1.4 var(--body); color:var(--ink); }
+  html body #subject-score-editor #score-inline-heading { display:none; }
+  html body #score-editor-form label:not(.detail-toggle) { font-size:13px; display:grid; gap:5px; min-width:0; order:0; }
+  html body #score-editor-form .w-input {
+    box-sizing:border-box; width:100%; min-width:0; min-height:48px; font-size:16px!important;
+    padding:9px 10px; border:1px solid var(--border-strong); border-radius:var(--control-radius); background:var(--paper); color:var(--ink);
+  }
+  html body #score-editor-form .score-entry-pair {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0;
+  }
+  html body #score-editor-form .score-entry-pair input { font-size:22px!important; font-weight:650; font-variant-numeric:tabular-nums; }
+  html body #score-editor-form #score-item-earned::placeholder { font-size:14px; font-weight:400; }
+  html body #score-editor-form .score-field-hint, html body #score-editor-form .score-optional { color:var(--ink2); font-size:12px; font-weight:400; line-height:1.5; }
+  html body #score-editor-form #score-pending-hint { margin-top:-8px; }
+  html body #score-editor-form .score-weight-field {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; align-items:end;
+  }
+  html body #score-editor-form #score-fill-weight { min-height:48px; margin:0; padding:6px 8px; font-size:12px; white-space:normal; line-height:1.45; }
+  html body #score-editor-form #weight-help { order:0; margin:0; padding:10px; font-size:13px; }
+  html body #score-editor-form #weight-help small { font-size:12px; }
+  html body #score-editor-form .score-more-options { min-width:0; margin:0; }
+  html body #score-editor-form .score-more-options summary {
+    display:flex; align-items:center; gap:6px; min-height:44px; padding:7px 10px; cursor:pointer;
+    border:1px solid var(--border); border-radius:var(--control-radius); background:var(--paper); color:var(--ink); list-style:none;
+    font:600 13px/1.5 var(--body);
+  }
+  html body #score-editor-form .score-more-options summary::-webkit-details-marker { display:none; }
+  html body #score-editor-form .score-more-options summary::after { content:'+'; margin-inline-start:auto; font-size:18px; flex:none; }
+  html body #score-editor-form .score-more-options[open] summary::after { content:'−'; }
+  html body #score-editor-form .score-more-options summary small { color:var(--ink2); font-size:11px; font-weight:400; overflow-wrap:anywhere; text-align:end; }
+  html body #score-editor-form .score-more-options summary small:empty { display:none; }
+  html body #score-editor-form .score-options-body { display:grid; gap:8px; margin-top:10px; }
+  html body #score-editor-form .score-options-body .detail-toggle { margin:0; min-height:56px; }
+  html body #score-editor-form #score-item-delete { min-height:44px; justify-self:start; }
+  html body #score-editor-form .score-editor-actions {
+    display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr); gap:8px; align-items:center; margin:2px 0 0;
+  }
+  html body #score-editor-form #score-editor-feedback { grid-column:1/-1; order:0; }
+  html body #score-editor-form #score-editor-feedback:empty { display:none; }
+  html body #score-editor-form :is(.score-commit,#cancel-inline-score) {
+    grid-column:auto; order:0; width:100%; margin:0; min-height:48px; padding:8px 6px; border-radius:var(--control-radius)!important; white-space:normal; font-size:14px;
+  }
+  /* Override the previous three-column inline editor's spanning rules. */
+  html body #main-app #inline-score-editor #score-editor-form .score-editor-actions > .score-commit {
+    grid-column:2; min-width:0;
+  }
+  html body #main-app #inline-score-editor #score-editor-form .score-editor-actions > #cancel-inline-score {
+    grid-column:1; min-width:0;
+  }
+  html body #score-editor-form .w-input:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  @media (max-width:900px) {
+    html body #subject-score-editor #score-editor-form { flex:1 0 auto; gap:12px; display:grid; grid-template-rows:auto; }
+    html body #subject-score-editor .score-editor-actions { position:sticky; bottom:0; padding:8px 0; background:var(--paper); z-index:1; }
+    html body #subject-score-editor .modal-box { scroll-padding-bottom:76px; }
+  }
+  @media (max-width:360px) {
+    html body #main-app #inline-score-editor:not([hidden]) { padding:12px; }
+    html body #score-editor-form .score-editor-actions { gap:6px; }
+    html body #score-editor-form .score-entry-pair { gap:6px; }
+    html body #score-editor-form .score-entry-pair input { font-size:19px!important; }
+  }
+}
+@media screen {
+  #main-app .inline-score input::placeholder { font-size:12px; color:var(--ink2); }
+}
