@@ -1240,7 +1240,9 @@ const placeDashboardActions = () => {
   if (!anchor || !actions) return;
   const showInHeading = currentView === 'dashboard' && !compactTermLayout.matches;
   const slot = dashboard.querySelector('.mobile-reg-slot');
-  if (compactTermLayout.matches && slot) slot.append(actions);
+  const welcome = dashboard.querySelector('.welcome-actions');
+  if (welcome) welcome.prepend(actions);
+  else if (compactTermLayout.matches && slot) slot.append(actions);
   else if (showInHeading) pageHeading.append(actions);
   else anchor.after(actions);
 };
@@ -1580,6 +1582,7 @@ const renderApp = () => {
   else if (currentView === 'targets') renderTargetView();
   else if (currentView === 'analytics') renderAnalytics();
   else if (currentView === 'calendar') renderStudyCalendar();
+  else if (currentView === 'settings' && settingsSearch.value) updateSettingsSearch();
   renderRegSyncStatus();
   document.getElementById('settings-conflict-action').hidden = !syncConflict;
   renderSettingsTerms();
@@ -1730,9 +1733,10 @@ const renderDashboard = () => {
 
     <section class="record-sheet" aria-label="สรุปผลการเรียน">
       ${gradesHidden ? privacyNotice : !subjects.length ? `<div class="term-welcome">
-        <h2>เริ่มต้นเทอมนี้</h2>
-        <p>กรอกชื่อวิชา หรือเลือกนำเข้าจาก BUU REG<br>${cum.gpa === null ? "เมื่อบันทึกเกรดแล้ว คุณจะเห็น GPA ที่นี่" : gradesHidden ? "" : "GPA สะสม " + cum.gpa.toFixed(2)}</p>
-        <button class="record-plan-btn" type="button" onclick="switchView('targets')">ตั้งเป้าหมาย GPA ${UI_ICONS.arrowUpRight}</button>
+        <h2>เพิ่มรายวิชาเทอมนี้</h2>
+        <p>${cum.gpa === null ? 'เริ่มจากรายวิชาเดียวก็ได้' : 'GPA สะสม ' + cum.gpa.toFixed(2)} · ตรวจข้อมูล REG ได้ก่อนบันทึก</p>
+        <div class="welcome-actions"><button class="record-plan-btn" id="start-manual" type="button">กรอกวิชาเอง</button></div>
+        <small class="welcome-offline" ${navigator.onLine ? 'hidden' : ''}>ออฟไลน์อยู่ กรอกวิชาเองได้ทันที</small>
       </div>` : `<div class="record-cell record-primary">
         <span class="record-label">GPA ภาคเรียนนี้</span>
         <strong class="record-value grade-letter">${termR.gpa === null ? '–' : termR.gpa.toFixed(2)}</strong>
@@ -1860,6 +1864,10 @@ const renderDashboard = () => {
   `;
 
   const form = dashboard.querySelector('#fast-course');
+  dashboard.querySelector('#start-manual')?.addEventListener('click', () => {
+    form.scrollIntoView({block:'center'});
+    form.elements.course.focus({preventScroll:true});
+  });
   dashboard.querySelector('#next-deadline')?.addEventListener('click', () => {
     const entry = schedules[0];
     const board = document.getElementById('study-month');
@@ -1974,22 +1982,42 @@ const renderDashboard = () => {
 };
 
 
+const settingsSearch = document.getElementById('settings-search');
+const matchesSetting = (label, keywords, query) => {
+  const search = (label+' '+keywords).normalize().toLowerCase().replace(/\s+/g,'');
+  return query.normalize().trim().toLowerCase().split(/\s+/).every(word=>search.includes(word));
+};
 const updateSettingsSearch = () => {
-  const query = document.getElementById('settings-search').value.trim().toLowerCase();
-  let matches = 0;
+  const query = settingsSearch.value.trim();
+  const profile = document.querySelector('#view-settings .settings-profile');
+  const profileMatch = matchesSetting(profile.textContent, 'โปรไฟล์นิสิต ชื่อ รูป profile', query);
+  profile.classList.toggle('search-miss', !profileMatch);
+  let matches = profileMatch && profile.getClientRects().length ? 1 : 0;
   for (const section of document.querySelectorAll('#view-settings .settings-directory')) {
+    section.classList.remove('search-miss');
     let count = 0;
     for (const row of section.querySelectorAll('.settings-row')) {
-      const found = row.textContent.toLowerCase().includes(query);
+      const found = row.classList.contains('settings-profile-desktop') ? profileMatch :
+        matchesSetting(row.textContent, row.dataset.keywords || '', query);
       row.classList.toggle('search-miss', !found);
-      if (found) count++;
+      if (found && row.getClientRects().length) count++;
     }
     matches += count;
-    section.classList.toggle('search-miss', !count);
+    section.classList.toggle('search-miss', !!query && !count);
   }
-  document.getElementById('settings-none').hidden = !!matches;
+  const status = document.getElementById('settings-none');
+  status.parentElement.hidden = !query;
+  status.textContent = matches ? 'พบ ' + matches + ' รายการ' : 'ไม่พบการตั้งค่านี้';
 };
-document.getElementById('settings-search').addEventListener('input', updateSettingsSearch);
+settingsSearch.addEventListener('input', updateSettingsSearch);
+document.getElementById('settings-clear').onclick = () => {
+  settingsSearch.value = '';
+  updateSettingsSearch();
+  settingsSearch.focus();
+};
+compactTermLayout.addEventListener('change', () => {
+  if (currentView === 'settings' && settingsSearch.value) updateSettingsSearch();
+});
 
 let plannerTerm;
 const renderStudyCalendar = () => {
@@ -2128,7 +2156,7 @@ const renderGpaTrend = (id, chartKey, {tooltip, spanGaps = true, xTick, emptyMes
   const canvas = document.getElementById(id);
   chartInstances[chartKey]?.destroy();
   delete chartInstances[chartKey];
-  const terms = chronologicalTerms(appData.terms);
+  const terms = chronologicalTerms(appData.terms).filter(term=>term.subjects.length);
   const labels = terms.map(term => regTermKey(term) || term.name);
   const data = terms.map(term => calcTermGPA(term).gpa);
   const values = data.filter(value => value !== null);
@@ -3365,7 +3393,6 @@ const getAllDeadlines = () => {
   return all.sort((a, b) => new Date(a.dl) - new Date(b.dl));
 };
 
-const analyticsTermSelect = document.getElementById('analytics-term-select');
 const analyticsPerformance = document.getElementById('analytics-performance');
 const analyticsCompare = document.getElementById('analytics-compare');
 const analyticsFormatGpa = value => value === null ? '–' : value.toFixed(2);
@@ -3374,17 +3401,6 @@ const analyticsTickLabel = function(value) {
   const label = Array.from(this.getLabelForValue(value));
   return label.length > 14 ? label.slice(0, 13).join('') + '…' : label.join('');
 };
-
-analyticsTermSelect.addEventListener('change', () => {
-  const id = Number(analyticsTermSelect.value);
-  if (id === currentTermId || !appData.terms.some(term => term.id === id)) return;
-  currentTermId = id;
-  currentSubjId = null;
-  saveData();
-  const route = new URLSearchParams({view:'analytics',term:String(id)});
-  history.replaceState(null, '', '#' + route.toString());
-  renderApp();
-});
 
 document.getElementById('analytics-privacy-button').addEventListener('click', () =>
   document.getElementById('btn-hide-grades-settings').click());
@@ -3496,8 +3512,6 @@ const renderAnalytics = () => {
   const current = calcTermGPA(term);
   const cumulative = calcCumGPA();
   const terms = chronologicalTerms(appData.terms);
-  const options = terms.map(item => new Option(analyticsTermLabel(item), String(item.id), false, item.id === currentTermId));
-  analyticsTermSelect.replaceChildren(...options);
   document.getElementById('stat-cum-gpa').textContent = analyticsFormatGpa(cumulative.gpa);
   document.getElementById('stat-cum-credits').textContent = cumulative.gpa === null ? 'ยังไม่มีผลที่ใช้คำนวณ' : cumulative.credits + ' หน่วยกิตที่คิด GPA';
   document.getElementById('analytics-term-gpa').textContent = analyticsFormatGpa(current.gpa);
@@ -3520,6 +3534,28 @@ const renderAnalytics = () => {
     excluded > 0 ? `ผลที่ไม่นับ GPA ${excluded} วิชา` : ''
   ].filter(Boolean).join(' · ');
 
+  const insight = document.getElementById('analytics-next');
+  const previous = terms.slice(0,terms.indexOf(term)).reverse().find(t =>
+    regTermKey(term) && regTermKey(t) && regTermKey(term) !== regTermKey(t) && calcTermGPA(t).gpa !== null);
+  const delta = previous && current.gpa !== null ?
+    Math.round(current.gpa * 100) - Math.round(calcTermGPA(previous).gpa * 100) : null;
+  const comparison = delta === null ? '' :
+    (delta === 0 ? 'GPA เท่าเดิม' : 'GPA ' + (delta>0 ? 'เพิ่มขึ้น ' : 'ลดลง ') + (Math.abs(delta)/100).toFixed(2)) +
+    ' เทียบกับ ' + regTermKey(previous);
+  const empty = !term.subjects.length;
+  insight.innerHTML = `<div><strong>${empty ? 'เทอมนี้ยังไม่มีรายวิชา' :
+    pending ? 'รอผล ' + pending + ' วิชา' : 'มีผลครบแล้ว'}</strong>
+    <small>${[comparison,empty ? 'เพิ่มวิชาเพื่อเริ่มติดตาม GPA' : 'ใช้คำนวณ GPA ' + termGrades.length + ' จาก ' + term.subjects.length + ' วิชา'].filter(Boolean).map(escapeHTML).join(' · ')}</small></div>
+    <button type="button" class="btn btn-outline">${empty ? 'เพิ่มวิชา' : pending ? 'ดูวิชาที่รอผล' : 'ดูรายวิชา'}</button>`;
+  insight.querySelector('button').onclick = () => {
+    if (empty) { switchView('dashboard'); return; }
+    switchView('subjects');
+    directorySearch.value = '';
+    directoryFilter = pending ? 'pending' : 'all';
+    window.subjectsReorderMode = false;
+    renderSubjectsList();
+    directorySearch.focus({preventScroll:true});
+  };
   const ranked = [...termGrades].sort((a,b) => b.grade.gp - a.grade.gp);
   const best = ranked[0], lowest = ranked.at(-1);
   document.getElementById('analytics-best-worst').innerHTML = best ? `
@@ -4137,6 +4173,7 @@ const resetBuuImport = () => {
   document.getElementById('buu-password-toggle').setAttribute('aria-label', 'แสดงรหัสผ่าน');
   document.getElementById('buu-title').textContent = 'เชื่อมต่อ BUU REG';
   document.getElementById('buu-term-picker').open = false;
+  document.getElementById('buu-description').hidden = false;
   document.getElementById('buu-preview').hidden = true; document.getElementById('buu-terms').replaceChildren();
   document.getElementById('buu-connect').disabled = false; document.getElementById('buu-update').checked = false;
   buuStatus('');
@@ -4157,11 +4194,48 @@ document.getElementById('buu-password-toggle')?.addEventListener('click', event 
   event.currentTarget.setAttribute('aria-label', visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
 });
 document.getElementById('buu-retry')?.addEventListener('click', () => { resetBuuImport(); document.getElementById('buu-username').focus(); });
+const selectedRegTerms = () => [...document.querySelectorAll('[data-buu-term]:checked')].map(el=>buuPending.terms[Number(el.dataset.buuTerm)]);
 const updateBuuTermSummary = () => {
-  const chosen = [...document.querySelectorAll('[data-buu-term]:checked')].map(el => buuPending.terms[Number(el.dataset.buuTerm)]);
-  document.getElementById('buu-term-summary').textContent = chosen.length === 1 ? chosen[0].name : chosen.length ? `เลือกแล้ว ${chosen.length} เทอม` : 'เลือกเทอมที่ต้องการนำเข้า';
+  if (!buuPending) return;
+  const chosen = selectedRegTerms();
+  const calendar = document.getElementById('buu-calendar-check').checked && buuPending.calendar;
+  const courses = chosen.flatMap(term=>term.subjects);
+  const updateExisting = document.getElementById('buu-update');
+  updateExisting.disabled = !chosen.length;
+  document.getElementById('buu-term-summary').textContent = chosen.length === 1 ? chosen[0].name :
+    chosen.length ? `เลือก ${chosen.length} จาก ${buuPending.terms.length} เทอม` : 'ยังไม่ได้เลือกเทอม';
+  const rows = chosen.length ? [
+    ['รายวิชา', `${courses.length} วิชา · ${Number(courses.reduce((n,c)=>n+Number(c.credits),0).toFixed(2))} หน่วยกิต`, UI_ICONS.book],
+    ['ผลการเรียน', `${courses.filter(c=>c.grade).length} วิชามีผลแล้ว`, UI_ICONS.check]
+  ] : [];
+  if (calendar) rows.push(['ปฏิทินการศึกษา', calendar.events.length+' กำหนดการ',UI_ICONS.calendar]);
+  document.getElementById('buu-import-summary').innerHTML = rows.map(([title, detail, icon]) =>
+    `<div><dt><span class="subject-list-icon" aria-hidden="true">${icon}</span>${title}</dt><dd>${detail}</dd></div>`).join('');
+  const confirm = document.getElementById('buu-import-confirm');
+  const impact = document.getElementById('reg-impact');
+  confirm.disabled = !chosen.length && !calendar;
+  if (!chosen.length) {
+    impact.textContent = calendar ? 'นำเข้าเฉพาะปฏิทิน' : 'เลือกเทอมหรือปฏิทินอย่างน้อย 1 รายการ';
+    return;
+  }
+  try {
+    // Preview with the real merge rules on a copy without allocating persistent IDs.
+    let previewId = 0;
+    const result = mergeBuuTerms(appData,chosen,{accountKey:buuPending.accountKey,updateExisting:updateExisting.checked,nextId:()=>--previewId});
+    impact.textContent = `เพิ่ม ${result.added} · อัปเดต ${result.updated} · ข้าม ${result.skipped} วิชา` +
+      (calendar ? ' · รวมปฏิทิน' : '');
+  } catch (error) {
+    confirm.disabled = true;
+    impact.textContent = error.message;
+  }
 };
-document.getElementById('buu-terms').addEventListener('change', updateBuuTermSummary);
+document.getElementById('buu-preview').addEventListener('change', updateBuuTermSummary);
+for (const id of ['choose-terms','clear-terms']) {
+  document.getElementById(id).onclick = () => {
+    document.querySelectorAll('[data-buu-term]').forEach(box=>box.checked = id === 'choose-terms');
+    updateBuuTermSummary();
+  };
+}
 document.getElementById('buu-form')?.addEventListener('submit', async event => {
   event.preventDefault(); if (buuController) return;
   if (!navigator.onLine) { buuStatus('อุปกรณ์ออฟไลน์ กรุณาเชื่อมต่ออินเทอร์เน็ตก่อนดึงข้อมูล', true); return; }
@@ -4192,28 +4266,17 @@ document.getElementById('buu-form')?.addEventListener('submit', async event => {
     buuPending = {...payload, calendar};
     document.getElementById('buu-calendar-option').hidden=!calendar; document.getElementById('buu-calendar-check').checked=!!calendar;
     document.getElementById('buu-calendar-summary').textContent=calendar ? `ปฏิทิน ${calendar.termKey} · ${calendar.groupName} · ${calendar.events.length} รายการ` : '';
-    document.getElementById('buu-update').closest('label').hidden=buuMode==='calendar';
+    document.getElementById('buu-update').closest('label').hidden=!payload.terms.length || buuMode==='calendar';
     document.getElementById('buu-term-picker').hidden = !payload.terms.length;
     document.querySelector('.buu-review-heading').hidden = !payload.terms.length;
-    document.getElementById('buu-terms').innerHTML = payload.terms.map((term, index) => `<div class="buu-term"><label class="buu-term-label"><input type="checkbox" data-buu-term="${index}" checked><strong>${escapeHTML(term.name)}</strong><small>${term.subjects.length} วิชา</small></label><div class="buu-table-wrap"><table class="buu-table"><thead><tr><th scope="col">รายวิชา</th><th scope="col">หน่วยกิต</th><th scope="col">เกรด</th></tr></thead><tbody>${term.subjects.map(s=>`<tr><td><code>${escapeHTML(s.code)}</code>${escapeHTML(s.name)}</td><td>${Number(s.credits)}</td><td class="buu-grade">${escapeHTML(s.grade || (s.status === 'hidden' ? 'ยังไม่เปิดเผย' : 'รอประกาศ'))}</td></tr>`).join('')}</tbody></table></div></div>`).join('');
+    document.getElementById('buu-terms').innerHTML = payload.terms.map((term, index) => `<div class="buu-term"><label class="buu-term-label"><input type="checkbox" data-buu-term="${index}" checked><strong>${escapeHTML(term.name)}</strong><small>${term.subjects.length} วิชา</small></label><div class="buu-table-wrap"><table class="buu-table"><thead><tr><th scope="col">รายวิชา</th><th scope="col">หน่วยกิต</th><th scope="col">เกรด</th></tr></thead><tbody>${term.subjects.map(s=>`<tr><td><code>${escapeHTML(s.code)}</code>${escapeHTML(s.name)}</td><td>${Number(s.credits)}</td><td class="buu-grade">${document.documentElement.classList.contains('hide-grades') ? '••' : escapeHTML(s.grade || (s.status === 'hidden' ? 'ยังไม่เปิดเผย' : 'รอประกาศ'))}</td></tr>`).join('')}</tbody></table></div></div>`).join('');
     updateBuuTermSummary();
-    const imported = payload.terms.flatMap(term => term.subjects);
-    const summaryRows = payload.terms.length ? [
-      ['รายวิชา', `${imported.length} วิชา · ${imported.reduce((total, subject) => total + (Number(subject.credits) || 0), 0)} หน่วยกิต`, UI_ICONS.book],
-      ['ผลการเรียน', `${imported.filter(subject => subject.grade).length} วิชามีเกรดประกาศแล้ว`, UI_ICONS.check]
-    ] : [];
-    if (calendar) summaryRows.push(['ปฏิทินการศึกษา', `${calendar.events.length} กำหนดการ`, UI_ICONS.calendar]);
-    document.getElementById('buu-import-summary').innerHTML = summaryRows.map(([title, detail, icon]) =>
-      `<div><dt><span class="subject-list-icon" aria-hidden="true">${icon}</span>${title}</dt><dd>${detail}</dd></div>`).join('');
     document.getElementById('buu-form').hidden = true; document.getElementById('buu-preview').hidden = false;
     document.getElementById('buu-title').textContent = 'ตรวจข้อมูลจาก REG';
-    const count = payload.terms.reduce((sum, term) => sum + term.subjects.length, 0);
-    const parts = [
-      payload.terms.length ? `${payload.terms.length} เทอม · ${count} วิชา` : '',
-      calendar ? `ปฏิทิน ${calendar.events.length} รายการ` : ''
-    ].filter(Boolean);
-    const notes = [`ดึงข้อมูลสำเร็จ ${parts.join(' · ')}`, calendarWarning, payload.rememberWarning,
-      'ตรวจสอบและเลือกข้อมูลก่อนนำเข้า'];
+    document.querySelector('#buu-preview .buu-warning').textContent = payload.terms.length ?
+      'เลือกเทอมด้านล่าง แล้วตรวจยอดก่อนยืนยัน' : 'ตรวจสอบปฏิทินก่อนยืนยัน';
+    document.getElementById('buu-description').hidden = true;
+    const notes = [calendarWarning, payload.rememberWarning];
     buuStatus(notes.filter(Boolean).join('\n'));
     (payload.terms.length ? document.querySelector('#buu-term-picker > summary') : document.getElementById('buu-calendar-check')).focus({preventScroll:true});
   } catch (error) {
@@ -4229,7 +4292,7 @@ document.getElementById('buu-form')?.addEventListener('submit', async event => {
 document.getElementById('buu-import-confirm')?.addEventListener('click', () => {
   if (!buuPending) return;
   if (buuOwner !== dataKey()) { resetBuuImport(); buuStatus('บัญชี UniGrade เปลี่ยนไป กรุณาเชื่อมต่อใหม่', true); return; }
-  const terms = [...document.querySelectorAll('[data-buu-term]:checked')].map(el=>buuPending.terms[Number(el.dataset.buuTerm)]);
+  const terms = selectedRegTerms();
   const includeCalendar = document.getElementById('buu-calendar-check').checked && !!buuPending.calendar;
   if (!terms.length && !includeCalendar) { buuStatus('เลือกเทอมหรือปฏิทินที่ต้องการนำเข้า', true); return; }
   const previous = appData;
@@ -4247,9 +4310,9 @@ document.getElementById('buu-import-confirm')?.addEventListener('click', () => {
     if (!syncSizeOK(JSON.stringify(next))) throw new Error('ข้อมูลมีขนาดเกินกำหนด กรุณาเลือกเทอมให้น้อยลง');
     if (!preserveCurrent()) throw new Error('เก็บสำเนาเดิมไม่ได้ กรุณาส่งออกข้อมูลก่อนนำเข้า');
     applyData(next);
-    if (!saveData()) { applyData(previous); throw new Error('บันทึกไม่ได้ ข้อมูลเดิมยังอยู่ กรุณาลองใหม่'); }
     const target = appData.terms.find(t=>t.regTermKey === terms.at(-1)?.key && t.regAccountKey === buuPending.accountKey);
-    if (target) { currentTermId = target.id; saveData(); }
+    if (target) currentTermId = target.id;
+    if (!saveData({requireLocal:true})) { applyData(previous); throw new Error('บันทึกไม่ได้ ข้อมูลเดิมยังอยู่ กรุณาลองใหม่'); }
     closeModal('buu-modal');
     if (activeModal?.id === 'settings-reg-page') closeModal(activeModal.id);
     switchView(includeCalendar ? 'dashboard' : 'subjects');
@@ -4275,6 +4338,8 @@ function renderRegSyncStatus(){
   document.getElementById('settings-reg-action-label').textContent = remembered ? 'อัปเดตข้อมูล REG ทันที' : 'เชื่อมต่อ BUU REG';
   document.getElementById('settings-reg-auto-detail').textContent = remembered ? 'ทุก 5 นาทีขณะเปิดแอป' : 'เชื่อมต่อและจำบัญชีก่อนเปิดใช้';
   document.getElementById('settings-reg-forget').disabled = !remembered || offline;
+  const offlineHint = document.querySelector('.welcome-offline');
+  if (offlineHint) offlineHint.hidden = !offline;
   document.querySelectorAll('[data-reg-update]').forEach(el=>{el.disabled=regRuntime.busy || offline;el.setAttribute('aria-busy',String(regRuntime.busy));});
 }
 async function runRegRefresh(manual=false,mode='grades'){
