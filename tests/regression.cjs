@@ -39,8 +39,26 @@ check('automatic names reuse free suffixes and ignore the edited item',()=>{
   assert.equal(ctxName(category,1),'Quiz 1');
   function ctxName(value,id){return run('automaticScoreName('+JSON.stringify(value)+','+id+')')}
 });
+check('partial course points are not an F, but completed zero remains an F',()=>{
+  const grade = run('resultGrade');
+  const item = {score:18,maxScore:20,weight:10,locked:true};
+  const s = {categories:[{items:[item]}]};
+  assert.equal(grade(9,s).letter,'-');
+  item.weight=100;
+  assert.equal(grade(0,s).letter,'F');
+  assert.equal(grade(90,s).letter,'A');
+  assert.equal(grade(null,{quickMode:true,quickGrade:'S'}).letter,'S');
+});
+check('weight budget separates pending, zero, excluded and edited entries',()=>{
+  const progress = run('scoreProgress');
+  const items = [{weight:10,locked:true,score:0},{weight:30,locked:true,score:''},
+    {weight:5,locked:false,score:10},{weight:0,locked:true,score:''}];
+  const subject = {categories:[{items}]};
+  assert.deepEqual({...progress(subject)},{assessed:10,pending:30,excluded:5,allocated:45,remaining:55});
+  assert.equal(progress(subject,items[0]).remaining,65);
+});
 check('pending scores stay blank after normalization and differ from zero',()=>{
-  for (const [score,points,expected] of [['','– / 10%',null],[0,'0.0 / 10%',0]]) {
+  for (const [score,points,expected] of [['','น้ำหนัก 10%',null],[0,'ได้ 0 จาก 10 คะแนน',0]]) {
     const subject=run('normalizeSubject('+JSON.stringify({name:'Course', categories:[{name:'Quiz',items:[{name:'Quiz 1',score,maxScore:100,weight:10,locked:true}]}]})+')');
     assert.equal(subject.categories[0].items[0].score,score);
     assert.equal(run('categoryPoints('+JSON.stringify(subject.categories[0])+')'),points);
