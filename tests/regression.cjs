@@ -159,6 +159,17 @@ check('CSV preserves zero credit',()=>assert.equal(run(`csvSubjects('subject,cre
 check('CSV rejects invalid grades and credits',()=>assert.equal(run(`csvSubjects('Test,-3,A\\nOther,3,Z').errors.length`),2));
 check('CSV rejects unclosed quotes',()=>assert.throws(()=>run(`parseCSV('"unclosed')`)));
 run(src.slice(src.indexOf('const subjectNameCollator'),src.indexOf('const subjectSortSelect')));
+check('directory combines name or code search with pending and upcoming filters',()=>{
+  const match = run('directoryMatches');
+  const course = {id:3,name:'Software Engineering',regCode:'88823465',quickMode:true,quickGrade:null};
+  const upcoming = new Map([[3,{}]]);
+  assert.equal(match(course,'  SOFTware ','pending',upcoming),true);
+  assert.equal(match(course,'8234','due',upcoming),true);
+  assert.equal(match(course,'physics','due',upcoming),false);
+  assert.equal(match(course,'','due',new Map()),false);
+  assert.equal(match({...course,quickGrade:'F'},'','pending',upcoming),false);
+  assert.equal(match({...course,quickGrade:'S'},'','pending',upcoming),false);
+});
 check('course sorting is stable, keeps unranked courses last and preserves the stored order',()=>{
   const orders = run(`(()=>{
     const subjects = [
