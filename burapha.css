@@ -1554,7 +1554,7 @@
 .dock-lens { display:none; }
 @media screen and (max-width:900px) {
   #main-app {
-    --glass-fill:rgba(247,249,253,.38);
+    --glass-fill:rgba(247,249,253,.66);
     --glass-edge:rgba(255,255,255,.9);
     --glass-rim:rgba(36,56,91,.06);
     --glass-lens:rgba(90,100,115,.10);
@@ -1566,7 +1566,7 @@
     --glass-base:max(12px,env(safe-area-inset-bottom));
   }
   [data-theme=dark] #main-app {
-    --glass-fill:rgba(22,26,33,.44);
+    --glass-fill:rgba(22,26,33,.72);
     --glass-edge:rgba(255,255,255,.18);
     --glass-rim:rgba(255,255,255,.06);
     --glass-lens:rgba(255,255,255,.12);
@@ -1676,8 +1676,8 @@
   }
   /* Keep the frosted layer while reducing transparency and omitting displacement. */
   @media (prefers-reduced-transparency:reduce) {
-    #main-app { --glass-fill:rgba(247,249,253,.56); }
-    [data-theme=dark] #main-app { --glass-fill:rgba(22,26,33,.62); }
+    #main-app { --glass-fill:rgba(247,249,253,.94); }
+    [data-theme=dark] #main-app { --glass-fill:rgba(22,26,33,.94); }
     html body #main-app #top-nav .top-bar, html body #main-app #apple-dock {
       -webkit-backdrop-filter:blur(24px) saturate(180%) !important;
       backdrop-filter:blur(24px) saturate(180%) !important;
@@ -1842,8 +1842,9 @@
   #main-app #view-dashboard .reg-table-head { font-size:13px; }
 }
 @media screen and (max-width:900px) {
-  html body #main-app #top-nav .top-bar,html body #main-app #apple-dock {
-    background:var(--paper) !important; backdrop-filter:none !important;
+  /* The top toolbar remains solid; the bottom dock owns its capsule/glass geometry above. */
+  html body #main-app #top-nav .top-bar {
+    background:var(--paper) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
     border:1px solid var(--border) !important; box-shadow:0 3px 14px #09284610 !important;
     border-radius:18px !important;
   }

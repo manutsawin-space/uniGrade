@@ -24,3 +24,5 @@ Keep shared control rules in the design system; avoid adding identical overrides
 
 Historical login fragments and visuals live in [archive/template](archive/template/README.md). Keep this material outside the runtime shell.
 - **PDF:** the preview, direct PDF and print route share the white A4 report layout in `pdf-report.css`. Preview pages are measured at print size; the printable report honors the hide-grades setting.
+
+- **Mobile dock:** the outer capsule and selection lens share pill geometry; the glass surface keeps its frosted backdrop (opaque fallbacks for accessibility). Only the desktop sidebar uses generic pressed-button scaling.
