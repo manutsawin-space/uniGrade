@@ -2207,3 +2207,48 @@
 @media screen and (max-width:680px) {
   #main-app .directory-tools #subject-sort { width:100% !important; font-size:16px !important; }
 }
+
+/* Course points and the portion of the syllabus already assessed. */
+@media screen {
+  #weight-breakdown[hidden],html.hide-grades #weight-breakdown { display:none !important; }
+  #weight-breakdown {
+    padding:14px; margin:12px 0; background:var(--surface-subtle);
+    border:1px solid var(--border); border-radius:14px; font-variant-numeric:tabular-nums;
+  }
+  .weight-total,.weight-key { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; }
+  .weight-total { justify-content:space-between; font-size:14px; }
+  .weight-total span,.weight-key { font-size:13px; color:var(--ink2); }
+  .weight-key span { display:inline-flex; align-items:center; gap:5px; }
+  .weight-key i { display:inline-block; width:9px; height:9px; border-radius:50%; }
+  .weight-track { display:flex; height:9px; margin:12px 0; overflow:hidden; border-radius:9px; }
+  .weight-scored { background:#117ac9; }
+  .weight-waiting { background:#efa52f; }
+  .weight-excluded { background:#8b76ce; }
+  .weight-unused { background:color-mix(in srgb,var(--ink) 16%,var(--paper)); }
+  #score-editor-form #weight-help {
+    grid-column:1/-1; padding:10px 12px; line-height:1.5;
+    background:var(--accent-light); color:var(--ink); border-radius:12px;
+    font-size:14px; font-weight:600; font-variant-numeric:tabular-nums;
+  }
+  #inline-score-editor #weight-help { order:-1; }
+  #weight-help small { display:block; margin-top:2px; font-size:13px; font-weight:400; }
+  #score-editor-form #weight-help.invalid-score {
+    background:color-mix(in srgb,#e66044 12%,var(--paper)); border-left:3px solid #cf5036;
+  }
+  #score-editor-form .w-input[aria-invalid=true] { border-color:#cf5036 !important; }
+  #inline-score-editor:not([hidden]) {
+    padding:12px; gap:10px 6px; background:var(--surface-subtle);
+    border-radius:14px; border:1px solid var(--border);
+  }
+  #inline-score-editor label { min-width:0; }
+  #inline-score-editor :is(input,button,summary) { min-height:44px; }
+  #inline-score-editor .score-more-options { min-width:0; }
+  #inline-score-editor :is(.score-commit,#cancel-inline-score) { white-space:normal; }
+  #view-subject .score-item button small { line-height:1.55; }
+}
+@media screen {
+  #main-app #inline-score-editor .score-more-options { grid-column:1/-1; }
+  #main-app #inline-score-editor .score-commit { grid-column:span 2; min-height:44px; }
+  #main-app #inline-score-editor .detail-feedback:empty { display:none; }
+  #main-app #inline-score-editor .score-more-options summary { min-height:38px; }
+}
