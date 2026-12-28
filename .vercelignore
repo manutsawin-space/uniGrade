@@ -8,3 +8,5 @@ outputs/
 .vscode/
 .codex/
 tests/
+
+tools/

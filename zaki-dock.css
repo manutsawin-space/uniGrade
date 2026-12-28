@@ -1,0 +1,41 @@
+/* UniGrade's mobile-only adapter. The shipped GlassNav engine is unmodified. */
+#zaki-mobile-dock[hidden] { display:none!important; }
+@media screen and (max-width:900px) {
+  #main-app #apple-dock.zaki-replaced { display:none!important; }
+  #zaki-mobile-dock {
+    pointer-events:none; position:absolute; bottom:var(--glass-base); left:50%; transform:translateX(-50%); opacity:.001;
+    width:min(calc(100% - 28px),470px); max-width:470px; margin:0 auto;
+    --lg-font:var(--body); --lg-fg:var(--ink); --lg-accent:var(--accent);
+    --lg-ring:var(--accent); --lg-fill:rgba(247,249,253,.8);
+  }
+  #zaki-mobile-dock[data-ready] {
+    pointer-events:auto; position:relative; bottom:auto; left:auto; transform:none; opacity:1;
+    width:100%; max-width:470px;
+  }
+  [data-theme=dark] #zaki-mobile-dock { --lg-fill:rgba(22,26,33,.82); }
+  #zaki-mobile-dock .unigrade-zaki-nav {
+    display:grid; width:100%; --lg-item-w:0px; --lg-item-h:54px; --lg-pill-grow:4px;
+    font-family:var(--body); font-size:11px; font-weight:600; line-height:1.25;
+  }
+  #zaki-mobile-dock .lg-bar__item {
+    min-width:0; min-height:44px; border:0; background:transparent;
+    box-shadow:none; font:inherit; color:inherit; padding:0; gap:3px;
+  }
+  #zaki-mobile-dock .lg-bar__item:focus-visible {
+    outline:2px solid var(--accent); outline-offset:-4px;
+  }
+  #zaki-mobile-dock .lg-nav__icon { width:23px; height:23px; }
+  #zaki-mobile-dock .lg-nav__label { white-space:nowrap; }
+  #zaki-mobile-dock .lg-bar__list--lit { color:var(--accent); font-weight:700; }
+  /* A stable selected state even if the engine cannot create a WebGL context. */
+  #zaki-mobile-dock .glass-surface:not([data-glass-ready]) .lg-bar__item[aria-selected=true] {
+    color:var(--accent);
+  }
+  @media (max-width:374px) {
+    #zaki-mobile-dock .unigrade-zaki-nav { font-size:10px; }
+    #zaki-mobile-dock:not([data-ready]) { width:min(calc(100% - 16px),470px); }
+  }
+}
+@media (min-width:901px),print {
+  #zaki-mobile-dock { display:none!important; }
+}

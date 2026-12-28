@@ -7,3 +7,5 @@
 work/*-chrome/
 work/node_modules/
 evidence/
+
+/tools/zaki-dock/node_modules/

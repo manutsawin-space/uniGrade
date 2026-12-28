@@ -10,7 +10,8 @@ const fs=require('fs');fs.mkdirSync('evidence',{recursive:true});
   const context=await browser.newContext({viewport:{width,height:width===320?568:840},isMobile:width<600,userAgent:width<600?'iPhone Mobi':'Desktop',reducedMotion:theme==='dark'?'reduce':'no-preference',serviceWorkers:'block'});
   const page=await context.newPage();const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.route('https://**',r=>r.abort());await page.route('**/vendor/firebase-11.6.1.js*',r=>r.fulfill({body:mock,contentType:'application/javascript'}));
+  await page.route('https://**',r=>r.abort());await page.route('**/vendor/zaki-glass-nav.js*',r=>r.abort()); // legacy navigation regression
+  await page.route('**/vendor/firebase-11.6.1.js*',r=>r.fulfill({body:mock,contentType:'application/javascript'}));
   await page.addInitScript(theme=>{localStorage.st_theme=theme;localStorage['st_data:guest:reg-intro-dismissed']='true';localStorage['st_data:guest']=JSON.stringify({terms:[{id:1,name:'เทอมตัวอย่าง',subjects:[{id:2,name:'Software Engineering',credits:3,quickMode:true,quickGrade:'A'},{id:3,name:'Data Structures',credits:3,quickMode:true},{id:4,name:'คณิตศาสตร์ดิสครีต',credits:3,quickMode:true},{id:5,name:'Linear Algebra',credits:2,quickMode:true},{id:6,name:'Probability',credits:1,quickMode:true}]},{id:10,name:'เทอมก่อน',subjects:[{id:11,name:'Demo',credits:3,quickMode:true,quickGrade:'C'}]}],gpaTarget:3.5,gpaxTarget:3.1,currentTermId:1})},theme);
   await page.goto((process.env.TEST_URL || 'http://127.0.0.1:8856'));await page.locator('#login-view').waitFor({state:'visible'});await page.evaluate(()=>document.fonts.ready);
   assert.equal(await page.locator('#login-view').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
