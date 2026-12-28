@@ -1655,7 +1655,7 @@ const renderDashboard = () => {
     const directGrade = s.quickMode || !s.categories.length;
     const items = s.categories.flatMap(c => c.items);
     const counted = items.filter(i => i.score !== '').length;
-    const statusText = directGrade ? (s.quickGrade ? 'เกรดรวบยอด' : 'รอผลเกรด') : (items.length ? `คะแนน ${counted}/${items.length} รายการ` : 'ยังไม่บันทึกคะแนน');
+    const statusText = directGrade ? (s.quickGrade ? 'บันทึกเกรดแล้ว' : 'รอผลเกรด') : (items.length ? `คะแนน ${counted}/${items.length} รายการ` : 'ยังไม่บันทึกคะแนน');
     return `<div class="reg-row ledger-row" role="row" data-course="${s.id}" data-pending="${awaitingResult(s)}">
       <span class="reg-code grade-letter" role="cell">${code}</span>
       <button class="reg-title ledger-title" type="button" onclick="switchView('subject',${s.id})" aria-label="เปิดวิชา ${label}">
@@ -1702,12 +1702,12 @@ const renderDashboard = () => {
     <section class="record-sheet" aria-label="สรุปผลการเรียน">
       ${!subjects.length ? `<div class="term-welcome">
         <h2>เริ่มต้นเทอมนี้</h2>
-        <p>เพิ่มวิชาเองด้านล่าง หรือนำเข้าจาก BUU REG<br>${cum.gpa === null ? "เมื่อบันทึกเกรดแล้ว คุณจะเห็น GPA ที่นี่" : gradesHidden ? "" : "GPA สะสม " + cum.gpa.toFixed(2)}</p>
+        <p>กรอกชื่อวิชา หรือเลือกนำเข้าจาก BUU REG<br>${cum.gpa === null ? "เมื่อบันทึกเกรดแล้ว คุณจะเห็น GPA ที่นี่" : gradesHidden ? "" : "GPA สะสม " + cum.gpa.toFixed(2)}</p>
         <button class="record-plan-btn" type="button" onclick="switchView('targets')">ตั้งเป้าหมาย GPA ${UI_ICONS.arrowUpRight}</button>
       </div>` : `<div class="record-cell record-primary">
         <span class="record-label">GPA ภาคเรียนนี้</span>
         <strong class="record-value grade-letter">${termR.gpa === null ? '–' : termR.gpa.toFixed(2)}</strong>
-        ${termR.gpa !== null && goal > 0 ? `<div class="record-bar" aria-hidden="true"><span style="width:${pct.toFixed(1)}%"></span></div><small class="record-sub">${termR.gpa >= goal ? "ถึงเป้าในขณะนี้" : "อีก " + (goal - termR.gpa).toFixed(2) + " ถึงเป้า"}</small>` : `<small class="record-sub">${subjects.length ? 'ยังไม่มีเกรด' : 'ยังไม่มีรายวิชาในภาคเรียนนี้'}</small>`}
+        ${termR.gpa !== null && goal > 0 ? `<div class="record-bar" aria-hidden="true"><span style="width:${pct.toFixed(1)}%"></span></div><small class="record-sub">${termR.gpa >= goal ? (remainingCount ? "ถึงเป้าตอนนี้" : "ถึงเป้าหมายแล้ว") : "อีก " + (goal - termR.gpa).toFixed(2) + " ถึงเป้า"}</small>` : `<small class="record-sub">${subjects.length ? 'ยังไม่มีเกรด' : 'ยังไม่มีรายวิชาในภาคเรียนนี้'}</small>`}
       </div>
       <div class="record-cell">
         <span class="record-label">GPA สะสม</span>
@@ -1740,10 +1740,17 @@ const renderDashboard = () => {
         </div>
       </div>
 
+      <form id="fast-course" ${adding ? "" : "hidden"} class="reg-quick-add" aria-label="เพิ่มรายวิชาด่วน">
+        <label><span class="field-name">ชื่อรายวิชา</span><input name="course" autocomplete="off" maxlength="120" placeholder="เช่น แคลคูลัส" required></label>
+        <label><span class="field-name">หน่วยกิต</span><input name="credits" type="number" inputmode="decimal" min="0" max="20" step="any" required value="3" title="หน่วยกิต"></label>
+        <label class="fast-mode"><span class="field-name">การประเมิน</span><select name="mode" title="รูปแบบการประเมิน"><option value="">คะแนนย่อย</option><option value="pending">รอเกรด</option>${gradesHidden ? '' : gradeOptions}</select></label>
+        <button class="btn btn-accent" type="submit">${UI_ICONS.plus} เพิ่มวิชา</button>
+      </form>
+
       ${subjects.length ? `
       <div class="course-filters">
         <input type="search" id="find-course" aria-label="ค้นหารายวิชา" placeholder="ค้นหาชื่อหรือรหัสวิชา">
-        <button id="pending-courses" type="button" aria-pressed="${!!pendingOnly}">รอผล (${subjects.filter(awaitingResult).length})</button>
+        <button id="pending-courses" type="button" aria-pressed="${!!pendingOnly}">ยังไม่ครบ (${subjects.filter(awaitingResult).length})</button>
       </div>
       <div class="reg-table" role="table" aria-label="รายการรายวิชา">
         <div class="reg-table-head" role="row">
@@ -1755,14 +1762,9 @@ const renderDashboard = () => {
         </div>
         <div class="reg-table-body">${courseRows}</div>
       </div>
-      <p class="ledger-none" role="status" hidden>ไม่พบวิชาที่ตรงกับตัวกรอง</p>` : ''}
+      <p class="ledger-none" role="status" hidden>ไม่พบวิชาที่ตรงกับตัวกรอง <button type="button" class="text-link" id="clear-course-filter">แสดงทุกวิชา</button></p>` : ''}
 
-      <form id="fast-course" ${adding ? "" : "hidden"} class="reg-quick-add" aria-label="เพิ่มรายวิชาด่วน">
-        <label><span class="field-name">ชื่อรายวิชา</span><input name="course" autocomplete="off" maxlength="120" placeholder="เช่น แคลคูลัส" required></label>
-        <label><span class="field-name">หน่วยกิต</span><input name="credits" type="number" inputmode="decimal" min="0" max="20" step="any" required value="3" title="หน่วยกิต"></label>
-        <label class="fast-mode"><span class="field-name">การประเมิน</span><select name="mode" title="รูปแบบการประเมิน"><option value="">คะแนนย่อย</option><option value="pending">รอเกรด</option>${gradesHidden ? '' : gradeOptions}</select></label>
-        <button class="btn btn-accent" type="submit">${UI_ICONS.plus} เพิ่มวิชา</button>
-      </form>
+
     </section>
 
     <aside class="dash-rail" aria-label="กำหนดการและสถิติ">
@@ -1790,7 +1792,7 @@ const renderDashboard = () => {
 
       <button type="button" class="reg-advisor study-link" onclick="openGeminiCoach('term')">
         <span class="reg-advisor-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg></span>
-        <span><strong>ระบบวิเคราะห์แผนการอ่าน (AI)</strong><small>ประเมินจุดแข็งและจัดตารางทบทวนตามเวลาที่มี</small></span>
+        <span><strong>วางแผนอ่านหนังสือด้วย AI</strong><small>ประเมินจุดแข็งและจัดตารางทบทวนตามเวลาที่มี</small></span>
         ${UI_ICONS.chevron}
       </button>
     </aside>
@@ -1875,6 +1877,12 @@ const renderDashboard = () => {
     };
     search.value = filter;
     search.oninput = applyFilter;
+    dashboard.querySelector('#clear-course-filter').onclick = () => {
+      search.value = '';
+      pending.setAttribute('aria-pressed', 'false');
+      applyFilter();
+      search.focus();
+    };
     pending.onclick = () => {
       pending.setAttribute('aria-pressed', String(pending.getAttribute('aria-pressed') !== 'true'));
       applyFilter();
