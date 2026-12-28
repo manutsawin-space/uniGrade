@@ -1728,7 +1728,7 @@ input:checked + .slider:before { transform: translateX(18px); }
   }
 </style>
 <!-- liquid-glass.css retired in Burapha Formal rebuild -->
-<link rel="stylesheet" href="burapha.css?v=34">
+<link rel="stylesheet" href="burapha.css?v=39">
 </head>
 <body>
 
@@ -1764,7 +1764,7 @@ input:checked + .slider:before { transform: translateX(18px); }
   <div class="settings-panel" role="region" aria-label="ตั้งค่า">
     <!-- Body -->
     <div class="settings-body">
-      <div class="search-preferences"><input type="search" id="settings-search" placeholder="ค้นหาการตั้งค่า เช่น PIN, REG, PDF" aria-label="ค้นหาการตั้งค่า"><p hidden id="settings-none" role="status">ไม่พบการตั้งค่านี้</p></div>
+      <div class="search-preferences"><input type="search" id="settings-search" placeholder="ค้นหาการตั้งค่า เช่น PIN, REG, PDF" aria-label="ค้นหาการตั้งค่า"><div class="search-status" hidden><span id="settings-none" role="status"></span><button type="button" id="settings-clear" class="text-link">ล้างการค้นหา</button></div></div>
       <button type="button" class="settings-profile" aria-haspopup="dialog" onclick="openStudentProfile()">
         <span class="sr-only">เปิดโปรไฟล์นิสิต</span>
         <img id="modal-profile-img" src="" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);flex-shrink:0;">
@@ -1778,41 +1778,41 @@ input:checked + .slider:before { transform: translateX(18px); }
         <div class="settings-directory-list">
           <button type="button" class="settings-row settings-profile-desktop" aria-haspopup="dialog" onclick="openStudentProfile()"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg></span><span class="settings-row-label">โปรไฟล์นิสิต<small>ชื่อและรูปที่แสดงในแอป</small></span><svg class="settings-row-chevron" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
           <button type="button" class="settings-row" aria-haspopup="dialog" onclick="openModal('settings-account-page')"><span class="settings-row-icon"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17a4 4 0 0 1 0-8 6 6 0 0 1 11-1 4.5 4.5 0 1 1 1 9Z"/></svg></span><span class="settings-row-label">บัญชี Google และซิงก์<small id="settings-sync-summary">เก็บข้อมูลในเครื่อง</small></span><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-          <button type="button" class="settings-row" aria-haspopup="dialog" onclick="openModal('settings-reg-page')"><span class="settings-row-icon"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7a8 8 0 0 0-14-1L3 9m0-5v5h5m-4 8a8 8 0 0 0 14 1l3-3m0 5v-5h-5"/></svg></span><span class="settings-row-label">เชื่อมต่อ BUU REG<small>นำเข้าเกรดและปฏิทิน</small></span><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-          <button type="button" class="settings-row" aria-haspopup="dialog" onclick="openModal('settings-term-page')"><span class="settings-row-icon"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 4h4"/></svg></span><span class="settings-row-label">เทอมการศึกษา<small>เปลี่ยนเทอม เพิ่ม หรือเปลี่ยนชื่อ</small></span><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          <button type="button" class="settings-row" aria-haspopup="dialog" onclick="openModal('settings-reg-page')" data-keywords="ทะเบียน มหาวิทยาลัย บูรพา reg"><span class="settings-row-icon"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7a8 8 0 0 0-14-1L3 9m0-5v5h5m-4 8a8 8 0 0 0 14 1l3-3m0 5v-5h-5"/></svg></span><span class="settings-row-label">เชื่อมต่อ BUU REG<small>นำเข้าเกรดและปฏิทิน</small></span><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          <button type="button" class="settings-row" aria-haspopup="dialog" onclick="openModal('settings-term-page')" data-keywords="ภาคเรียน semester"><span class="settings-row-icon"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 4h4"/></svg></span><span class="settings-row-label">เทอมการศึกษา<small>เปลี่ยนเทอม เพิ่ม หรือเปลี่ยนชื่อ</small></span><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
         </div>
       </section>
       <section class="settings-directory">
         <h2 class="settings-section-label">แอปและข้อมูล</h2>
         <div class="settings-directory-list">
-          <button type="button" class="settings-row" id="btn-theme-toggle-modal" aria-haspopup="dialog">
+          <button type="button" class="settings-row" id="btn-theme-toggle-modal" data-keywords="สี โหมดมืด โหมดสว่าง dark light theme กลางคืน" aria-haspopup="dialog">
             <span class="settings-row-icon icon-neutral">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
             </span>
             <span class="settings-row-label">ธีมแอป<small id="settings-theme-summary">ตามระบบ</small></span>
             <svg aria-hidden="true" class="settings-row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
-          <button type="button" class="settings-row" id="btn-hide-grades-settings" aria-haspopup="dialog">
+          <button type="button" class="settings-row" id="btn-hide-grades-settings" data-keywords="ความเป็นส่วนตัว แสดงเกรด gpa privacy" aria-haspopup="dialog">
             <span class="settings-row-icon icon-neutral">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </span>
             <span class="settings-row-label">ซ่อนเกรด<small>ปิดตัวเลขเกรดเวลาคนอื่นมองเห็น</small></span>
             <svg aria-hidden="true" class="settings-row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
-          <button type="button" class="settings-row" id="btn-pin-toggle" aria-haspopup="dialog">
+          <button type="button" class="settings-row" id="btn-pin-toggle" data-keywords="ล็อก รหัสผ่าน ความปลอดภัย pin" aria-haspopup="dialog">
             <span class="settings-row-icon icon-neutral" id="pin-icon-wrap">
               <svg aria-hidden="true" id="pin-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             </span>
             <span class="settings-row-label"><span id="pin-text">ตัวล็อกหน้าจอด้วย PIN</span><small>ตั้งหรือยกเลิก PIN ของแอป</small></span>
             <svg aria-hidden="true" class="settings-row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
-          <button class="settings-row" type="button" id="btn-pwa-install" aria-haspopup="dialog">
+          <button class="settings-row" type="button" id="btn-pwa-install" data-keywords="ติดตั้ง แอป pwa หน้าจอหลัก" aria-haspopup="dialog">
         <span class="settings-row-icon icon-green"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 5h4M11 19h2"/></svg></span>
         <span class="settings-row-label">ติดตั้ง UniGrade<small>เพิ่มไอคอนบนหน้าจอโฮม</small></span>
         <svg class="settings-row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
       </button>
-          <button type="button" class="settings-row" aria-haspopup="dialog" onclick="openModal('settings-data-page')"><span class="settings-row-icon"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg></span><span class="settings-row-label">นำเข้า ส่งออก และสำรอง<small>CSV, PDF, แชร์ผล และกู้คืนไฟล์</small></span><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-          <button type="button" class="settings-row" aria-haspopup="dialog" onclick="openModal('settings-help-page')"><span class="settings-row-icon"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg></span><span class="settings-row-label">แผนการอ่านและศูนย์ช่วยเหลือ<small>ประวัติแผนการอ่านและคู่มือ</small></span><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          <button type="button" class="settings-row" aria-haspopup="dialog" onclick="openModal('settings-data-page')" data-keywords="backup restore json ดาวน์โหลด ไฟล์ export import pdf csv"><span class="settings-row-icon"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg></span><span class="settings-row-label">นำเข้า ส่งออก และสำรอง<small>CSV, PDF, แชร์ผล และกู้คืนไฟล์</small></span><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          <button type="button" class="settings-row" aria-haspopup="dialog" onclick="openModal('settings-help-page')" data-keywords="ai gemini help คู่มือ วิธีใช้"><span class="settings-row-icon"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg></span><span class="settings-row-label">แผนการอ่านและศูนย์ช่วยเหลือ<small>ประวัติแผนการอ่านและคู่มือ</small></span><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
         </div>
       </section>
     </div><!-- /settings-body -->
@@ -1995,16 +1995,18 @@ input:checked + .slider:before { transform: translateX(18px); }
       <button class="text-link buu-manual" type="button" onclick="closeModal('buu-modal'); startSubjectDraft()">ใช้การกรอกเอง</button>
     </form>
     <section id="buu-preview" hidden>
-      <p class="buu-warning">ตรวจข้อมูลก่อนบันทึกลงในเทอมที่เลือก</p>
+      <p class="buu-warning">แตะชื่อเทอมเพื่อเลือกข้อมูล แล้วตรวจยอดก่อนยืนยัน</p>
       <dl id="buu-import-summary" class="buu-import-summary"></dl>
-      <h3 class="buu-review-heading">บันทึกลงใน</h3>
+      <h3 class="buu-review-heading">เลือกเทอมที่จะนำเข้า</h3>
       <details class="buu-term-picker" id="buu-term-picker">
         <summary><span id="buu-term-summary"></span><svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="term-bulk"><button type="button" class="text-link" id="choose-terms">เลือกทุกเทอม</button><button type="button" class="text-link" id="clear-terms">ยกเลิกการเลือก</button></div>
         <div id="buu-terms"></div>
       </details>
       <label class="buu-options" id="buu-calendar-option" hidden><input type="checkbox" id="buu-calendar-check" checked><span><strong>เพิ่มปฏิทินในกำหนดการถัดไป</strong><br><small id="buu-calendar-summary"></small></span></label>
       <label class="buu-options"><input type="checkbox" id="buu-update"><span>อัปเดตหน่วยกิตและเกรดที่ REG ประกาศแล้วของวิชาที่มีอยู่<br><small>หากไม่เลือก จะข้ามวิชาที่มีอยู่เดิมและเพิ่มเฉพาะวิชาใหม่</small></span></label>
-      <div class="buu-actions buu-review-actions"><button type="button" class="btn btn-accent" id="buu-import-confirm">ยืนยันการนำเข้า</button><button type="button" class="btn btn-outline" id="buu-retry">กลับไปตรวจบัญชี</button></div>
+      <p id="reg-impact" role="status"></p>
+      <div class="buu-actions buu-review-actions"><button type="button" class="btn btn-accent" id="buu-import-confirm">ยืนยันการนำเข้า</button><button type="button" class="btn btn-outline" id="buu-retry">เปลี่ยนบัญชี</button></div>
       <p class="buu-help">สำรองข้อมูลเดิมก่อนนำเข้า กู้สำเนาได้จากการตั้งค่า · GPA ในแอปคำนวณจากรายวิชาที่บันทึก กรณีเรียนซ้ำหรือมีเงื่อนไขพิเศษให้ยึดผลจาก REG</p>
     </section>
   </div>
@@ -2210,7 +2212,9 @@ input:checked + .slider:before { transform: translateX(18px); }
             <button class="btn btn-accent" id="btn-add-subject" style="gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> เพิ่มวิชา</button>
           </div>
         </div>
-        <div class="subject-sort">
+        <div class="directory-tools">
+          <input type="search" id="directory-search" aria-controls="subjects-grid" aria-label="ค้นหาด้วยชื่อหรือรหัสวิชา" placeholder="ค้นหาชื่อหรือรหัสวิชา" autocomplete="off">
+          <div class="subject-sort">
           <label for="subject-sort">เรียงตาม</label>
           <select class="app-select" id="subject-sort" aria-controls="subjects-grid">
             <option value="manual">ลำดับที่จัดเอง</option>
@@ -2224,8 +2228,16 @@ input:checked + .slider:before { transform: translateX(18px); }
             <option value="credits-asc">หน่วยกิต (น้อยไปมาก)</option>
           </select>
         </div>
+        </div>
+        <div id="directory-filters" role="group" aria-label="กรองรายวิชา">
+          <button type="button" data-filter="all">ทั้งหมด</button>
+          <button type="button" data-filter="pending">รอผล</button>
+          <button type="button" data-filter="due">มีงานหรือสอบ</button>
+        </div>
+        <div id="directory-count" role="status"></div>
+        <div id="directory-empty" hidden>ไม่พบวิชาที่ตรงกับตัวกรอง <button class="text-link" type="button">แสดงทุกวิชา</button></div>
         <div class="bento-grid" id="subjects-grid"></div>
-        <p class="surface-callout subject-list-note"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg><span>เกรดคาดการณ์อิงจากคะแนนที่กรอกไว้<br>เกรดจริงมาจากผลที่บันทึกหรือนำเข้า</span></p>
+        <p class="surface-callout subject-list-note"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg><span>วิชาที่กรอกคะแนนย่อยจะแสดงเกรดเมื่อนับคะแนนครบ 100%<br>เกรดที่กรอกโดยตรงหรือนำเข้าจะแสดงทันที</span></p>
       </section>
     </div>
 
@@ -2293,6 +2305,7 @@ input:checked + .slider:before { transform: translateX(18px); }
         <div id="inline-score-editor" hidden data-grade-sensitive>
           <button type="button" class="text-link" id="cancel-inline-score">ยกเลิก</button>
         </div>
+        <section id="weight-breakdown" aria-label="สัดส่วนคะแนนทั้งวิชา" data-grade-sensitive hidden></section>
         <div id="categories-container"></div>
       </section>
 
@@ -2317,10 +2330,6 @@ input:checked + .slider:before { transform: translateX(18px); }
         <button type="button" class="btn btn-outline" id="analytics-privacy-button">ตั้งค่าการแสดงเกรด</button>
       </section>
       <div class="analytics-content">
-        <div class="analytics-toolbar">
-          <label for="analytics-term-select">เทอมที่วิเคราะห์</label>
-          <select id="analytics-term-select" class="modal-input app-select"></select>
-        </div>
         <section class="analytics-hero" aria-label="สรุป GPA">
           <div class="analytics-hero-primary">
             <h2>GPA สะสม</h2>
@@ -2333,6 +2342,7 @@ input:checked + .slider:before { transform: translateX(18px); }
             <p id="analytics-term-credits"></p>
           </div>
         </section>
+        <section id="analytics-next" aria-label="สถานะผลการเรียน"></section>
         <section class="analytics-panel analytics-gpa-panel" aria-labelledby="analytics-trend-title">
           <header><h2 id="analytics-trend-title">แนวโน้ม GPA</h2><p>ดูผลจริงตามลำดับเทอม</p></header>
           <div class="analytics-chart"><canvas id="analytics-gpa-trend" role="img" aria-label="แนวโน้ม GPA รายเทอม"></canvas></div>
@@ -2370,6 +2380,7 @@ input:checked + .slider:before { transform: translateX(18px); }
 
     <section id="view-calendar" class="calendar-view hide-on-print" style="display:none;" aria-hidden="true">
     <section id="study-month" aria-label="ปฏิทินรายเดือน"></section>
+    <section id="calendar-planner" aria-label="เพิ่มกำหนดการ"></section>
     <div id="study-calendar-filters" class="study-calendar-filters" role="group" aria-label="กรองกำหนดการ">
       <button type="button" class="btn btn-outline" data-calendar-source="all" aria-pressed="true">ทั้งหมด</button>
       <button type="button" class="btn btn-outline" data-calendar-source="course" aria-pressed="false">งานและสอบ</button>
@@ -2646,7 +2657,8 @@ input:checked + .slider:before { transform: translateX(18px); }
         <label for="score-item-earned">คะแนนที่ได้<input id="score-item-earned" placeholder="รอคะแนน" aria-label="คะแนนที่ได้ (ไม่บังคับ)" class="w-input" type="number" inputmode="decimal" min="0" step="any"></label>
         <label for="score-item-max">คะแนนเต็ม<input id="score-item-max" class="w-input" type="number" inputmode="decimal" min="0.01" max="100000" step="any" required></label>
       </div>
-      <label for="score-item-weight">น้ำหนัก (%)<input id="score-item-weight" class="w-input" type="number" inputmode="decimal" min="0" max="100" step="any" required></label>
+      <label for="score-item-weight">น้ำหนัก (%)<input id="score-item-weight" aria-describedby="weight-help" class="w-input" type="number" inputmode="decimal" min="0" max="100" step="any" required></label>
+      <div id="weight-help" role="status" aria-atomic="true"></div>
       <label for="score-item-deadline">กำหนดส่งหรือวันสอบ<input id="score-item-deadline" class="w-input" type="date" min="1900-01-01" max="9999-12-31"></label>
       <p class="surface-callout"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg><span>กำหนดส่งและวันสอบจะแสดงในปฏิทิน</span></p>
       <details class="score-more-options"><summary>เพิ่มเติม</summary>
@@ -2794,7 +2806,7 @@ input:checked + .slider:before { transform: translateX(18px); }
 
 <script type="module" src="liquid-glass.js?v=9"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-66');
+  import('./app.js?v=pwa-studio-71');
 </script>
 </body>
 </html>

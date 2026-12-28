@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const path=require('path');const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const src=html.includes('<script type="module">')?html.match(/<script type="module">([\s\S]*?)<\/script>/)[1]:fs.readFileSync(path.join(__dirname,'../app.js'),'utf8');
 const mem=new Map(),elements=new Map();let server=null,listener,writes=0,confirmCallback;const timers=[];
-const ctx=vm.createContext({console,TextEncoder,Blob,URL,Date,JSON,Number,Set,Map,WeakMap,Uint8Array,document:{getElementById(id){if(!elements.has(id))elements.set(id,{hidden:false,addEventListener(){},style:{},setAttribute(){},dataset:{}});return elements.get(id)},documentElement:{setAttribute(){}},createElement(){return {click(){}}}},window:{addEventListener(){}},localStorage:{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)},setTimeout:fn=>{timers.push(fn);return timers.length},clearTimeout(){},toast(){},setSyncStatus(){},renderApp(){},renderProfile(){},switchView(){},showConfirm:(a,b,c,cb)=>confirmCallback=cb,doc:()=>({path:'test-user'}),onSnapshot:(ref,fn)=>{listener=fn;return ()=>{}},runTransaction:async(db,fn)=>fn({get:async()=>({exists:()=>!!server,data:()=>server}),set:(ref,data)=>{server=data;writes++}})});
+const ctx=vm.createContext({console,TextEncoder,Blob,URL,Date,JSON,Number,Set,Map,WeakMap,Uint8Array,document:{getElementById(id){if(!elements.has(id))elements.set(id,{hidden:false,addEventListener(){},style:{},setAttribute(){},dataset:{}});return elements.get(id)},documentElement:{classList:{contains:()=>false},setAttribute(){}},createElement(){return {click(){}}}},window:{addEventListener(){}},localStorage:{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)},setTimeout:fn=>{timers.push(fn);return timers.length},clearTimeout(){},toast(){},setSyncStatus(){},renderApp(){},renderProfile(){},switchView(){},showConfirm:(a,b,c,cb)=>confirmCallback=cb,doc:()=>({path:'test-user'}),onSnapshot:(ref,fn)=>{listener=fn;return ()=>{}},runTransaction:async(db,fn)=>fn({get:async()=>({exists:()=>!!server,data:()=>server}),set:(ref,data)=>{server=data;writes++}})});
 const run=x=>vm.runInContext(x,ctx);let tests=0;const check=(name,fn)=>{fn();tests++;console.log('PASS',name)};
 run(fs.readFileSync(path.join(__dirname,'../buu-calendar.js'),'utf8').replace(/export /g,''));
 run(fs.readFileSync(path.join(__dirname,'../buu-sync.js'),'utf8').split('export function normalizeRegSync')[1].split('export function applyRegUpdate')[0].replace(/^/, 'function normalizeRegSync'));
@@ -39,8 +39,26 @@ check('automatic names reuse free suffixes and ignore the edited item',()=>{
   assert.equal(ctxName(category,1),'Quiz 1');
   function ctxName(value,id){return run('automaticScoreName('+JSON.stringify(value)+','+id+')')}
 });
+check('partial course points are not an F, but completed zero remains an F',()=>{
+  const grade = run('resultGrade');
+  const item = {score:18,maxScore:20,weight:10,locked:true};
+  const s = {categories:[{items:[item]}]};
+  assert.equal(grade(9,s).letter,'-');
+  item.weight=100;
+  assert.equal(grade(0,s).letter,'F');
+  assert.equal(grade(90,s).letter,'A');
+  assert.equal(grade(null,{quickMode:true,quickGrade:'S'}).letter,'S');
+});
+check('weight budget separates pending, zero, excluded and edited entries',()=>{
+  const progress = run('scoreProgress');
+  const items = [{weight:10,locked:true,score:0},{weight:30,locked:true,score:''},
+    {weight:5,locked:false,score:10},{weight:0,locked:true,score:''}];
+  const subject = {categories:[{items}]};
+  assert.deepEqual({...progress(subject)},{assessed:10,pending:30,excluded:5,allocated:45,remaining:55});
+  assert.equal(progress(subject,items[0]).remaining,65);
+});
 check('pending scores stay blank after normalization and differ from zero',()=>{
-  for (const [score,points,expected] of [['','– / 10%',null],[0,'0.0 / 10%',0]]) {
+  for (const [score,points,expected] of [['','น้ำหนัก 10%',null],[0,'ได้ 0 จาก 10 คะแนน',0]]) {
     const subject=run('normalizeSubject('+JSON.stringify({name:'Course', categories:[{name:'Quiz',items:[{name:'Quiz 1',score,maxScore:100,weight:10,locked:true}]}]})+')');
     assert.equal(subject.categories[0].items[0].score,score);
     assert.equal(run('categoryPoints('+JSON.stringify(subject.categories[0])+')'),points);
@@ -104,11 +122,11 @@ check('GPA target reaction follows the selected goal grade',()=>{
     run(`appData.gpaTarget = ${previous}; renderTargetView()`);
   }
 });
-check('GPA target slider snaps to half-point stops',()=>{
-  assert.equal(run('snapTargetGpa(3.24)'),3);
-  assert.equal(run('snapTargetGpa(3.26)'),3.5);
-  assert.equal(run('stepTargetGpa(1.38,1)'),1.5);
-  assert.equal(run('stepTargetGpa(1.38,-1)'),1);
+check('GPA targets support hundredths and clamp to the grade scale',()=>{
+  assert.equal(run('snapTargetGpa(3.25)'),3.25);
+  assert.equal(run('snapTargetGpa(3.264)'),3.26);
+  assert.equal(run('stepTargetGpa(1.38,1)'),1.39);
+  assert.equal(run('stepTargetGpa(1.38,-1)'),1.37);
   assert.equal(run('snapTargetGpa(-1)'),0);
   assert.equal(run('snapTargetGpa(5)'),4);
 });
@@ -159,6 +177,24 @@ check('CSV preserves zero credit',()=>assert.equal(run(`csvSubjects('subject,cre
 check('CSV rejects invalid grades and credits',()=>assert.equal(run(`csvSubjects('Test,-3,A\\nOther,3,Z').errors.length`),2));
 check('CSV rejects unclosed quotes',()=>assert.throws(()=>run(`parseCSV('"unclosed')`)));
 run(src.slice(src.indexOf('const subjectNameCollator'),src.indexOf('const subjectSortSelect')));
+run(src.slice(src.indexOf('const matchesSetting ='),src.indexOf('const updateSettingsSearch =')));
+check('settings search combines aliases and Thai labels',()=>{
+  const matches=run('matchesSetting');
+  assert.equal(matches('ธีมแอป','dark light','DARK ธีม'),true);
+  assert.equal(matches('ธีมแอป','dark light','dark pdf'),false);
+  assert.equal(matches('นำเข้า ส่งออก','PDF backup','  pdf  '),true);
+});
+check('directory combines name or code search with pending and upcoming filters',()=>{
+  const match = run('directoryMatches');
+  const course = {id:3,name:'Software Engineering',regCode:'88823465',quickMode:true,quickGrade:null};
+  const upcoming = new Map([[3,{}]]);
+  assert.equal(match(course,'  SOFTware ','pending',upcoming),true);
+  assert.equal(match(course,'8234','due',upcoming),true);
+  assert.equal(match(course,'physics','due',upcoming),false);
+  assert.equal(match(course,'','due',new Map()),false);
+  assert.equal(match({...course,quickGrade:'F'},'','pending',upcoming),false);
+  assert.equal(match({...course,quickGrade:'S'},'','pending',upcoming),false);
+});
 check('course sorting is stable, keeps unranked courses last and preserves the stored order',()=>{
   const orders = run(`(()=>{
     const subjects = [
