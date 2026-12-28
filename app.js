@@ -1652,7 +1652,7 @@ const renderDashboard = () => {
   const term = getTerm();
   const gradesHidden = document.documentElement.classList.contains('hide-grades');
   const gradeOptions = ENTRY_GRADES.map(letter => `<option>${letter}</option>`).join('');
-  const awaitingResult = s => s.quickMode ? !s.quickGrade : !isFinalized(s);
+
   const courseRows = subjects.map((s) => {
     const r = calcSubject(s), grade = scoreToGrade(r.score, s);
     const label = escapeHTML(s.name);
@@ -1665,7 +1665,7 @@ const renderDashboard = () => {
       <span class="reg-code grade-letter" role="cell">${code}</span>
       <button class="reg-title ledger-title" type="button" onclick="switchView('subject',${s.id})" aria-label="เปิดวิชา ${label}">
         <span class="course-spine" aria-hidden="true"></span><strong>${label}</strong>
-        <small>${statusText}<span class="mobile-meta"> · ${s.credits} นก.${s.regCode ? ' · ' + code : ''}</span></small>
+        <small>${gradesHidden ? "ซ่อนผลการเรียน" : statusText}<span class="mobile-meta"> · ${s.credits} นก.${s.regCode ? ' · ' + code : ''}</span></small>
       </button>
       <span class="reg-credits grade-letter" role="cell">${s.credits}</span>
       <span class="reg-grade-cell" role="cell">
@@ -1694,7 +1694,7 @@ const renderDashboard = () => {
   const undo = lastGradeChange;
   const canUndo = !gradesHidden && undo && undo.owner === owner && undo.term === term &&
     subjects.includes(undo.subject) && undo.subject.quickMode && undo.subject.quickGrade === undo.after;
-  const pendingOnly = sameTerm && dashboard.querySelector('#pending-courses')?.getAttribute('aria-pressed') === 'true';
+  const pendingOnly = !gradesHidden && sameTerm && dashboard.querySelector('#pending-courses')?.getAttribute('aria-pressed') === 'true';
   const keepName = oldForm ? oldForm.elements.course.value : '';
   const keepCredits = oldForm ? oldForm.elements.credits.value : '3';
   const keepMode = oldForm ? oldForm.elements.mode.value : '';
@@ -1738,6 +1738,10 @@ const renderDashboard = () => {
     </section>
 
     <section class="reg-panel ledger-main" aria-label="ตารางรายวิชาภาคเรียนปัจจุบัน">
+      ${schedules.length ? `<button type="button" class="next-deadline" id="next-deadline">
+        <span>ใกล้ถึง · ${dateLabel(schedules[0].dl ? schedules[0].dl+'T00:00:00+07:00' : schedules[0].start)}</span>
+        <strong>${escapeHTML(schedules[0].item || schedules[0].title)}</strong>${UI_ICONS.chevron}
+      </button>` : ''}
       <div class="reg-panel-head">
         <div class="reg-panel-title">
           <h2>${subjects.length ? 'รายวิชา (' + subjects.length + ')' : 'เพิ่มวิชาแรก'}</h2>
@@ -1765,7 +1769,7 @@ const renderDashboard = () => {
       </div>
       <div class="course-filters">
         <input type="search" id="find-course" aria-label="ค้นหารายวิชา" placeholder="ค้นหาชื่อหรือรหัสวิชา">
-        <button id="pending-courses" type="button" aria-pressed="${!!pendingOnly}">ยังไม่ครบ (${subjects.filter(awaitingResult).length})</button>
+        <button id="pending-courses" ${gradesHidden ? 'hidden' : ''} type="button" aria-pressed="${!!pendingOnly}">รอผล (${gradesHidden ? 0 : subjects.filter(awaitingResult).length})</button>
       </div>
       <div class="reg-table" role="table" aria-label="รายการรายวิชา">
         <div class="reg-table-head" role="row">
@@ -1836,6 +1840,15 @@ const renderDashboard = () => {
   `;
 
   const form = dashboard.querySelector('#fast-course');
+  dashboard.querySelector('#next-deadline')?.addEventListener('click', () => {
+    const entry = schedules[0];
+    const board = document.getElementById('study-month');
+    board.dataset.day = entry.dl || new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(new Date(entry.start));
+    board.dataset.month = board.dataset.day.slice(0,7);
+    document.querySelectorAll('[data-calendar-source]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.calendarSource==='all')));
+    switchView('calendar');
+    document.getElementById('study-calendar-feed').scrollIntoView({block:'nearest'});
+  });
   dashboard.querySelector('#plan-from-dashboard')?.addEventListener('click', () => {
     switchView('calendar');
     document.querySelector('#calendar-planner [data-plan="assignment"]')?.click();
@@ -2160,6 +2173,15 @@ const orderSubjectRows = (subjects, order) => {
   });
 };
 
+const awaitingResult = s => s.quickMode ? !s.quickGrade : !isFinalized(s);
+const directoryMatches = (subject, query, filter, deadlines) => {
+  const text = query.trim().normalize().toLowerCase();
+  if (![subject.name, subject.regCode || ''].some(v => v.normalize().toLowerCase().includes(text))) return false;
+  if (filter === 'pending') return awaitingResult(subject);
+  if (filter === 'due') return deadlines.has(subject.id);
+  return true;
+};
+
 const subjectSortSelect = document.getElementById('subject-sort');
 let subjectSort = storageGet('st_subject_sort') || 'manual';
 const setSubjectSort = order => {
@@ -2167,8 +2189,21 @@ const setSubjectSort = order => {
   storageSet('st_subject_sort', order);
 };
 
+const directorySearch = document.getElementById('directory-search');
+const directoryFilters = document.getElementById('directory-filters');
+const directoryEmpty = document.getElementById('directory-empty');
+let directoryTerm, reorderError = false, directorySize = 0, directoryFilter = 'all';
+
 const renderSubjectsList = () => {
+  const term = getTerm();
+  if (directoryTerm !== term || term.subjects.length > directorySize) {
+    directoryTerm = term;
+    directoryFilter = 'all';
+    directorySearch.value = '';
+    window.subjectsReorderMode = false;
+  }
   const subjects = getSubjects();
+  directorySize = subjects.length;
   const isReorderMode = window.subjectsReorderMode || false;
   const gradesHidden = document.documentElement.classList.contains('hide-grades');
   for (const option of subjectSortSelect.querySelectorAll('[data-grade-sort]')) {
@@ -2180,7 +2215,40 @@ const renderSubjectsList = () => {
   subjectSortSelect.disabled = isReorderMode || subjects.length < 2;
 
   const grid = document.getElementById('subjects-grid');
+  const deadlines = new Map();
+  for (const entry of getStudySchedule()) {
+    if (entry.source === 'course' && !deadlines.has(entry.sId)) deadlines.set(entry.sId, entry);
+  }
   const rows = orderSubjectRows(subjects, subjectSortSelect.value);
+  directorySearch.closest('.directory-tools').hidden = directoryFilters.hidden = isReorderMode || !subjects.length;
+  if (gradesHidden && directoryFilter === 'pending') directoryFilter = 'all';
+  const filterButtons = [...directoryFilters.querySelectorAll('button')];
+  for (const b of filterButtons) {
+    b.hidden = gradesHidden && b.dataset.filter === 'pending';
+    b.onclick = () => { directoryFilter = b.dataset.filter; applyFilters(); };
+  }
+  const applyFilters = () => {
+    const cards = grid.querySelectorAll('.subject-card');
+    let count = 0, credits = 0;
+    cards.forEach((card,i) => {
+      const {subject} = rows[i];
+      card.hidden = !isReorderMode && !directoryMatches(subject, directorySearch.value, directoryFilter, deadlines);
+      if (!card.hidden) { count++; credits += Number(subject.credits); }
+    });
+    filterButtons.forEach(b=>b.setAttribute('aria-pressed', String(directoryFilter === b.dataset.filter)));
+    directoryEmpty.hidden = !subjects.length || count > 0;
+    document.getElementById('directory-count').textContent = isReorderMode ?
+      (reorderError ? 'บันทึกลำดับไม่ได้ คืนลำดับเดิมแล้ว' : 'ใช้ลูกศรเลื่อนวิชา · บันทึกทันที') : !subjects.length ? '' :
+      (count === subjects.length ? count : count + ' จาก ' + subjects.length) +
+      ' วิชา · ' + Number(credits.toFixed(2)) + ' หน่วยกิต';
+  };
+  directorySearch.oninput = applyFilters;
+  directoryEmpty.querySelector('button').onclick = () => {
+    directoryFilter = 'all';
+    directorySearch.value = '';
+    applyFilters();
+    directorySearch.focus();
+  };
   grid.innerHTML = rows.map(({ subject: s, result: r, grade: g }, idx) => {
     const dragHandle = isReorderMode ? `<span class="course-reorder">
       <button type="button" data-move="-1" aria-label="เลื่อน ${escapeHTML(s.name)} ขึ้น" ${idx === 0 ? 'disabled' : ''}>↑</button>
@@ -2189,22 +2257,36 @@ const renderSubjectsList = () => {
     const reorderStyle = isReorderMode ? 'box-shadow: 0 0 0 2px var(--accent-light); cursor: grab;' : 'cursor: pointer;';
     const cardTag = isReorderMode ? 'div' : 'button';
     const clickHandler = isReorderMode ? '' : `type="button" onclick="window.switchView('subject', ${s.id})"`;
-    const gradeClass = `subject-card-${g.letter.replace('+', 'plus')}`;
-    const meta = `${s.regCode ? escapeHTML(s.regCode) + ' · ' : ''}${s.credits} หน่วยกิต${courseResultStatusHtml(s, r.score, ' · ') || ' · ยังไม่มีเกรด'}`;
+    const next = deadlines.get(s.id);
+    const hint = next && !isReorderMode ? `<span class="directory-next">${dateLabel(next.dl+'T00:00:00+07:00')} · ${escapeHTML(next.item)}</span>` : '';
+    const gradeClass = gradesHidden ? '' : `subject-card-${g.letter.replace('+', 'plus')}`;
+    const meta = `${s.regCode ? escapeHTML(s.regCode) + ' · ' : ''}${s.credits} หน่วยกิต${gradesHidden ? '' : courseResultStatusHtml(s, r.score, ' · ') || ' · ยังไม่มีเกรด'}`;
     return `
       <${cardTag} class="bento-card col-4 hoverable subject-card ${gradeClass}" data-id="${s.id}" style="animation-delay: ${idx*0.05}s; ${reorderStyle}" ${clickHandler}>
         ${courseIcon(idx)}
         <span class="subject-list-copy">
           <span class="title-md subject-card-name">${escapeHTML(s.name)}</span>
-          <span class="subject-list-meta">${meta}</span>
+          <span class="subject-list-meta">${meta}</span>${hint}
         </span>
         <span class="subject-list-meta subject-list-meta-desktop">${meta}</span>
-        <span class="tag grade-letter ${g.letter}">${g.letter}</span>
+        ${gradesHidden || isReorderMode ? '<span aria-hidden="true"></span>' : `<span class="tag grade-letter ${g.letter}">${g.letter}</span>`}
         ${isReorderMode ? dragHandle : `<span class="course-arrow" aria-hidden="true">${UI_ICONS.chevron}</span>`}
       </${cardTag}>
     `;
   }).join('') || emptyStateHTML('book', 'ยังไม่มีรายวิชา', 'เพิ่มวิชาแรกหรือดึงข้อมูลจาก BUU REG');
   
+  applyFilters();
+  const saveOrder = next => {
+    if (getTerm() !== term || next.length !== subjects.length || new Set(next).size !== subjects.length ||
+        next.some(subject=>!subjects.includes(subject))) return false;
+    term.subjects = next;
+    reorderError = !saveData({requireLocal:true});
+    if (!reorderError) return true;
+    term.subjects = subjects;
+    bustCache();
+    return false;
+  };
+
   // จัดการ Sortable
   if (window.sortableInstance) { window.sortableInstance.destroy(); window.sortableInstance = null; }
   
@@ -2214,8 +2296,9 @@ const renderSubjectsList = () => {
       const from = subjects.findIndex(subject => subject.id === id);
       const to = from + Number(button.dataset.move);
       if (from < 0 || to < 0 || to >= subjects.length) return;
-      [subjects[from], subjects[to]] = [subjects[to], subjects[from]];
-      saveData();
+      const next = [...subjects];
+      [next[from], next[to]] = [next[to], next[from]];
+      saveOrder(next);
       renderSubjectsList();
       const buttons = [...grid.querySelectorAll(`[data-id="${id}"] [data-move]:not(:disabled)`)];
       (buttons.find(next => next.dataset.move === button.dataset.move) || buttons[0])?.focus();
@@ -2232,10 +2315,9 @@ const renderSubjectsList = () => {
       dragClass: 'sortable-drag',
       onEnd: () => {
         const orderIds = [...grid.querySelectorAll('.bento-card[data-id]')].map(el => parseInt(el.dataset.id));
-        const term = getTerm(); 
-        term.subjects = orderIds.map(id => term.subjects.find(s => s.id === id)).filter(Boolean);
-        saveData();
-        toast('บันทึกลำดับแล้ว');
+        const byId = new Map(subjects.map(s=>[s.id,s]));
+        saveOrder(orderIds.map(id => byId.get(id)));
+        renderSubjectsList();
       }
     });
   }
@@ -2245,6 +2327,7 @@ const renderSubjectsList = () => {
   const btnReorder = document.getElementById('btn-reorder-subjects');
   
   if (btnToggle && btnReorder) {
+    btnToggle.disabled = subjects.length < 2;
     if (isReorderMode) {
       btnToggle.style.display = 'none';
       btnReorder.style.display = 'inline-flex';
@@ -3055,6 +3138,7 @@ subjectSortSelect.addEventListener('change', () => {
 
 document.getElementById('btn-toggle-reorder')?.addEventListener('click', async () => {
   setSubjectSort('manual');
+  reorderError = false;
   window.subjectsReorderMode = true;
   renderSubjectsList();
   document.getElementById('btn-reorder-subjects').focus();
@@ -3070,7 +3154,7 @@ document.getElementById('btn-reorder-subjects')?.addEventListener('click', () =>
   window.subjectsReorderMode = false;
   renderSubjectsList();
   document.getElementById('btn-toggle-reorder').focus();
-  toast('บันทึกลำดับเรียบร้อย');
+
 });
 
 let targetRangeOwner = null, targetRangeTerm = null;
