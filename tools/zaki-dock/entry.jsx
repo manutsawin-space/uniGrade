@@ -1,4 +1,4 @@
-// Adapter around the unmodified MIT-licensed Zaki Sheriff GlassNav component.
+// Adapter around the MIT-licensed Zaki Sheriff GlassNav component.
 // Original UniGrade buttons remain the only route/confirmation handlers.
 import React, {useLayoutEffect} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -19,18 +19,20 @@ export function mountGlassNav(host, original, onReady, onError) {
     label:button.querySelector('.nav-label').textContent.trim(),
     icon:iconElement(button.querySelector('svg'),button.dataset.view)
   }));
-  let root, disposed = false;
+  let root, disposed = false, renderedIndex = -1;
   const active = () => buttons.findIndex(button => button.getAttribute('aria-current') === 'page');
-  const sync = () => {
+  const sync = (force = false) => {
     if (disposed) return;
     const index = active();
-    if (index < 0) return;
+    if (index < 0 || (!force && index === renderedIndex)) return;
+    renderedIndex = index;
     root.render(<Dock index={index}/>);
   };
   const choose = index => {
     if (!Number.isInteger(index) || index < 0 || index >= buttons.length || host.closest('[inert]')) return;
     buttons[index].click(); // Preserves existing draft prompts, modal checks, history and reselect.
-    queueMicrotask(sync); // A cancelled navigation keeps the original selection.
+    if (active() === index) sync();
+    else queueMicrotask(() => sync(true)); // Reset upstream state after a cancelled route.
   };
   function Dock({index}) {
     useLayoutEffect(() => {

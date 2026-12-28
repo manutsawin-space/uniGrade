@@ -15,8 +15,8 @@ const selected = () => original.querySelector('.dock-item[data-view]:not([data-v
 const eligible = () => mobile.matches && !quiet.matches && main.style.display !== 'none' &&
   !document.documentElement.classList.contains('hide-grades') && !original.closest('[inert]') && !!selected();
 let instance, loading = false, failed = false, modulePromise, frame;
-const bundleURL = './vendor/zaki-glass-nav.js?v=5.0.1-1';
-const cssURL = './vendor/zaki-glass-nav.css?v=5.0.1-1';
+const bundleURL = './vendor/zaki-glass-nav.js?v=5.0.1-2';
+const cssURL = './vendor/zaki-glass-nav.css?v=5.0.1-2';
 function resources() {
   if (!modulePromise) {
     const link = document.createElement('link');

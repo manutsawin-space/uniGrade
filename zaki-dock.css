@@ -1,4 +1,4 @@
-/* UniGrade's mobile-only adapter. The shipped GlassNav engine is unmodified. */
+/* UniGrade's mobile-only adapter. The bundled GlassNav engine uses isolated mobile performance tuning. */
 #zaki-mobile-dock[hidden] { display:none!important; }
 @media screen and (max-width:900px) {
   #main-app #apple-dock.zaki-replaced { display:none!important; }
@@ -20,7 +20,11 @@
   #zaki-mobile-dock .lg-bar__item {
     min-width:0; min-height:44px; border:0; background:transparent;
     box-shadow:none; font:inherit; color:inherit; padding:0; gap:3px;
+    /* The optical lens owns press feedback, not the generic motion system. */
+    transition:none!important; scale:1!important;
+    touch-action:none; -webkit-tap-highlight-color:transparent;
   }
+  #zaki-mobile-dock .lg-bar__item[aria-selected=true] { color:var(--accent); }
   #zaki-mobile-dock .lg-bar__item:focus-visible {
     outline:2px solid var(--accent); outline-offset:-4px;
   }
