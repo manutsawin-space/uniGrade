@@ -1,0 +1,10 @@
+# Development-only material and historical templates must not be published.
+archive/
+work/
+outputs/
+.impeccable/
+.agents/
+.kiro/
+.vscode/
+.codex/
+tests/

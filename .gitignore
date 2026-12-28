@@ -2,3 +2,8 @@
 .env
 .env.*
 .vercel/
+
+# Local tooling and browser profiles; do not commit account/session state.
+work/*-chrome/
+work/node_modules/
+evidence/

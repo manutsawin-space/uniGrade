@@ -1,0 +1,42 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('fs');fs.mkdirSync('evidence',{recursive:true});
+(async()=>{
+ const browser=await chromium.launch({executablePath:await process.env.CHROMIUM_PATH || undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null}),getFirestore=()=>({}),onAuthStateChanged=(a,cb)=>{queueMicrotask(()=>cb(null));return ()=>{}};
+ export class GoogleAuthProvider{setCustomParameters(){}}
+ export const signInWithPopup=()=>new Promise((_,reject)=>setTimeout(()=>reject({code:'auth/popup-closed-by-user'}),900)),signInWithCustomToken=()=>{},signOut=async()=>{},doc=()=>{},setDoc=()=>{},onSnapshot=()=>{},runTransaction=()=>{},getDocFromServer=()=>{},deleteDoc=()=>{},serverTimestamp=()=>{};`;
+ for(const theme of ['light','dark'])for(const width of [320,390,820,1366]){
+  const context=await browser.newContext({viewport:{width,height:width===320?568:840},isMobile:width<600,userAgent:width<600?'iPhone Mobi':'Desktop',reducedMotion:theme==='dark'?'reduce':'no-preference',serviceWorkers:'block'});
+  const page=await context.newPage();const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('https://**',r=>r.abort());await page.route('**/vendor/firebase-11.6.1.js*',r=>r.fulfill({body:mock,contentType:'application/javascript'}));
+  await page.addInitScript(theme=>{localStorage.st_theme=theme;localStorage['st_data:guest:reg-intro-dismissed']='true';localStorage['st_data:guest']=JSON.stringify({terms:[{id:1,name:'เทอมตัวอย่าง',subjects:[{id:2,name:'Software Engineering',credits:3,quickMode:true,quickGrade:'A'},{id:3,name:'Data Structures',credits:3,quickMode:true},{id:4,name:'คณิตศาสตร์ดิสครีต',credits:3,quickMode:true},{id:5,name:'Linear Algebra',credits:2,quickMode:true},{id:6,name:'Probability',credits:1,quickMode:true}]},{id:10,name:'เทอมก่อน',subjects:[{id:11,name:'Demo',credits:3,quickMode:true,quickGrade:'C'}]}],gpaTarget:3.5,gpaxTarget:3.1,currentTermId:1})},theme);
+  await page.goto((process.env.TEST_URL || 'http://127.0.0.1:8856'));await page.locator('#login-view').waitFor({state:'visible'});await page.evaluate(()=>document.fonts.ready);
+  assert.equal(await page.locator('#login-view').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+  await page.screenshot({path:`evidence/login-${theme}-${width}.png`,animations:'disabled'});
+  await page.locator('#btn-login-google').focus();await page.keyboard.press('Enter');
+  await page.locator('#btn-login-google[aria-busy="true"]').waitFor();assert.equal(await page.locator('#btn-login-guest').isDisabled(),true);
+  if(theme==='dark')assert.equal(await page.locator('.access-spinner').evaluate(el=>getComputedStyle(el).animationName),'none');
+  await page.locator('#login-feedback').getByText('ยกเลิกการเข้าสู่ระบบแล้ว').waitFor();
+  assert.equal(await page.locator('#btn-login-google').isEnabled(),true);
+  assert.equal(await page.locator('#btn-login-google').evaluate(el=>document.activeElement===el),true);
+  await context.setOffline(true);await page.locator('#access-offline').waitFor();assert.equal(await page.locator('#btn-login-reg').isDisabled(),true);assert.equal(await page.locator('#btn-login-guest').isEnabled(),true);await context.setOffline(false);
+  await page.locator('#btn-login-guest').click();await page.locator('#main-app').waitFor();await page.locator('.dock-item[data-view=targets]').click();
+  await page.locator('.planner-plan').first().waitFor();assert.ok(await page.locator('.planner-plan').count()>=2);
+  await page.screenshot({path:`evidence/planner-${theme}-${width}.png`,animations:'disabled',fullPage:true});
+  await page.locator(".planner-plans").scrollIntoViewIfNeeded();await page.screenshot({path:`evidence/plans-${theme}-${width}.png`,animations:"disabled"});
+  await page.locator('[data-forecast="3"]').selectOption('F');
+  assert.match(await page.locator('.planner-plan-state').first().innerText(),/ไม่ถึงเป้า/);
+  await page.locator('[data-clear-forecast]').click();
+  await page.locator('[data-goal-scope="cum"]').click();assert.match(await page.locator('#target-gpa-output').innerText(),/3.10/);
+  await page.locator('[data-goal-scope="term"]').click();assert.match(await page.locator('#target-gpa-output').innerText(),/3.50/);
+  for(const v of ['dashboard','subjects','analytics','calendar','settings']){
+    await page.locator(v==='settings'&&width<=900?'.mobile-settings':'.dock-item[data-view='+v+']').click();
+    const selector='#view-'+v;await page.locator(selector).waitFor({state:'visible'});
+    assert.equal(await page.locator(selector).evaluate(el=>el.scrollWidth<=el.clientWidth+2),true,v+' overflows');
+  }
+  assert.deepEqual(errors,[]);console.log('PASS',theme,width,'login retry/offline/guest/GPA locks/GPAX/5 routes');await context.close();
+ }
+ await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});

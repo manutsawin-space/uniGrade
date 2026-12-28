@@ -1,34 +1,25 @@
----
-name: UniGrade Burapha Academic Registry
-description: Clean-slate formal Thai university grade planner in Burapha Charcoal Grey and Antique Gold.
-colors:
-  slate: "#1f242b"
-  slate_2: "#2b323b"
-  gold: "#a97a0d"
-  gold_bright: "#d4a428"
-  gold_ink: "#7a5705"
-  gold_soft: "#f8f2e1"
-  canvas: "#f2f1ed"
-  paper: "#ffffff"
-  border: "#d5d2c9"
-  ink: "#1a1e24"
----
+# UniGrade · Coastal Academic Workspace
 
-# Burapha Academic Registry
+A practical, responsive Thai academic workspace. The interface emphasizes the current term, the next action, and the separation of recorded results from hypothetical scenarios.
 
-A completely rebuilt, formal institutional design system inspired by Thai university registry portals and Burapha grey-and-gold identity. It retires `liquid-glass.css`, all mascot imagery, rounded pill cards, and the sunset beach login illustration.
+## Visual system
 
-## Visual Grammar
+- **Color:** semantic values in [design-system.css](design-system.css), with daylight blue/white and night surfaces. Use `--paper`, `--canvas`, `--ink`, `--ink2`, `--border`, `--accent` and grade-specific colors rather than hard-coded colors in individual views.
+- **Type:** locally served Plus Jakarta Sans and Noto Sans Thai, tabular figures for GPA and scores.
+- **Controls:** 44 px standard control height, 38 px compact variant, 12 px control radius, 20 px panels. Use shared button and focus styles.
+- **Motion:** short state transitions; no animation required to understand feedback. The access screen respects reduced motion.
+- **Layout:** persistent workspace navigation on desktop; responsive bottom navigation on mobile; login has a dedicated action-first form and a coastal visual only on larger screens.
 
-- **Rectilinear institutional geometry**: `2px–4px` radii, flat paper panels framed by crisp `1px` hairline borders (`#d5d2c9`), `3px` charcoal top accent bars, and `3px` gold active rules — zero soft glass shadows or floating pills.
-- **Typography**: Self-hosted `Plus Jakarta Sans` and `Noto Sans Thai` with `tabular-nums` across all GPA values, credits, codes, grades, and dates.
-- **Semantic grades**: Restrained square badges (`A/S/P` emerald, `B+/B` slate blue, `C+/C` antique amber, `D+/D` terracotta, `F` crimson, `W/–` neutral slate).
-- **Dark mode**: Night Archive slate (`#121519` / `#191d23`) with pale antique gold (`#e3ba4f`).
+## Stylesheet ownership
 
-## Surfaces & Shell
+| File | Responsibility |
+|---|---|
+| `design-system.css` | Theme tokens, self-hosted fonts, common controls and visual semantics |
+| `burapha.css` | View-specific workspace and responsive rules |
+| `access.css` | Authentication and grade-planner presentation |
+| `redesign.css`, `unigrade-pwa.css` | Existing base, print and compatibility layouts |
+| `studio.css`, `workspace.css`, feature styles | Existing compatibility and feature-specific rules |
 
-- **Login portal**: Full-width charcoal masthead with gold bottom rule, subtle architectural grid backdrop, centered two-column portal frame (institutional feature summary + authentication sheet with direct BUU REG import).
-- **Desktop (`> 900px`)**: `3px` gold crown rule, collapsible left charcoal sidebar (`248px` / `68px`) with hairline-divided nav items, and a slim `56px` white utility bar with vertical `1px` dividers.
-- **Mobile (`≤ 900px`)**: Charcoal masthead top bar (`2px` gold bottom rule) and flat bottom navigation bar with a `3px` top gold rule on the active tab.
-- **Dashboard**: 4-column white Academic Record Summary Sheet (`GPA ภาคเรียนนี้`, `GPA สะสม`, `หน่วยกิตลงทะเบียน`, `เป้าหมาย GPA`) above a structured Course Ledger Table (`รหัสวิชา`, `ชื่อรายวิชา / สถานะ`, `นก.`, `เกรด`, `ดำเนินการ`) with inline quick-add footer, paired with a structured side column (important dates, GPA trend chart, AI study planner).
-- **Toast notifications**: Anchored bottom-right on desktop (bottom-center above nav on mobile) with a `3px` gold left accent.
+Keep shared control rules in the design system; avoid adding identical overrides in multiple files. The shell preserves the existing cascade while legacy views are migrated incrementally. Update the matching version in index.html and precache list in unigrade-sw.js together when a stylesheet changes.
+
+Historical login fragments and visuals live in [archive/template](archive/template/README.md). Keep this material outside the runtime shell.
