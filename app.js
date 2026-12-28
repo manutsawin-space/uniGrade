@@ -2083,6 +2083,7 @@ const renderStudyCalendar = () => {
     const events = [...past,...schedules].filter(e => source === 'all' || e.source === source);
     const key = e => e.dl || dateKey.format(new Date(e.start));
     const dates = new Set(events.map(key));
+    const selectedEvents = day ? events.filter(e => key(e) === day) : [];
     const [year,m] = month.split('-').map(Number);
     const first = new Date(year,m-1,1);
     const label = first.toLocaleDateString('th-TH',{month:'long',year:'numeric'});
@@ -2092,7 +2093,11 @@ const renderStudyCalendar = () => {
     });
     board.innerHTML = `<div class="month-bar"><button data-step="-1" aria-label="เดือนก่อน">‹</button><strong>${label}</strong><button data-step="1" aria-label="เดือนถัดไป">›</button></div>
       <div class="month-days">${['อา','จ','อ','พ','พฤ','ศ','ส'].map(n=>'<span>'+n+'</span>').join('')}${'<i></i>'.repeat(first.getDay())}${days.join('')}</div>
-      <button class="text-link" data-reset>วันนี้ · ดูกำหนดการทั้งหมด</button>`;
+      <div class="calendar-date-tools">
+        <button type="button" class="text-link" data-reset>วันนี้</button>
+        <label for="calendar-jump-date" class="calendar-jump-label">ไปวันที่ <input type="date" id="calendar-jump-date" min="1900-01-01" max="9999-12-31" value="${day || ''}" aria-label="เลือกวันที่โดยตรง"></label>
+      </div>
+      <div class="calendar-day-status" aria-live="polite">${day ? `<span>${dateLabel(day+'T00:00:00+07:00',true)} · ${selectedEvents.length} รายการ</span><button type="button" class="text-link" data-clear-day>ดูทั้งหมด</button>` : '<span>แสดงกำหนดการทั้งหมดที่กำลังจะถึง</span>'}</div>`;
     filters.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.calendarSource===source)));
     const visible = events.filter(e => day ? key(e)===day : e.source==='reg' || key(e)>=today);
     const selected = day || (month===today.slice(0,7) ? today : month+'-01');
@@ -2171,8 +2176,8 @@ const renderStudyCalendar = () => {
         planner.querySelector('button')?.focus({preventScroll:true});
       };
     }
-    feed.innerHTML = '<h2>'+(day ? Number(day.slice(-2))+' '+label : 'กำหนดการที่กำลังจะถึง')+'</h2>' +
-      (visible.map(renderSchedule).join('') || '<p class="dashboard-empty">ไม่มีกำหนดการที่กำลังจะถึงในรายการนี้</p>');
+    feed.innerHTML = '<h2>'+(day ? dateLabel(day+'T00:00:00+07:00',true) : 'กำหนดการที่กำลังจะถึง')+'</h2>' +
+      (visible.map(renderSchedule).join('') || '<p class="dashboard-empty">'+(day ? 'ไม่มีกำหนดการในวันที่เลือก' : 'ไม่มีกำหนดการที่กำลังจะถึงในรายการนี้')+'</p>');
   };
   board.onclick = event => {
     const b = event.target.closest('button');
@@ -2183,9 +2188,17 @@ const renderStudyCalendar = () => {
       month = new Date(Date.UTC(y,m-1+Number(step),1)).toISOString().slice(0,7);
       day = '';
     } else if (date) day = date===day ? '' : date;
-    else { day=''; month=today.slice(0,7); }
+    else if (b.hasAttribute('data-clear-day')) day = '';
+    else { day=today; month=today.slice(0,7); }
     render();
     board.querySelector(step ? '[data-step="'+step+'"]' : date ? '[data-date="'+date+'"]' : '[data-reset]')?.focus({preventScroll:true});
+  };
+  board.onchange = event => {
+    if (event.target.id !== 'calendar-jump-date' || !isCalendarDate(event.target.value)) return;
+    day = event.target.value;
+    month = day.slice(0,7);
+    render();
+    board.querySelector('#calendar-jump-date')?.focus({preventScroll:true});
   };
   filters.onclick = event => {
     const b = event.target.closest('[data-calendar-source]');
@@ -2520,6 +2533,9 @@ const renderSubjectDetail = () => {
 
   const gradeButton = document.getElementById('btn-open-grade');
   gradeButton.textContent = s.quickMode ? 'แก้ไขเกรดรวบยอด' : 'เกรดรวบยอด';
+  const addScore = document.getElementById('btn-add-score-direct');
+  addScore.hidden = draftMode || s.quickMode || document.documentElement.classList.contains('hide-grades');
+  addScore.disabled = !s.categories.some(c => c.items.length < 100);
   const categories = document.getElementById('categories-container');
   categories.hidden = !!s.quickMode;
   if (!s.quickMode) renderCategories();
@@ -3076,6 +3092,11 @@ gradeCommit.addEventListener('click', () => {
   }
 });
 document.getElementById('btn-open-grade').addEventListener('click', () => openGradeEditor());
+document.getElementById('btn-add-score-direct').addEventListener('click', () => {
+  const subject = getSubject();
+  const category = !subject?.quickMode && subject?.categories.find(c => c.items.length < 100);
+  if (category) openScoreEditor(category.id);
+});
 document.getElementById('main-wrap').addEventListener('click', event => {
   const action = event.target.closest('[data-entry-subject]');
   if (!action || !['dashboard','calendar'].includes(currentView)) return;
@@ -3351,7 +3372,7 @@ const renderTargetView = () => {
   document.getElementById('page-description').textContent = termDescription(getTerm())+' · เหลือประเมิน '+remCr+' หน่วยกิต';
   targetSummary.innerHTML = `<div class="target-hero planner-hero">
     <div class="planner-scope" role="group" aria-label="ประเภทเป้าหมาย"><button type="button" data-goal-scope="term" aria-pressed="${goalScope==='term'}">GPA เทอมนี้</button><button type="button" data-goal-scope="cum" aria-pressed="${goalScope==='cum'}">GPAX สะสม</button></div>
-    <div class="target-hero-summary"><div class="target-hero-label" id="target-gpa-label">${goalScope==='cum'?'GPAX':'GPA'} เป้าหมาย</div><div class="target-hero-number grade-letter"><span id="target-gpa-output">${currentTarget.toFixed(2)}</span> <small>จาก 4.00</small></div></div>
+    <div class="target-hero-summary"><div class="target-hero-label" id="target-gpa-label">${goalScope==='cum'?'GPAX':'GPA'} เป้าหมาย</div><div class="target-hero-number grade-letter">${hasSubjects || fixedCredits ? `<form id="target-exact-form" class="target-exact-form"><label class="sr-only" for="target-gpa-exact">กรอกเป้าหมาย GPA ระหว่าง 0 ถึง 4</label><input id="target-gpa-exact" type="number" inputmode="decimal" min="0" max="4" step="0.01" required value="${currentTarget.toFixed(2)}" aria-describedby="target-exact-help"><button class="btn btn-outline" type="submit">ใช้เป้าหมาย</button></form><output id="target-gpa-output" class="sr-only">${currentTarget.toFixed(2)}</output>` : `<span id="target-gpa-output">${currentTarget.toFixed(2)}</span>`}<small>จาก 4.00</small></div>${hasSubjects || fixedCredits ? '<p id="target-exact-help" class="planner-note">พิมพ์ค่าเป้าหมายที่ต้องการ หรือปรับจากแถบด้านล่าง</p>' : ''}</div>
     ${hasSubjects || fixedCredits ? `<div class="target-hero-range"><input class="target-gpa-slider grade-letter" id="target-gpa-range" type="range" min="0" max="4" step="0.01" value="${currentTarget.toFixed(2)}" style="--target-progress:${currentTarget/4*100}%" aria-labelledby="target-gpa-label" aria-valuetext="${currentTarget.toFixed(2)} จาก 4.00"><div class="gpa-presets"><button type="button" data-gpa="-" aria-label="ลดเป้าหมาย 0.01">−</button>${['2.50','3.00','3.25','3.50'].map(v=>`<button type="button" data-gpa="${v}" aria-pressed="${Number(v)===currentTarget}">${v}</button>`).join('')}<button type="button" data-gpa="+" aria-label="เพิ่มเป้าหมาย 0.01">+</button></div></div>` : ''}
     <p role="status" class="target-hero-explanation grade-letter ${result.feasible?'':'target-unreachable'}">${goalCopy}</p>
     <div class="planner-metrics grade-letter"><div><small>ผลที่บันทึกครบ</small><strong>${fixedCredits} หน่วยกิต</strong></div><div><small>สูงสุดตามเงื่อนไข</small><strong>${format(result.max)}</strong></div><div><small>ส่วนต่างสูงสุดจากเป้า</small><strong>${result.max===null?'–':delta(result.max)}</strong></div></div>
@@ -3359,11 +3380,19 @@ const renderTargetView = () => {
     ${!hasSubjects ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="startSubjectDraft()">เพิ่มวิชาแรก</button><button class="btn btn-outline" type="button" onclick="openBuuImport()">เชื่อมต่อ BUU REG</button></div>` : !rem.length ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="switchView('analytics')">ดูผลวิเคราะห์</button><button class="btn btn-outline" type="button" onclick="document.getElementById('term-select').focus()">เปลี่ยนเทอม</button></div>` : ''}
   </div>`;
   const selected=rows.filter(r=>r.allowed.includes(r.lock)).length;
+  const planLabels = {'กระจายระดับเกรด':'กระจาย','เน้นเกรดสูงในวิชาหน่วยกิตมาก':'หน่วยกิตมาก','เน้นเกรดสูงในวิชาหน่วยกิตน้อย':'หน่วยกิตน้อย','คะแนนสูงสุดภายใต้เงื่อนไข':'สูงสุด'};
   document.getElementById('target-list-container').innerHTML = rem.length ? `<div class="target-list planner-list">
-    <div class="planner-list-heading"><div><h2>กำหนดเกรดคาดการณ์</h2><p>ล็อกเฉพาะวิชาที่ต้องการ · จำลองในหน้านี้ ไม่แก้ผลการเรียนจริง และจะล้างเมื่อโหลดใหม่</p></div><button type="button" class="btn btn-outline" data-clear-forecast ${selected?'':'disabled'}>ล้างที่ล็อก (${selected})</button></div>
-    <div class="planner-courses">${rem.map((s,i)=>`<div class="planner-course"><div><strong>${escapeHTML(s.name)}</strong><small>${s.credits} หน่วยกิต · ถ้าเพิ่ม 1 แต้มเกรด GPA เพิ่ม ${(s.credits/result.credits).toFixed(3)}</small></div><select data-forecast="${s.id}" aria-label="เกรดคาดการณ์ ${escapeHTML(s.name)}"><option value="">อัตโนมัติ</option>${rows[i].allowed.map(g=>`<option value="${g}" ${rows[i].lock===g?'selected':''}>${g} (ล็อก)</option>`).join('')}</select></div>`).join('')}</div>
-    <h2 class="planner-plans-title">ทางเลือกเกรดรายวิชา</h2><p class="planner-note">คิดจากหน่วยกิต ผลจริง และช่วงเกรดที่คำนวณได้จากคะแนนที่มี ไม่ประเมินความยากของวิชา</p>
-    <div class="planner-plans">${result.plans.map(plan=>`<article class="planner-plan"><header><div><h3>${plan.name}</h3><p class="planner-plan-state ${plan.reaches?'':'target-unreachable'}">${plan.reaches?'ถึงเป้า':'ไม่ถึงเป้า'} · ${delta(plan.gpa)}</p></div><strong class="planner-plan-gpa">${format(plan.gpa)}</strong></header><ul>${rem.map((s,i)=>`<li><span>${escapeHTML(s.name)}<small> ${s.credits} หน่วยกิต${rows[i].allowed.includes(rows[i].lock)?' · ล็อก':''}</small></span><strong>${plan.grades[i]}</strong></li>`).join('')}</ul></article>`).join('')}</div>
+    <div class="planner-list-heading"><div><h2>เปรียบเทียบแผนเกรด</h2><p>ดูทุกแผนพร้อมกัน · เลือกเกรดในแถวรายวิชาเพื่อล็อกและคำนวณใหม่</p></div><button type="button" class="btn btn-outline" data-clear-forecast ${selected?'':'disabled'}>ล้างที่ล็อก (${selected})</button></div>
+    <p class="planner-note">จำลองจากหน่วยกิตและผลจริง ไม่ประเมินความยากของวิชา และไม่แก้เกรดจริง · ล็อกจะล้างเมื่อโหลดใหม่</p>
+    ${result.plans.some(p=>p.name.includes('หน่วยกิต'))?'<p class="planner-note">แผนหน่วยกิตมาก/น้อยเน้นเกรดสูงในวิชาที่มีหน่วยกิตมาก/น้อยตามลำดับ</p>':''}
+    <div class="planner-plans planner-matrix-wrap">
+      <table class="planner-matrix" style="--plan-count:${result.plans.length}">
+        <caption class="sr-only">เปรียบเทียบ GPA ผลต่างจากเป้า และเกรดรายวิชาของทุกแผน</caption>
+        <colgroup><col class="planner-course-col">${result.plans.map(()=>'<col>').join('')}</colgroup>
+        <thead><tr><th scope="col">รายวิชา / ล็อกเกรด</th>${result.plans.map(plan=>`<th scope="col" class="planner-plan"><h3 title="${escapeHTML(plan.name)}"><span aria-hidden="true">${planLabels[plan.name] || 'แผน'}</span><span class="sr-only">${escapeHTML(plan.name)}</span></h3><strong class="planner-plan-gpa">${format(plan.gpa)}</strong><p class="planner-plan-state ${plan.reaches?'':'target-unreachable'}">${plan.reaches?'ถึงเป้า':'ไม่ถึงเป้า'}<br>${delta(plan.gpa)}</p></th>`).join('')}</tr></thead>
+        <tbody>${rem.map((course,i)=>`<tr><th scope="row"><strong>${escapeHTML(course.name)}</strong><small>${course.credits} นก. · +1 แต้ม = GPA +${(course.credits/result.credits).toFixed(3)}</small><select data-forecast="${course.id}" aria-label="เกรดคาดการณ์ ${escapeHTML(course.name)}"><option value="">อัตโนมัติ</option>${rows[i].allowed.map(g=>`<option value="${g}" ${rows[i].lock===g?'selected':''}>${g} (ล็อก)</option>`).join('')}</select></th>${result.plans.map(plan=>`<td><strong>${plan.grades[i]}</strong></td>`).join('')}</tr>`).join('')}</tbody>
+      </table>
+    </div>
     ${result.plans.length<3&&result.feasible?'<p class="planner-note">แสดงเฉพาะแผนที่แตกต่างกันและถึงเป้า จำนวนแผนอาจน้อยลงเมื่อมีข้อจำกัดหรือล็อกเกรด</p>':''}
   </div>`:'';
 };
@@ -3371,6 +3400,19 @@ const renderTargetView = () => {
 const targetSummaryBox = document.getElementById('target-summary-box');
 const snapTargetGpa = value => Math.min(400, Math.max(0, Math.round(value * 100))) / 100;
 const stepTargetGpa = (value, direction) => snapTargetGpa(value + direction / 100);
+targetSummaryBox.addEventListener('submit', event => {
+  if (event.target.id !== 'target-exact-form') return;
+  event.preventDefault();
+  const exact = document.getElementById('target-gpa-exact');
+  const range = document.getElementById('target-gpa-range');
+  if (!exact?.checkValidity() || !range || !Number.isFinite(exact.valueAsNumber)) {
+    exact?.reportValidity();
+    return;
+  }
+  range.value = String(snapTargetGpa(exact.valueAsNumber));
+  range.dispatchEvent(new Event('change', {bubbles:true}));
+  document.querySelector('#target-exact-form button')?.focus({preventScroll:true});
+});
 targetSummaryBox.addEventListener('click', event => {
   const scopeButton=event.target.closest('[data-goal-scope]');
   if(scopeButton){goalScope=scopeButton.dataset.goalScope;renderTargetView();targetSummaryBox.querySelector('[data-goal-scope="'+goalScope+'"]')?.focus({preventScroll:true});return;}
@@ -3389,6 +3431,8 @@ targetSummaryBox.addEventListener('input', event => {
   const value = snapTargetGpa(range.valueAsNumber);
   range.value = String(value);
   document.getElementById('target-gpa-output').textContent = value.toFixed(2);
+  const exact = document.getElementById('target-gpa-exact');
+  if (exact) exact.value = value.toFixed(2);
   range.style.setProperty('--target-progress', `${value / 4 * 100}%`);
   range.setAttribute('aria-valuetext', `${value.toFixed(2)} จาก 4.00`);
 
@@ -4452,6 +4496,10 @@ function renderRegSyncStatus(){
   const offlineHint = document.querySelector('.welcome-offline');
   if (offlineHint) offlineHint.hidden = !offline;
   document.querySelectorAll('[data-reg-update]').forEach(el=>{el.disabled=regRuntime.busy || offline;el.setAttribute('aria-busy',String(regRuntime.busy));});
+  const subjectReg = document.querySelector('.subject-reg-action');
+  if (subjectReg) subjectReg.textContent = remembered ? 'อัปเดต REG' : 'นำเข้า REG';
+  const calendarReg = document.getElementById('calendar-reg-action');
+  if (calendarReg) calendarReg.textContent = remembered ? 'อัปเดตปฏิทิน' : 'นำเข้าปฏิทิน REG';
 }
 async function runRegRefresh(manual=false,mode='grades'){
   const config=appData.regSync,owner=dataKey();

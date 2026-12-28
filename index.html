@@ -90,6 +90,7 @@
 <link rel="stylesheet" href="pdf-report.css?v=1">
 <link rel="stylesheet" href="motion.css?v=2">
 <link rel="stylesheet" href="zaki-dock.css?v=2">
+<link rel="stylesheet" href="interaction.css?v=1">
 </head>
 <body>
 
@@ -580,15 +581,15 @@
       <section class="subject-directory col-12">
         <div class="subject-directory-head">
           <h2 id="subject-list-title">รายวิชาในเทอมนี้</h2>
-          <div class="subject-list-actions"><button type="button" class="btn btn-outline subject-reg-action" data-reg-update onclick="updateRegNow()">อัปเดต REG</button>
+          <div class="subject-list-actions">
+            <button class="btn btn-accent" id="btn-add-subject" style="gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> เพิ่มวิชา</button>
+            <button type="button" class="btn btn-outline subject-reg-action" data-reg-update onclick="updateRegNow()">อัปเดต REG</button>
             <button class="btn btn-outline" id="btn-reorder-subjects" style="display: none; gap:6px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> เสร็จแล้ว
             </button>
             <button class="btn btn-outline" id="btn-toggle-reorder" style="gap:6px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg> จัดเอง
             </button>
-            
-            <button class="btn btn-accent" id="btn-add-subject" style="gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> เพิ่มวิชา</button>
           </div>
         </div>
         <div class="directory-tools">
@@ -677,6 +678,7 @@
         <header class="subject-section-head">
           <h2>บันทึกคะแนน</h2>
           <div class="subject-score-actions">
+            <button type="button" class="btn btn-accent" id="btn-add-score-direct" hidden>＋ เพิ่มคะแนน</button>
             <button type="button" class="text-link" id="btn-open-grade" aria-haspopup="dialog">เกรดรวบยอด</button>
           </div>
         </header>
@@ -758,8 +760,8 @@
     </div>
 
     <section id="view-calendar" class="calendar-view hide-on-print" style="display:none;" aria-hidden="true">
-    <section id="study-month" aria-label="ปฏิทินรายเดือน"></section>
     <section id="calendar-planner" aria-label="เพิ่มกำหนดการ"></section>
+    <section id="study-month" aria-label="ปฏิทินรายเดือน"></section>
     <div id="study-calendar-filters" class="study-calendar-filters" role="group" aria-label="กรองกำหนดการ">
       <button type="button" class="btn btn-outline" data-calendar-source="all" aria-pressed="true">ทั้งหมด</button>
       <button type="button" class="btn btn-outline" data-calendar-source="course" aria-pressed="false">งานและสอบ</button>
@@ -768,7 +770,7 @@
     <div class="study-calendar-feed dashboard-deadlines" id="study-calendar-feed" aria-live="polite"></div>
     <div class="buu-actions">
       <button type="button" class="btn btn-accent" onclick="openCalendarExport()">ส่งออกปฏิทิน</button>
-      <button type="button" class="btn btn-outline" data-reg-update onclick="updateRegNow('calendar')">อัปเดตปฏิทิน</button>
+      <button type="button" class="btn btn-outline" id="calendar-reg-action" data-reg-update onclick="updateRegNow('calendar')">อัปเดตปฏิทิน</button>
     </div>
     </section>
 
@@ -1186,7 +1188,7 @@
 <script type="module" src="liquid-glass.js?v=9"></script>
 <script type="module" src="zaki-dock.js?v=2"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-74');
+  import('./app.js?v=pwa-studio-75');
 </script>
 </body>
 </html>
