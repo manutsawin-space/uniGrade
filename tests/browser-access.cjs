@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-const fs=require('fs');fs.mkdirSync('evidence',{recursive:true});
+const fs=require('fs');fs.mkdirSync('evidence',{recursive:true});fs.mkdirSync('tests/evidence',{recursive:true});
 (async()=>{
  const browser=await chromium.launch({executablePath:await process.env.CHROMIUM_PATH || undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
  const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null}),getFirestore=()=>({}),onAuthStateChanged=(a,cb)=>{queueMicrotask(()=>cb(null));return ()=>{}};
@@ -15,7 +15,25 @@ const fs=require('fs');fs.mkdirSync('evidence',{recursive:true});
   await page.addInitScript(theme=>{localStorage.st_theme=theme;localStorage['st_data:guest:reg-intro-dismissed']='true';localStorage['st_data:guest']=JSON.stringify({terms:[{id:1,name:'เทอมตัวอย่าง',subjects:[{id:2,name:'Software Engineering',credits:3,quickMode:true,quickGrade:'A'},{id:3,name:'Data Structures',credits:3,quickMode:true},{id:4,name:'คณิตศาสตร์ดิสครีต',credits:3,quickMode:true},{id:5,name:'Linear Algebra',credits:2,quickMode:true},{id:6,name:'Probability',credits:1,quickMode:true}]},{id:10,name:'เทอมก่อน',subjects:[{id:11,name:'Demo',credits:3,quickMode:true,quickGrade:'C'}]}],gpaTarget:3.5,gpaxTarget:3.1,currentTermId:1})},theme);
   await page.goto((process.env.TEST_URL || 'http://127.0.0.1:8856'));await page.locator('#login-view').waitFor({state:'visible'});await page.evaluate(()=>document.fonts.ready);
   assert.equal(await page.locator('#login-view').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+  const loginLayout=await page.locator('#login-view').evaluate(el=>{
+    const card=el.querySelector('.access-panel'), r=card.getBoundingClientRect(), style=getComputedStyle(el);
+    return {background:style.backgroundImage, scale:style.backgroundSize, viewport:el.clientWidth, height:el.clientHeight, cardWidth:r.width, cardHeight:r.height, x:r.x, footerSeparate:!card.contains(el.querySelector('.access-footer')),
+      buttons:[...el.querySelectorAll('button')].map(b=>({width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height}))};
+  });
+  assert.match(loginLayout.background,/bangsaen-aerial\.webp/);
+  assert.match(loginLayout.scale,/cover/);
+  assert.ok(Math.abs(loginLayout.x+(loginLayout.cardWidth/2)-(loginLayout.viewport/2))<2,'login card centered');
+  assert.ok(loginLayout.cardWidth<=430.5 && loginLayout.cardWidth<=loginLayout.viewport-23,'card width');
+  assert.ok(loginLayout.footerSeparate,'legal links outside sign-in card');
+  if(width<=390) assert.ok(loginLayout.cardHeight<=loginLayout.height*(width===320?.80:.62),'mobile card leaves visible background: '+loginLayout.cardHeight);
+  assert.ok(loginLayout.buttons.every(b=>b.width>=43.5 && b.height>=43.5),'login touch targets');
+  assert.ok(await page.evaluate(async()=>{const image=new Image();image.src='assets/bangsaen-aerial.webp';try{await image.decode();return image.naturalWidth>0}catch{return false}}),'sea image loaded');
   await page.screenshot({path:`evidence/login-${theme}-${width}.png`,animations:'disabled'});
+  if((width===390 || width===1366 || width===320) && (theme==='light'||width===390)) await page.screenshot({path:`tests/evidence/login-airy-${theme}-${width}.jpg`,quality:88,animations:'disabled'});
+  if(width===390 && theme==='light'){
+    await page.locator('.access-footer button').first().click();await page.locator('#info-modal').waitFor();await page.locator('#info-modal .screen-back').click();
+    assert.ok(await page.locator('#login-view').isVisible());
+  }
   await page.locator('#btn-login-google').focus();await page.keyboard.press('Enter');
   await page.locator('#btn-login-google[aria-busy="true"]').waitFor();assert.equal(await page.locator('#btn-login-guest').isDisabled(),true);
   if(theme==='dark')assert.equal(await page.locator('.access-spinner').evaluate(el=>getComputedStyle(el).animationName),'none');
@@ -23,7 +41,10 @@ const fs=require('fs');fs.mkdirSync('evidence',{recursive:true});
   assert.equal(await page.locator('#btn-login-google').isEnabled(),true);
   assert.equal(await page.locator('#btn-login-google').evaluate(el=>document.activeElement===el),true);
   await context.setOffline(true);await page.locator('#access-offline').waitFor();assert.equal(await page.locator('#btn-login-reg').isDisabled(),true);assert.equal(await page.locator('#btn-login-guest').isEnabled(),true);await context.setOffline(false);
-  await page.locator('#btn-login-guest').click();await page.locator('#main-app').waitFor();await page.locator('.dock-item[data-view=targets]').click();
+  if(width===390 && theme==='light'){
+    await page.locator('#btn-login-reg').click();await page.locator('#buu-modal').waitFor();await page.locator('#buu-modal .screen-back').click();
+  }else await page.locator('#btn-login-guest').click();
+  await page.locator('#main-app').waitFor();await page.locator('.dock-item[data-view=targets]').click();
   await page.locator('.planner-plan').first().waitFor();assert.ok(await page.locator('.planner-plan').count()>=2);
   await page.screenshot({path:`evidence/planner-${theme}-${width}.png`,animations:'disabled',fullPage:true});
   await page.locator(".planner-plans").scrollIntoViewIfNeeded();await page.screenshot({path:`evidence/plans-${theme}-${width}.png`,animations:"disabled"});
@@ -37,7 +58,7 @@ const fs=require('fs');fs.mkdirSync('evidence',{recursive:true});
     const selector='#view-'+v;await page.locator(selector).waitFor({state:'visible'});
     assert.equal(await page.locator(selector).evaluate(el=>el.scrollWidth<=el.clientWidth+2),true,v+' overflows');
   }
-  assert.deepEqual(errors,[]);console.log('PASS',theme,width,'login retry/offline/guest/GPA locks/GPAX/5 routes');await context.close();
+  assert.deepEqual(errors,[]);console.log('PASS',theme,width,'login retry/offline/guest or REG/GPA locks/GPAX/5 routes',Math.round(loginLayout.cardHeight)+'px login card');await context.close();
  }
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -86,10 +86,11 @@
 <!-- Shared theme and controls precede screen-specific rules. -->
 <link rel="stylesheet" href="design-system.css?v=1">
 <link rel="stylesheet" href="burapha.css?v=42">
-<link rel="stylesheet" href="access.css?v=1">
+<link rel="stylesheet" href="access.css?v=3">
 <link rel="stylesheet" href="pdf-report.css?v=1">
 <link rel="stylesheet" href="motion.css?v=2">
 <link rel="stylesheet" href="zaki-dock.css?v=2">
+<link rel="stylesheet" href="interaction.css?v=1">
 </head>
 <body>
 
@@ -470,36 +471,38 @@
 <!-- ════ LOGIN VIEW ════ -->
 <div id="login-view" role="main" aria-labelledby="login-title" hidden>
   <div class="access-layout">
-    <section class="access-panel">
-      <header class="access-brand"><img src="assets/shore-mark.svg" width="44" height="44" alt=""><strong>UniGrade</strong></header>
+    <section class="access-panel" aria-labelledby="login-title">
+      <header class="access-brand">
+        <img src="assets/shore-mark.svg" width="44" height="44" alt="">
+        <h1 id="login-title" tabindex="-1">เข้าสู่ UniGrade</h1>
+      </header>
       <div class="access-content">
-        <h1 id="login-title" tabindex="-1">ยินดีต้อนรับ</h1>
-        <p class="access-intro">ติดตามคะแนน จัดการรายวิชา และวางแผน GPA ของคุณ</p>
         <div id="login-buttons" class="access-actions">
-          <button type="button" id="btn-login-google" aria-describedby="cloud-note">
-            <img src="assets/login-google.svg" width="20" height="20" alt="">
-            <span>เข้าสู่ระบบด้วย Google</span><span class="access-spinner" aria-hidden="true"></span>
-          </button>
-          <small id="cloud-note">สำรองและซิงก์ข้อมูลข้ามอุปกรณ์</small>
-          <div class="access-separator"><span>หรือใช้งานโดยไม่สร้างบัญชี</span></div>
-          <button type="button" id="btn-login-guest" aria-describedby="guest-note"><span>เข้าแบบผู้เยี่ยมชม</span></button>
-          <small id="guest-note">ข้อมูลจะอยู่ในเบราว์เซอร์นี้เท่านั้น</small>
+          <div class="access-choice">
+            <button type="button" id="btn-login-google" aria-describedby="cloud-note">
+              <img src="assets/login-google.svg" width="20" height="20" alt="">
+              <span>เข้าสู่ระบบด้วย Google</span><span class="access-spinner" aria-hidden="true"></span>
+            </button>
+            <small id="cloud-note">ซิงก์ข้อมูลข้ามอุปกรณ์</small>
+          </div>
+          <div class="access-separator" aria-hidden="true"><span>หรือ</span></div>
+          <div class="access-choice">
+            <button type="button" id="btn-login-guest" aria-describedby="guest-note"><span>เข้าแบบผู้เยี่ยมชม</span></button>
+            <small id="guest-note">เก็บข้อมูลในเบราว์เซอร์นี้เท่านั้น</small>
+          </div>
           <button type="button" id="btn-login-reg" aria-describedby="reg-import-note">
-            <span><strong>นำเข้าจาก BUU REG</strong><small id="reg-import-note">เริ่มแบบผู้เยี่ยมชม พร้อมนำเข้าข้อมูลการเรียน</small></span><span aria-hidden="true">›</span>
+            <span>นำเข้าจาก BUU REG <span aria-hidden="true">›</span></span>
           </button>
+          <small id="reg-import-note">นำเข้าผลการเรียนในโหมดผู้เยี่ยมชม</small>
         </div>
         <p id="login-feedback" class="access-feedback" role="status" aria-live="polite" hidden></p>
         <p id="access-offline" class="access-feedback" role="status" hidden>ออฟไลน์อยู่ · เข้าแบบผู้เยี่ยมชมได้</p>
       </div>
-      <footer class="access-footer">
-        <nav aria-label="ข้อมูลเกี่ยวกับ UniGrade"><button type="button" onclick="openInfoTab('guide')">วิธีใช้</button><button type="button" onclick="openInfoTab('privacy')">ความเป็นส่วนตัว</button><button type="button" onclick="openInfoTab('terms')">ข้อกำหนด</button></nav>
-        <small>เครื่องมือส่วนบุคคล ไม่ใช่เว็บไซต์ทางการของมหาวิทยาลัย</small>
-      </footer>
     </section>
-    <aside class="access-visual" aria-label="บางแสน ชลบุรี">
-      <div class="access-visual-copy"><h2>ทุกเทอม<br>มีเป้าหมาย</h2><p>เห็นความก้าวหน้า วางแผนการเรียนในแบบของคุณ</p></div>
-      <div class="access-location">บางแสน · ชลบุรี</div>
-    </aside>
+    <footer class="access-footer">
+      <nav aria-label="ข้อมูลเกี่ยวกับ UniGrade"><button type="button" onclick="openInfoTab('guide')">วิธีใช้</button><button type="button" onclick="openInfoTab('privacy')">ความเป็นส่วนตัว</button><button type="button" onclick="openInfoTab('terms')">ข้อกำหนด</button></nav>
+      <small>เครื่องมือส่วนบุคคล ไม่ใช่เว็บไซต์ทางการของมหาวิทยาลัย</small>
+    </footer>
   </div>
 </div>
 
@@ -580,15 +583,15 @@
       <section class="subject-directory col-12">
         <div class="subject-directory-head">
           <h2 id="subject-list-title">รายวิชาในเทอมนี้</h2>
-          <div class="subject-list-actions"><button type="button" class="btn btn-outline subject-reg-action" data-reg-update onclick="updateRegNow()">อัปเดต REG</button>
+          <div class="subject-list-actions">
+            <button class="btn btn-accent" id="btn-add-subject" style="gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> เพิ่มวิชา</button>
+            <button type="button" class="btn btn-outline subject-reg-action" data-reg-update onclick="updateRegNow()">อัปเดต REG</button>
             <button class="btn btn-outline" id="btn-reorder-subjects" style="display: none; gap:6px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> เสร็จแล้ว
             </button>
             <button class="btn btn-outline" id="btn-toggle-reorder" style="gap:6px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg> จัดเอง
             </button>
-            
-            <button class="btn btn-accent" id="btn-add-subject" style="gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> เพิ่มวิชา</button>
           </div>
         </div>
         <div class="directory-tools">
@@ -677,6 +680,7 @@
         <header class="subject-section-head">
           <h2>บันทึกคะแนน</h2>
           <div class="subject-score-actions">
+            <button type="button" class="btn btn-accent" id="btn-add-score-direct" hidden>＋ เพิ่มคะแนน</button>
             <button type="button" class="text-link" id="btn-open-grade" aria-haspopup="dialog">เกรดรวบยอด</button>
           </div>
         </header>
@@ -758,8 +762,8 @@
     </div>
 
     <section id="view-calendar" class="calendar-view hide-on-print" style="display:none;" aria-hidden="true">
-    <section id="study-month" aria-label="ปฏิทินรายเดือน"></section>
     <section id="calendar-planner" aria-label="เพิ่มกำหนดการ"></section>
+    <section id="study-month" aria-label="ปฏิทินรายเดือน"></section>
     <div id="study-calendar-filters" class="study-calendar-filters" role="group" aria-label="กรองกำหนดการ">
       <button type="button" class="btn btn-outline" data-calendar-source="all" aria-pressed="true">ทั้งหมด</button>
       <button type="button" class="btn btn-outline" data-calendar-source="course" aria-pressed="false">งานและสอบ</button>
@@ -768,7 +772,7 @@
     <div class="study-calendar-feed dashboard-deadlines" id="study-calendar-feed" aria-live="polite"></div>
     <div class="buu-actions">
       <button type="button" class="btn btn-accent" onclick="openCalendarExport()">ส่งออกปฏิทิน</button>
-      <button type="button" class="btn btn-outline" data-reg-update onclick="updateRegNow('calendar')">อัปเดตปฏิทิน</button>
+      <button type="button" class="btn btn-outline" id="calendar-reg-action" data-reg-update onclick="updateRegNow('calendar')">อัปเดตปฏิทิน</button>
     </div>
     </section>
 
@@ -1186,7 +1190,7 @@
 <script type="module" src="liquid-glass.js?v=9"></script>
 <script type="module" src="zaki-dock.js?v=2"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-74');
+  import('./app.js?v=pwa-studio-75');
 </script>
 </body>
 </html>

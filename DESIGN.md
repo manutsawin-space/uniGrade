@@ -6,9 +6,9 @@ A practical, responsive Thai academic workspace. The interface emphasizes the cu
 
 - **Color:** semantic values in [design-system.css](design-system.css), with daylight blue/white and night surfaces. Use `--paper`, `--canvas`, `--ink`, `--ink2`, `--border`, `--accent` and grade-specific colors rather than hard-coded colors in individual views.
 - **Type:** locally served Plus Jakarta Sans and Noto Sans Thai, tabular figures for GPA and scores.
-- **Controls:** 44 px standard control height, 38 px compact variant, 12 px control radius, 20 px panels. Use shared button and focus styles.
+- **Controls:** 44 px standard control height and mobile hit target, 38 px compact desktop variant, 12 px control radius, 20 px panels. Use shared button and focus styles.
 - **Motion:** short state transitions; no animation required to understand feedback. Navigation, dialogs, controls, forecast updates and PDF loading respect reduced motion. Shared motion timing and pressed states live in `motion.css`.
-- **Layout:** persistent workspace navigation on desktop; responsive bottom navigation on mobile; login has a dedicated action-first form and a coastal visual only on larger screens.
+- **Layout:** persistent workspace navigation on desktop; responsive bottom navigation on mobile; login has a centered action-first sign-in card over the full-viewport coastal image, with a single sign-in heading, two primary/secondary entry paths, a lower-emphasis REG action and legal links outside the card.
 
 ## Stylesheet ownership
 
@@ -17,6 +17,7 @@ A practical, responsive Thai academic workspace. The interface emphasizes the cu
 | `design-system.css` | Theme tokens, self-hosted fonts, common controls and visual semantics |
 | `burapha.css` | View-specific workspace and responsive rules |
 | `access.css` | Authentication and grade-planner presentation |
+| `interaction.css` | Task-first controls, mobile target sizes and comparison table; loaded last |
 | `redesign.css`, `unigrade-pwa.css` | Existing base, print and compatibility layouts |
 | `studio.css`, `workspace.css`, feature styles | Existing compatibility and feature-specific rules |
 
@@ -26,3 +27,10 @@ Historical login fragments and visuals live in [archive/template](archive/templa
 - **PDF:** the preview, direct PDF and print route share the white A4 report layout in `pdf-report.css`. Preview pages are measured at print size; the printable report honors the hide-grades setting.
 
 - **Mobile dock:** the optional Zaki Sheriff GlassNav renderer provides the refractive lens and drag-to-select interaction on eligible screens up to 900px. UniGrade retains its icons, labels, route handlers and fallback dock for privacy, accessibility preferences and loading failures. Desktop navigation remains unchanged. See [adapter documentation](tools/zaki-dock/README.md).
+
+## Task-first mobile interaction
+
+- Keep one prominent action for the next task; put add score and add schedule actions before their lists.
+- Make touch targets at least 44 × 44 CSS px where space permits. Only the seven-column calendar on very narrow screens uses narrower (at least 38 px) days with 46 px height and a direct date input as an alternative. Desktop compact controls remain available.
+- Show alternative GPA plans side by side, with grade locks per course and direct validated numeric goal input. Record grades and forecasts remain separate.
+- Keep confirmation for destructive actions, retain unsaved form state when changing calendar entry type or rejecting draft discard, and keep toast overlays non-interactive.

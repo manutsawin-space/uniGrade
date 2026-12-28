@@ -1,0 +1,126 @@
+/* Task-first interaction layer. Destructive actions retain their existing confirmation. */
+@media screen {
+  #main-app #btn-add-score-direct[hidden],
+  #main-app #view-subject .subject-draft-open #btn-add-score-direct[hidden] { display:none !important; }
+  #main-app .target-exact-form {
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0;
+  }
+  #main-app #target-gpa-exact {
+    width:clamp(116px, 35%, 160px); min-height:52px; padding:4px 10px;
+    font:inherit; font-size:clamp(32px,8cqi,46px); line-height:1.2; font-weight:700;
+    font-variant-numeric:tabular-nums; letter-spacing:-.03em;
+    border:1px solid var(--border-strong); border-radius:var(--control-radius);
+    color:var(--ink); background:var(--surface-subtle);
+    appearance:textfield; -moz-appearance:textfield;
+  }
+  #target-gpa-exact::-webkit-inner-spin-button,#target-gpa-exact::-webkit-outer-spin-button { appearance:none; margin:0; }
+  #main-app .target-exact-form .btn { min-height:44px; font-size:13px; white-space:normal; padding:6px 10px; }
+  #main-app #target-exact-help { margin:6px 0 0; }
+  #main-app .target-hero-number:has(.target-exact-form) { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  #main-app .planner-matrix-wrap { display:block; margin-top:12px; min-width:0; }
+  #main-app .planner-matrix {
+    table-layout:fixed; width:100%; border-collapse:separate; border-spacing:0;
+    border:1px solid var(--border); border-radius:var(--control-radius); overflow:hidden;
+    font-variant-numeric:tabular-nums;
+  }
+  #main-app .planner-matrix .planner-course-col { width:46%; }
+  #main-app .planner-matrix th,#main-app .planner-matrix td { padding:10px 8px; border-bottom:1px solid var(--border); vertical-align:middle; }
+  #main-app .planner-matrix tr:last-child > * { border-bottom:0; }
+  #main-app .planner-matrix thead > tr > * { border-bottom:1px solid var(--border); background:var(--surface-subtle); }
+  #main-app .planner-matrix th { text-align:left; font-weight:600; overflow-wrap:anywhere; }
+  #main-app .planner-matrix .planner-plan {
+    border:0; border-bottom:1px solid var(--border); border-radius:0; text-align:center;
+    padding:10px 5px; vertical-align:top;
+  }
+  #main-app .planner-matrix .planner-plan h3 { font-size:12px; margin:0; line-height:1.4; min-height:2.8em; display:flex; align-items:center; justify-content:center; }
+  #main-app .planner-matrix .planner-plan-gpa { display:block; font-size:clamp(18px,4cqi,25px); line-height:1.25; margin-top:4px; }
+  #main-app .planner-matrix .planner-plan-state { font-size:11px; line-height:1.4; white-space:normal; }
+  #main-app .planner-matrix tbody th strong { display:block; font-size:14px; line-height:1.4; }
+  #main-app .planner-matrix tbody th small { display:block; font-size:11px; color:var(--ink2); font-weight:400; line-height:1.5; margin:3px 0 6px; }
+  #main-app .planner-matrix tbody td { text-align:center; font-size:17px; border-left:1px solid var(--border); }
+  #main-app .planner-matrix tbody tr:nth-child(even) { background:var(--surface-subtle); }
+  #main-app .planner-matrix select {
+    display:block; width:100%; max-width:160px; min-height:44px; padding:6px 8px; border-radius:var(--control-radius);
+    color:var(--ink); background:var(--paper); border:1px solid var(--border-strong);
+    font:600 14px var(--body);
+  }
+  #main-app .planner-matrix select:has(option:checked:not([value=""])) { border-color:var(--accent); color:var(--accent); background:var(--accent-light); }
+  #main-app .calendar-date-tools {
+    margin-top:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;
+  }
+  #main-app .calendar-jump-label {
+    display:flex; flex-wrap:wrap; align-items:center; gap:6px; color:var(--ink2); font-size:13px; font-weight:600;
+  }
+  #main-app #calendar-jump-date {
+    color:var(--ink); background:var(--surface-subtle); border:1px solid var(--border);
+    border-radius:var(--control-radius); min-height:44px; min-width:118px; max-width:100%;
+    padding:6px 8px; font:500 14px var(--body); box-sizing:border-box;
+  }
+  #main-app .calendar-day-status {
+    display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between;
+    padding-top:7px; border-top:1px solid var(--border); margin-top:8px;
+    color:var(--ink2); font-size:13px; text-align:start;
+  }
+  #main-app #study-month .calendar-date-tools .text-link,#main-app .calendar-day-status button {
+    min-width:44px; min-height:44px; padding:6px 8px;
+  }
+  #main-app #view-subject .subject-score-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:6px; }
+  #main-app #btn-add-score-direct { min-height:44px; padding:6px 10px; white-space:normal; font-size:13px; }
+  #main-app #view-subject.subject-is-draft:not(.subject-draft-open) #btn-add-score-direct { display:none; }
+}
+@media screen and (max-width:900px) {
+  /* Touch targets: enlarge the actual control, not overlapping pseudo hit areas. */
+  html body #main-app .workspace-skip { min-height:44px!important; }
+  html body #main-app #view-subject #btn-edit-subject { min-height:44px!important; }
+  html body #main-app #top-nav #term-select { min-height:44px!important; height:44px!important; }
+  #login-view .access-footer button { min-width:44px; padding-inline:8px; }
+  #main-app :is(.entry-row .entry-action,.reg-row .entry-action,.agenda-export,.ledger-shortcuts .text-link,
+    .analytics-coach .btn,#analytics-next .btn,#view-calendar .buu-actions .btn,#study-calendar-filters .btn,
+    #view-subject .subject-utility-actions .btn,#btn-edit-subject,#btn-open-grade,#categories-container .btn,
+    #btn-cancel-subject,#view-subject .course-goal-head .text-link,#plan-final-exam,.howto-bottom .btn) {
+    min-height:44px!important; min-width:44px; touch-action:manipulation;
+  }
+  #main-app .entry-row { gap:8px; }
+  #main-app .entry-row .entry-action { padding-inline:10px; }
+  #main-app .month-bar button,#main-app .month-days button { min-height:44px; touch-action:manipulation; }
+  #main-app .month-days { gap:3px; }
+  #main-app #study-month .month-days button[aria-pressed=true] { background:var(--accent); color:var(--paper); }
+  #main-app #view-subject .subject-section-head { gap:8px; flex-wrap:wrap; }
+  #main-app #view-subject .subject-score-actions { flex:1 1 auto; }
+  #main-app .subject-list-actions { gap:8px!important; }
+  #main-app #view-subjects #btn-add-subject { flex:1.3 1 auto; }
+  #main-app #subjects-grid .course-reorder button { min-width:44px; }
+  #main-app #view-subject :is(.detail-form-pair input,.score-item input,.credit-options .btn) { min-height:44px; }
+  #main-app #inline-score-editor .score-more-options summary { min-height:44px; }
+  #main-app .planner-matrix select,#main-app #calendar-jump-date { font-size:16px!important; }
+  #main-app #view-targets .target-list { padding:12px!important; }
+  #main-app .planner-matrix th,#main-app .planner-matrix td { padding-inline:5px; }
+  #main-app .planner-matrix thead th:first-child { font-size:12px; }
+  #main-app .planner-matrix tbody td { font-size:16px; }
+  #main-app .planner-matrix .planner-plan-gpa { font-size:19px; }
+  #main-app .planner-list-heading { align-items:center; gap:6px; }
+  #main-app .planner-list-heading .btn { min-height:44px; }
+  #main-app .planner-list-heading p { margin-bottom:0; }
+  #main-app #view-subject .subject-draft-actions { padding-bottom:6px; }
+  /* Full-width actions in sheets and dialogs are kept reachable above the keyboard. */
+  html body .modal-overlay :is(.detail-primary,.screen-back,.btn,.text-link) { min-height:44px; min-width:44px; }
+  html body .modal-overlay :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden]),select,textarea) { min-height:44px; font-size:16px!important; }
+  html body .modal-overlay .modal-box { scroll-padding-bottom:24px; }
+}
+@media screen and (max-width:360px) {
+  /* Seven calendar columns cannot all be 44px wide at 320px without scrolling.
+     Use the available width, 44px height, and the direct native date picker. */
+  #main-app #study-month { padding-inline:8px!important; }
+  #main-app .month-days { gap:2px; }
+  #main-app .month-days button { min-height:46px; }
+  #main-app #view-subject.subject-is-draft .credit-options {
+    grid-template-columns:repeat(4,minmax(44px,1fr))!important; gap:6px!important;
+  }
+  #main-app #view-subject.subject-is-draft .credit-options button:last-child { grid-column:1/-1; }
+  #main-app .gpa-presets { grid-template-columns:repeat(3,minmax(44px,1fr)); gap:6px; }
+  #main-app .planner-matrix .planner-plan-gpa { font-size:17px; }
+  #main-app .planner-matrix .planner-plan h3 { font-size:11px; }
+  #main-app .planner-matrix .planner-plan-state { font-size:10.5px; }
+  #main-app .planner-matrix .planner-course-col { width:44%; }
+  #main-app .planner-matrix select { padding-inline:4px; }
+}
