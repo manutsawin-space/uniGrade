@@ -1,0 +1,16 @@
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pdf-export-title">
+    <button type="button" class="screen-back" onclick="closeModal('pdf-export-modal')">← ข้อมูลการเรียน</button>
+    <h2 class="modal-title" id="pdf-export-title">ส่งออกรายงาน PDF</h2>
+    <p class="screen-subtitle">เลือกเทอมของรายงานเพื่อดาวน์โหลดหรือพิมพ์</p>
+    <label class="file-period" for="pdf-export-term">เทอมของรายงาน
+      <select class="w-input app-select" id="pdf-export-term"></select>
+    </label>
+    <div class="file-preview pdf-export-preview" id="pdf-export-preview"></div>
+    <div class="file-options">
+      <label class="file-option"><span><strong>ใส่ชื่อเจ้าของรายงาน</strong><small>ใช้ชื่อโปรไฟล์ที่แสดงในแอป</small></span><input type="checkbox" id="pdf-export-name"></label>
+      <label class="file-option"><span><strong>รวมคะแนน เกรด และ GPA</strong><small>ปิดเพื่อแสดงเฉพาะรายชื่อวิชาและหน่วยกิต</small></span><input type="checkbox" id="pdf-export-grades"></label>
+    </div>
+    <button type="button" class="btn btn-accent detail-primary" id="pdf-export-download">ดาวน์โหลด PDF</button>
+    <button type="button" class="btn btn-outline detail-primary" id="pdf-export-print">เปิดหน้าพิมพ์ / บันทึก PDF</button>
+    <p class="detail-feedback file-status" id="pdf-export-feedback" role="status"></p>
+  </div>

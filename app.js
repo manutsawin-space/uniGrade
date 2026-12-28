@@ -276,6 +276,18 @@ window.toast = (msg, isErr = false, type = 'default') => {
   }, isErr ? 4800 : 2100);
 };
 
+// Motion is non-blocking: no timeout controls focus, navigation, or saving.
+const uiMotion = new WeakMap();
+const playUiMotion = (element, variant = 'surface') => {
+  if (!element?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  uiMotion.get(element)?.cancel();
+  const distance = variant === 'update' ? 2 : 5;
+  const animation = element.animate(
+    [{opacity:.92, translate:`0 ${distance}px`}, {opacity:1, translate:'0 0'}],
+    {duration: variant === 'update' ? 140 : 180, easing:'cubic-bezier(.2,.75,.25,1)'}
+  );
+  uiMotion.set(element, animation);
+};
 let activeModal = null;
 let modalReturnFocus = null;
 const modalStack = [];
@@ -335,6 +347,7 @@ window.openModal = (id) => {
   requestAnimationFrame(() => {
     if (activeModal !== modal) return;
     modal.classList.add('open');
+    playUiMotion(modal.querySelector('.modal-box'));
     modal.querySelector('.modal-box')?.scrollTo(0, 0);
     const initial = modal.querySelector('.pin-panel, [autofocus], [data-initial-focus]');
     (initial?.getClientRects().length ? initial : allowModalFocus(modal)[0])?.focus({preventScroll:true});
@@ -343,6 +356,7 @@ window.openModal = (id) => {
 window.closeModal = (id) => {
   const modal = document.getElementById(id);
   if (!modal) return;
+  if (id === 'pdf-export-modal') { previewVersion++; previewPages = []; pdfPreview.replaceChildren(); }
   if (id === 'buu-modal') resetBuuImport();
   if (id === 'gemini-modal') cancelGeminiRequest();
   if (modal.contains(document.activeElement)) document.activeElement.blur();
@@ -1298,6 +1312,7 @@ const switchView = (view, subjId = null, fromHistory = false) => {
     confirmDiscardSubject(() => switchView(view, subjId, fromHistory));
     return;
   }
+  const changedView = currentView !== view || (view === 'subject' && subjId !== null && currentSubjId !== subjId);
   const mobile = matchMedia('(max-width:900px)').matches;
   const wrap = document.getElementById('main-wrap');
   const positions = switchView.positions ||= new Map();
@@ -1364,10 +1379,7 @@ const switchView = (view, subjId = null, fromHistory = false) => {
   
   renderApp();
   wrap.scrollTop = restoreY;
-  if (mobile && targetEl && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const transform = view === 'subject' ? 'translateX(18px)' : 'translateY(5px)';
-    targetEl.animate([{opacity:.65,transform},{opacity:1,transform:'none'}], {duration:180,easing:'ease-out'});
-  }
+  if (changedView) playUiMotion(targetEl);
   if(!fromHistory && !subjectDraft && !location.hash.startsWith('#s=')){
     const route=new URLSearchParams({view,term:String(currentTermId)});if(view==='subject'&&currentSubjId)route.set('subject',String(currentSubjId));
     const hash='#'+route.toString();if(location.hash!==hash)history.pushState(null,'',hash);
@@ -1533,6 +1545,7 @@ const loadHideGradesSetting = () => {
 };
 
 const playTermChangeAnimation = () => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const main = document.getElementById('main-wrap');
   const selector = document.getElementById('term-select');
   main?.classList.remove('term-changing');
@@ -3410,12 +3423,12 @@ forecastBox.addEventListener('change',event=>{
   if(!select||targetRangeOwner!==dataKey()||targetRangeTerm!==currentTermId)return;
   const id=Number(select.dataset.forecast), locks=scenarioLocks.get(currentTermId);
   if(select.value)locks.set(id,select.value);else locks.delete(id);
-  renderTargetView();forecastBox.querySelector('[data-forecast="'+id+'"]')?.focus({preventScroll:true});
+  renderTargetView();playUiMotion(forecastBox, 'update');forecastBox.querySelector('[data-forecast="'+id+'"]')?.focus({preventScroll:true});
 });
 forecastBox.addEventListener('click',event=>{
   if(!event.target.closest('[data-clear-forecast]'))return;
   if(targetRangeOwner!==dataKey()||targetRangeTerm!==currentTermId)return;
-  scenarioLocks.get(currentTermId)?.clear();renderTargetView();forecastBox.querySelector('[data-forecast]')?.focus({preventScroll:true});
+  scenarioLocks.get(currentTermId)?.clear();renderTargetView();playUiMotion(forecastBox, 'update');forecastBox.querySelector('[data-forecast]')?.focus({preventScroll:true});
 });
 
 const getAllDeadlines = () => {
@@ -3751,7 +3764,7 @@ const pdfPrint = document.getElementById('pdf-export-print');
 const pdfTermSelect = document.getElementById('pdf-export-term');
 const pdfName = document.getElementById('pdf-export-name');
 const pdfGrades = document.getElementById('pdf-export-grades');
-const reportArt = 'assets/shore-mark.svg';
+const reportArt = 'icon-192.png?v=7';
 const populateReportTermSelect = select => {
   const selected = getTerm();
   select.replaceChildren(...chronologicalTerms(appData.terms).map(term => new Option(analyticsTermLabel(term), String(term.id))));
@@ -3759,50 +3772,105 @@ const populateReportTermSelect = select => {
   return selected;
 };
 const selectedReportTerm = select => appData.terms.find(term => String(term.id) === select.value) || getTerm();
+const pdfPreview = document.getElementById('pdf-export-preview');
+const pdfPrev = document.getElementById('pdf-preview-prev');
+const pdfNext = document.getElementById('pdf-preview-next');
+const pdfCount = document.getElementById('pdf-preview-count');
+let previewPages = [], previewIndex = 0, previewVersion = 0;
+const gradesPrivate = () => document.documentElement.classList.contains('hide-grades');
 const updatePdfActions = () => {
-  pdfTermSelect.disabled = pdfBusy;
-  pdfDownload.hidden = !navigator.onLine;
-  pdfDownload.disabled = pdfBusy || !pdfTerm?.subjects.length;
-  pdfPrint.disabled = pdfBusy || !pdfTerm?.subjects.length;
+  const available = !!pdfTerm?.subjects.length;
+  if (gradesPrivate()) pdfGrades.checked = false;
+  pdfTermSelect.disabled = pdfName.disabled = pdfBusy;
+  pdfGrades.disabled = pdfBusy || gradesPrivate();
+  document.getElementById('pdf-grade-description').textContent = gradesPrivate()
+    ? 'ปิดไว้ตามการตั้งค่าความเป็นส่วนตัว' : 'ปิดเพื่อแสดงเฉพาะรายชื่อวิชาและหน่วยกิต';
+  pdfDownload.disabled = pdfBusy || !available || !navigator.onLine;
+  pdfDownload.setAttribute('aria-busy', String(pdfBusy));
+  pdfPrint.disabled = pdfBusy || !available;
 };
-const updatePdfPreview = () => {
-  if (!pdfTerm) return;
-  document.getElementById('pdf-export-preview').innerHTML = `<div>
-    <strong>${escapeHTML(pdfTerm.name)}</strong>
-    <span>${pdfTerm.subjects.length} วิชา · PDF ขนาด A4</span>
-    <small>${pdfGrades.checked ? 'รวมคะแนน เกรด และ GPA' : 'รายชื่อวิชาและหน่วยกิต'}${pdfName.checked ? ' · แสดงชื่อเจ้าของ' : ''}</small>
-  </div><img src="${reportArt}" width="72" height="64" alt="">`;
+const captureReportSelection = () => {
+  const grades = pdfGrades.checked && !gradesPrivate();
+  return {
+    term:JSON.parse(JSON.stringify(pdfTerm)), grades,
+    name:pdfName.checked ? document.getElementById('profile-name').textContent : '',
+    date:new Date().toLocaleDateString('th-TH',{dateStyle:'medium',timeZone:'Asia/Bangkok'}),
+    cumulative:grades ? calcCumGPA().gpa : null
+  };
 };
+const reportAssetsReady = async () => {
+  const logo = new Image();
+  logo.src = reportArt;
+  await Promise.allSettled([document.fonts.ready, logo.decode()]);
+};
+function scalePdfPreview() {
+  const frame = pdfPreview.querySelector('.pdf-sheet-frame');
+  const paper = frame?.firstElementChild;
+  if (!paper || !pdfPreview.clientWidth) return;
+  const width = paper.offsetWidth;
+  const margin = width / 19; // 10 mm on each side of 190 mm of report content.
+  const scale = Math.min(1, Math.max(0.1, (pdfPreview.clientWidth - 24) / (width + margin * 2)));
+  frame.style.width = `${(width + margin * 2) * scale}px`;
+  frame.style.height = `${(width * 297 / 190) * scale}px`;
+  paper.style.left = paper.style.top = `${margin * scale}px`;
+  paper.style.transform = `scale(${scale})`;
+}
+function showPdfPage(index = 0) {
+  previewIndex = Math.max(0, Math.min(index, previewPages.length - 1));
+  pdfPreview.replaceChildren();
+  if (previewPages.length) {
+    const frame = document.createElement('div');
+    frame.className = 'pdf-sheet-frame';
+    frame.append(previewPages[previewIndex].cloneNode(true));
+    pdfPreview.append(frame);
+    scalePdfPreview();
+  } else {
+    pdfPreview.textContent = 'ยังไม่มีรายวิชาในเทอมนี้';
+  }
+  pdfCount.textContent = previewPages.length ? `${previewIndex + 1} / ${previewPages.length}` : '—';
+  pdfPrev.disabled = previewIndex === 0;
+  pdfNext.disabled = previewIndex >= previewPages.length - 1;
+}
+function updatePdfPreview() {
+  if (!pdfTerm || pdfBusy) return;
+  const version = ++previewVersion;
+  const owner = dataKey();
+  updatePdfActions();
+  pdfFeedback.textContent = !pdfTerm.subjects.length ? 'เพิ่มรายวิชาก่อนส่งออกรายงาน'
+    : !navigator.onLine ? 'ออฟไลน์ · ยังเปิดหน้าพิมพ์เพื่อบันทึก PDF ได้' : '';
+  previewPages = [];
+  if (pdfTerm.subjects.length) {
+    previewPages = preparePdfReport(captureReportSelection()).map(page => page.cloneNode(true));
+    pdfWrap.replaceChildren();
+  }
+  showPdfPage();
+  // Re-measure once fonts/assets finish; do not overwrite a more recent selection.
+  reportAssetsReady().then(() => {
+    if (version !== previewVersion || owner !== dataKey() || activeModal?.id !== 'pdf-export-modal' || pdfBusy || !pdfTerm.subjects.length) return;
+    previewPages = preparePdfReport(captureReportSelection()).map(page => page.cloneNode(true));
+    pdfWrap.replaceChildren();
+    showPdfPage(previewIndex);
+  });
+}
+if (typeof ResizeObserver === 'function') new ResizeObserver(scalePdfPreview).observe(pdfPreview);
+pdfPrev.addEventListener('click', () => showPdfPage(previewIndex - 1));
+pdfNext.addEventListener('click', () => showPdfPage(previewIndex + 1));
 document.getElementById('btn-export-pdf').addEventListener('click', () => {
   pdfTerm = populateReportTermSelect(pdfTermSelect);
   pdfName.checked = false;
-  pdfGrades.checked = !document.documentElement.classList.contains('hide-grades');
-  pdfFeedback.textContent = pdfTerm.subjects.length ? '' : 'เพิ่มรายวิชาก่อนส่งออกรายงาน';
-  updatePdfPreview();
-  updatePdfActions();
+  pdfGrades.checked = !gradesPrivate();
   openModal('pdf-export-modal');
+  updatePdfPreview();
 });
 pdfTermSelect.addEventListener('change', () => {
   pdfTerm = selectedReportTerm(pdfTermSelect);
-  pdfFeedback.textContent = pdfTerm.subjects.length ? '' : 'เพิ่มรายวิชาก่อนส่งออกรายงาน';
   updatePdfPreview();
-  updatePdfActions();
 });
 pdfName.addEventListener('change', updatePdfPreview);
 pdfGrades.addEventListener('change', updatePdfPreview);
-
-const captureReportSelection = () => ({
-  term:pdfTerm,
-  grades:pdfGrades.checked,
-  name:pdfName.checked ? document.getElementById('profile-name').textContent : '',
-  date:new Date().toLocaleDateString('th-TH',{dateStyle:'medium',timeZone:'Asia/Bangkok'}),
-  cumulative:pdfGrades.checked ? calcCumGPA().gpa : null
+for (const event of ['online','offline']) window.addEventListener(event, () => {
+  if (activeModal?.id === 'pdf-export-modal') updatePdfPreview();
 });
-const reportAssetsReady = async () => {
-  const mascot = new Image();
-  mascot.src = reportArt;
-  await Promise.allSettled([document.fonts.ready, mascot.decode()]);
-};
 
 // Split using the measured print column so Thai word boundaries also survive raster export.
 function wrapReportText(element, width = element.clientWidth) {
@@ -3837,25 +3905,25 @@ function preparePdfReport({term, grades, name, date, cumulative}) {
   const metrics = [
     ['รายวิชา', courseCount],
     ['หน่วยกิตรวม', credits],
-    ...(grades ? [['GPA เทอมนี้', termGpa?.toFixed(2) ?? '–'], ['GPA สะสม', cumulative?.toFixed(2) ?? '–']] : [])
+    ...(grades ? [['GPA เทอมนี้', termGpa?.toFixed(2) ?? '–'], ['GPAX (ทุกเทอม)', cumulative?.toFixed(2) ?? '–']] : [])
   ];
 
   const makePage = first => {
     const page = document.createElement('article');
     page.className = 'grade-report';
     page.innerHTML = `<header class="grade-report-header">
-      <div class="grade-report-brand"><img src="assets/shore-mark.svg" width="28" height="28" alt=""> UniGrade</div>
+      <div class="grade-report-brand"><img src="${reportArt}" width="28" height="28" alt=""> UniGrade</div>
       <div class="grade-report-date"><span>วันที่ออกรายงาน</span><strong>${escapeHTML(date)}</strong></div>
     </header>
     ${first ? `<div class="grade-report-hero">
       <div><h1>สรุปผลการเรียน</h1><p data-report-wrap>${termName}</p>${name ? `<small data-report-wrap>${escapeHTML(name)}</small>` : ''}</div>
-      <img src="${reportArt}" width="108" height="96" alt="">
+
     </div>
     <dl class="grade-report-metrics">${metrics.map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`
     : `<h1 class="grade-report-continued"><span data-report-wrap>${termName}</span><small>รายวิชา (ต่อ)</small></h1>`}
     <h2>รายวิชา</h2>
     <table><thead><tr><th scope="col">ชื่อรายวิชา</th><th scope="col">หน่วยกิต</th>${grades ? '<th scope="col">คะแนนสะสม</th><th scope="col">เกรด</th>' : ''}</tr></thead><tbody></tbody></table>
-    <footer><span>ตรวจผลการเรียนอย่างเป็นทางการกับมหาวิทยาลัย</span><strong></strong></footer>`;
+    <footer><span>ข้อมูลจาก UniGrade · ไม่ใช่ใบรับรองผลการเรียน</span><strong></strong></footer>`;
     pdfWrap.append(page);
     page.querySelectorAll('[data-report-wrap]').forEach(element => wrapReportText(element));
     return page;
@@ -3870,7 +3938,7 @@ function preparePdfReport({term, grades, name, date, cumulative}) {
     if (grades) {
       const {score} = calcSubject(course);
       const {letter} = resultGrade(score, course);
-      const pending = !course.quickMode && !isFinalized(course);
+      const pending = awaitingResult(course);
       const scoreLabel = course.quickMode || score === null ? '–' : score.toFixed(1);
       const tone = pending || letter === '-' ? 'neutral' : ['A','B+','B'].includes(letter) ? 'positive' : ['D','D+','F'].includes(letter) ? 'warm' : 'neutral';
       gradesHtml = `<td>${scoreLabel}</td><td><span class="report-grade report-grade-${tone}">${letter === '-' ? '–' : escapeHTML(letter)}</span>${pending ? '<small>รอผล</small>' : ''}</td>`;
@@ -3890,13 +3958,16 @@ function preparePdfReport({term, grades, name, date, cumulative}) {
 }
 
 pdfDownload.addEventListener('click', async () => {
-  if (pdfDownload.disabled || pdfDownload.hidden) return;
+  if (pdfDownload.disabled) return;
   pdfBusy = true;
   updatePdfActions();
   pdfFeedback.textContent = 'กำลังจัดหน้ารายงาน…';
   const selection = captureReportSelection();
+  const owner = dataKey(), version = previewVersion;
+  const valid = () => owner === dataKey() && version === previewVersion && activeModal?.id === 'pdf-export-modal' && !(selection.grades && gradesPrivate());
   try {
     const [html2pdf] = await Promise.all([FEATURE_LIBRARIES.html2pdf(), reportAssetsReady()]);
+    if (!valid()) return;
     const pages = preparePdfReport(selection);
     const opt = {
       margin:10,
@@ -3905,23 +3976,31 @@ pdfDownload.addEventListener('click', async () => {
       jsPDF:{unit:'mm',format:'a4',orientation:'portrait',compress:true},
       pagebreak:{mode:[]}
     };
-    const pdf = await html2pdf().set(opt).from(pages[0]).toPdf().get('pdf');
-    for (const page of pages.slice(1)) {
-      const canvas = await html2pdf().set(opt).from(page).toCanvas().get('canvas');
+    // Create exactly one A4 page per measured sheet, independently of canvas rounding.
+    const worker = html2pdf().set(opt).from(pages[0]).toCanvas();
+    const firstCanvas = await worker.get('canvas');
+    const pdf = await worker.toPdf().get('pdf');
+    const initialPages = pdf.getNumberOfPages();
+    for (const [index, page] of pages.entries()) {
+      if (!valid()) return;
+      const canvas = index === 0 ? firstCanvas : await html2pdf().set(opt).from(page).toCanvas().get('canvas');
+      const width = Math.min(190, 276 * canvas.width / canvas.height);
       pdf.addPage();
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 10, 10, 190, 190 * canvas.height / canvas.width);
-      canvas.width = 1;
-      canvas.height = 1;
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 10, 10, width, width * canvas.height / canvas.width);
+      canvas.width = canvas.height = 1;
     }
+    for (let i = 0; i < initialPages; i++) pdf.deletePage(1);
+    if (!valid()) return;
     pdf.setProperties({title:'UniGrade · สรุปผลการเรียน',creator:'UniGrade'});
     downloadFile(pdf.output('blob'), `UniGrade_Report_${fileDate()}.pdf`);
     pdfFeedback.textContent = `ส่งรายงาน ${pages.length} หน้าไปยังรายการดาวน์โหลดแล้ว`;
   } catch {
-    pdfFeedback.textContent = 'ดาวน์โหลด PDF โดยตรงไม่สำเร็จ ใช้ปุ่มเปิดหน้าพิมพ์เพื่อบันทึก PDF ได้';
+    if (valid()) pdfFeedback.textContent = 'ดาวน์โหลด PDF โดยตรงไม่สำเร็จ ใช้ปุ่มเปิดหน้าพิมพ์เพื่อบันทึก PDF ได้';
   } finally {
     pdfWrap.replaceChildren();
     pdfBusy = false;
-    updatePdfActions();
+    if (!valid() && activeModal?.id === 'pdf-export-modal') updatePdfPreview();
+    else updatePdfActions();
   }
 });
 pdfPrint.addEventListener('click', () => {

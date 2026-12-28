@@ -7,7 +7,7 @@ A practical, responsive Thai academic workspace. The interface emphasizes the cu
 - **Color:** semantic values in [design-system.css](design-system.css), with daylight blue/white and night surfaces. Use `--paper`, `--canvas`, `--ink`, `--ink2`, `--border`, `--accent` and grade-specific colors rather than hard-coded colors in individual views.
 - **Type:** locally served Plus Jakarta Sans and Noto Sans Thai, tabular figures for GPA and scores.
 - **Controls:** 44 px standard control height, 38 px compact variant, 12 px control radius, 20 px panels. Use shared button and focus styles.
-- **Motion:** short state transitions; no animation required to understand feedback. The access screen respects reduced motion.
+- **Motion:** short state transitions; no animation required to understand feedback. Navigation, dialogs, controls, forecast updates and PDF loading respect reduced motion. Shared motion timing and pressed states live in `motion.css`.
 - **Layout:** persistent workspace navigation on desktop; responsive bottom navigation on mobile; login has a dedicated action-first form and a coastal visual only on larger screens.
 
 ## Stylesheet ownership
@@ -23,3 +23,4 @@ A practical, responsive Thai academic workspace. The interface emphasizes the cu
 Keep shared control rules in the design system; avoid adding identical overrides in multiple files. The shell preserves the existing cascade while legacy views are migrated incrementally. Update the matching version in index.html and precache list in unigrade-sw.js together when a stylesheet changes.
 
 Historical login fragments and visuals live in [archive/template](archive/template/README.md). Keep this material outside the runtime shell.
+- **PDF:** the preview, direct PDF and print route share the white A4 report layout in `pdf-report.css`. Preview pages are measured at print size; the printable report honors the hide-grades setting.

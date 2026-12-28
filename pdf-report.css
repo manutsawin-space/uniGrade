@@ -1,0 +1,73 @@
+/* Export workspace and the shared A4 layout. Paper colors intentionally do not inherit dark mode. */
+#pdf-export-modal > .modal-box { width:min(1040px,calc(100vw - 36px)); max-width:1040px; }
+.pdf-workspace { display:grid; grid-template-columns:minmax(0,300px) minmax(0,1fr); gap:20px; width:100%; align-items:start; }
+.pdf-controls, .pdf-preview-area { min-width:0; }
+.pdf-controls { display:grid; gap:14px; }
+.pdf-controls .file-options, .pdf-controls .file-period { margin:0; }
+.pdf-actions { display:grid; gap:8px; }
+.pdf-actions .detail-primary { margin:0; }
+.pdf-actions .file-status:empty { display:none; }
+.pdf-preview-area { border:1px solid var(--border); border-radius:var(--control-radius); background:var(--paper); overflow:hidden; }
+.pdf-preview-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px; }
+.pdf-preview-head h3 { margin:0; font:700 16px/1.4 var(--body); }
+.pdf-preview-head small, .pdf-disclaimer { color:var(--ink2); font-size:12px; }
+.pdf-pagination { display:flex; align-items:center; gap:4px; font-size:12px; font-variant-numeric:tabular-nums; }
+.pdf-pagination .btn { min-width:44px; min-height:44px; padding:0; font-size:22px; justify-content:center; }
+.pdf-pagination span { min-width:44px; text-align:center; white-space:nowrap; }
+.pdf-preview-viewport { display:grid; justify-items:center; align-items:start; background:var(--surface-muted); padding:12px; min-height:100px; color:var(--ink2); overflow:hidden; }
+.pdf-sheet-frame { position:relative; background:white; box-shadow:0 2px 8px #0002; overflow:hidden; }
+.pdf-sheet-frame .grade-report { position:absolute; inset:0 auto auto 0; transform-origin:top left; }
+.pdf-disclaimer { margin:14px 0 0; line-height:1.6; }
+.pdf-spinner { display:none; width:16px; height:16px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; }
+#pdf-export-download[aria-busy="true"] .pdf-spinner { display:inline-block; animation:pdf-spin .7s linear infinite; }
+@keyframes pdf-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { #pdf-export-download[aria-busy="true"] .pdf-spinner { animation:none; } }
+@media (max-width:900px) {
+  #pdf-export-modal > .modal-box { width:100%; max-width:none; }
+  .pdf-workspace { gap:16px; }
+}
+@media (max-width:640px) { .pdf-workspace { grid-template-columns:minmax(0,1fr); } }
+#pdf-export-wrap { position:fixed; left:0; top:0; width:190mm; pointer-events:none; opacity:0; z-index:-1; }
+.grade-report {
+  box-sizing:border-box; width:190mm; height:276mm; display:flex; flex-direction:column;
+  gap:12px; color:#172b40; background:#fff; font:13px/1.55 var(--body); text-align:start;
+}
+.grade-report > * { flex-shrink:0; }
+.grade-report-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-bottom:10px; border-bottom:1px solid #cdd9e3; }
+.grade-report-brand { display:flex; align-items:center; gap:8px; color:#123a57; font-weight:800; font-size:18px; }
+.grade-report-date { text-align:end; font-size:11px; color:#526577; }
+.grade-report-date strong { display:block; color:#172b40; font-size:12px; }
+.grade-report-hero { padding:14px 0 12px; border-bottom:3px solid #1769aa; }
+.grade-report-hero > div { min-width:0; overflow-wrap:anywhere; }
+.grade-report-hero h1 { margin:0 0 4px; font-size:30px; line-height:1.3; font-weight:800; color:#123a57; }
+.grade-report-hero p { margin:0; font-size:16px; font-weight:650; color:#294c65; }
+.grade-report-hero small { display:block; margin-top:5px; color:#526577; font-size:12px; }
+.grade-report-metrics { display:flex; gap:8px; margin:0; }
+.grade-report-metrics > div { flex:1; min-width:0; border:1px solid #d5e1eb; padding:8px 11px; border-radius:8px; background:#f1f6fa; }
+.grade-report-metrics dt { color:#445a6d; font-size:12px; }
+.grade-report-metrics dd { margin:0; color:#123a57; font-size:24px; font-weight:800; font-variant-numeric:tabular-nums; }
+.grade-report h2 { font-size:16px; margin:0; line-height:1.35; color:#172b40; }
+.grade-report-continued { font-size:20px; margin:0; overflow-wrap:anywhere; color:#123a57; }
+.grade-report-continued :is(span,small) { display:block; }
+.grade-report-continued small { color:#526577; font-size:12px; }
+.grade-report table { width:100%; border-collapse:collapse; table-layout:fixed; border-spacing:0; margin:0; }
+.grade-report :is(th,td) { padding:7px 8px; border-bottom:1px solid #dce5ed; text-align:start; overflow-wrap:anywhere; color:#172b40; }
+.grade-report :is(th,td):not(:first-child) { width:91px; text-align:center; font-variant-numeric:tabular-nums; }
+.grade-report td small { display:block; line-height:1.45; color:#526577; font-size:10px; }
+.grade-report th { font-size:12px; color:#123a57; background:#e4edf4; }
+.grade-report tbody tr:nth-child(even) { background:#f7f9fb; }
+.report-grade { display:inline-block; min-width:27px; padding:1px 6px; border-radius:5px; font-weight:800; }
+.report-grade-positive { background:#e4f2e9; color:#22563c; }
+.report-grade-neutral { background:#e9eff5; color:#34495d; }
+.report-grade-warm { background:#f9ecdc; color:#79502b; }
+.grade-report footer { display:flex; justify-content:space-between; gap:10px; border-top:1px solid #cdd9e3; margin-top:auto; padding-top:8px; color:#526577; font-size:11px; }
+.grade-report footer strong { flex:none; color:#172b40; }
+@page unigrade-report { size:A4; margin:10mm; }
+@media print {
+  html:has(body.printing-grade-report), body.printing-grade-report { display:block!important; overflow:visible!important; height:auto!important; min-height:0!important; margin:0!important; padding:0!important; background:white!important; }
+  body.printing-grade-report > :not(#pdf-export-wrap) { display:none!important; }
+  body.printing-grade-report > #pdf-export-wrap { position:static; width:auto; opacity:1; pointer-events:auto; z-index:auto; }
+  .grade-report { page:unigrade-report; break-after:page; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  .grade-report:last-child { break-after:auto; }
+  .grade-report tr { break-inside:avoid; }
+}
