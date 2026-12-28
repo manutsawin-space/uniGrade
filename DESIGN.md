@@ -8,7 +8,7 @@ A practical, responsive Thai academic workspace. The interface emphasizes the cu
 - **Type:** locally served Plus Jakarta Sans and Noto Sans Thai, tabular figures for GPA and scores.
 - **Controls:** 44 px standard control height and mobile hit target, 38 px compact desktop variant, 12 px control radius, 20 px panels. Use shared button and focus styles.
 - **Motion:** short state transitions; no animation required to understand feedback. Navigation, dialogs, controls, forecast updates and PDF loading respect reduced motion. Shared motion timing and pressed states live in `motion.css`.
-- **Layout:** persistent workspace navigation on desktop; responsive bottom navigation on mobile; login has a dedicated action-first form and a coastal visual only on larger screens.
+- **Layout:** persistent workspace navigation on desktop; responsive bottom navigation on mobile; login has a centered action-first sign-in card over the existing full-viewport coastal image at every screen size.
 
 ## Stylesheet ownership
 
