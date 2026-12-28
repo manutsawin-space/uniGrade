@@ -1,0 +1,25 @@
+/* Short interaction feedback; keep layout stable and focus immediate. */
+:root {
+  --motion-press:100ms;
+  --motion-state:160ms;
+  --motion-surface:180ms;
+  --motion-ease:cubic-bezier(.2,.75,.25,1);
+}
+@media (prefers-reduced-motion:no-preference) {
+  :is(#main-app,.modal-box,#login-view) :is(button:not(.dock-item),.file-option,.settings-row,.w-input,select,input[type="checkbox"],input[type="radio"]) {
+    transition:background-color var(--motion-state) var(--motion-ease),border-color var(--motion-state) var(--motion-ease),color var(--motion-state) var(--motion-ease),box-shadow var(--motion-state) var(--motion-ease),scale var(--motion-press) var(--motion-ease);
+  }
+  :is(#main-app,.modal-box,#login-view) button:not(:disabled):not(.dock-item):active { scale:.98; }
+  :is(#main-app,.modal-box) :is(.file-option,.settings-row):active { scale:.99; }
+  /* Mobile dock motion belongs to the moving glass lens, not a second button scale. */
+  @media (min-width:901px) {
+    #main-app .dock-item { transition:background-color var(--motion-state) var(--motion-ease),color var(--motion-state) var(--motion-ease),scale var(--motion-press) var(--motion-ease); }
+    #main-app .dock-item:active { scale:.96; }
+  }
+  .main-wrap.term-changing :is(.page-heading,.bento-grid), #term-select.term-changing { animation-duration:var(--motion-surface); }
+  /* JS runs the opening animation once for each modal, not on every render. */
+  html body .modal-overlay.open:not(.detail-screen,#custom-modal) > .modal-box { animation:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  :is(#main-app,.modal-box,#login-view) :is(button,.file-option,.settings-row,.w-input,select,input) { transition:none!important; scale:none!important; }
+}

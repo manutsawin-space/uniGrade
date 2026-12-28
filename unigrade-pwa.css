@@ -1778,74 +1778,12 @@ html body { background: var(--canvas); color: var(--ink); font-family: var(--bod
 .shared-results .shared-summary { font-weight: 700; margin: 5px 0 16px; }
 .shared-results .shared-note { font-size: 12px; margin-top: 13px; }
 :is(.shared-results, #share-contents-table) td small { display: block; color: var(--ink2); font-size: 10px; }
-.file-preview.pdf-export-preview {
-  grid-template-columns: minmax(0,1fr) auto; align-items: center;
-  padding: 13px 15px; background: var(--forest); color: #fffefa;
-}
-.pdf-export-preview :is(strong, span, small) { display: block; }
-.pdf-export-preview span { color: #e3eddb; }
-.pdf-export-preview small { margin-top: 5px; color: #d9e985; font-size: 12px; }
-.pdf-export-preview img { width: clamp(54px, 17vw, 72px); height: auto; }
 select.app-select, #gemini-form select.app-select {
   box-sizing: border-box; min-width: 0; min-height: 46px; margin: 0; padding: 8px 12px;
   border: 1px solid var(--glass-border); border-radius: 12px; background: var(--paper);
   color: var(--ink); box-shadow: none; font: 500 16px/1.4 var(--body); text-align: start;
 }
 select.app-select:disabled { opacity: .58; cursor: not-allowed; }
-#pdf-export-wrap { position: fixed; left: 0; top: 0; width: 190mm; pointer-events: none; opacity: 0; z-index: -1; }
-.grade-report {
-  box-sizing: border-box; width: 190mm; height: 276mm; display: flex; flex-direction: column;
-  gap: 12px; color: #182f29; background: #fff; font: 13px/1.55 var(--body);
-}
-.grade-report > * { flex-shrink: 0; }
-.grade-report-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #dce4d8; }
-.grade-report-brand { display: flex; align-items: center; gap: 7px; color: #182f29; font-weight: 800; font-size: 18px; }
-.grade-report-date { text-align: end; font-size: 11px; color: #516958; }
-.grade-report-date strong { display: block; color: #182f29; font-size: 12px; }
-.grade-report-hero {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 16px 22px; border-radius: 17px; background: #182f29; color: #fffefa;
-}
-.grade-report-hero > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.grade-report-hero h1 { margin: 0 0 4px; font-size: 29px; line-height: 1.3; font-weight: 800; color: #fffefa; }
-.grade-report-hero p { font-size: 16px; font-weight: 650; color: #d9e985; }
-.grade-report-hero small { display: block; margin-top: 5px; color: #e3eddb; font-size: 12px; }
-.grade-report-hero img { flex: none; object-fit: contain; }
-.grade-report-metrics { display: flex; gap: 8px; }
-.grade-report-metrics > div {
-  flex: 1; min-width: 0; border: 1px solid #e1e7da;
-  padding: 8px 11px; border-radius: 12px; background: #eff4ec;
-}
-.grade-report-metrics dt { color: #465d50; font-size: 12px; }
-.grade-report-metrics dd { margin: 0; color: #182f29; font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.grade-report h2 { font-size: 16px; padding-top: 1px; margin: 0; line-height: 1.35; }
-.grade-report-continued { font-size: 20px; overflow-wrap: anywhere; }
-.grade-report-continued :is(span, small) { display: block; }
-.grade-report-continued small { color: #516958; font-size: 12px; }
-.grade-report table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.grade-report :is(th,td) { padding: 6px 8px; border-bottom: 1px solid #dce5da; text-align: start; overflow-wrap: anywhere; }
-.grade-report :is(th,td):not(:first-child) { width: 100px; text-align: center; font-variant-numeric: tabular-nums; }
-.grade-report td small { display: block; line-height: 1.45; color: #516958; font-size: 10px; }
-.grade-report th { font-size: 12px; color: #235744; background: #e3eddb; }
-.grade-report tbody tr:nth-child(even) { background: #f6f8f2; }
-.report-grade { display: inline-block; min-width: 27px; padding: 1px 6px; border-radius: 7px; font-weight: 800; }
-.report-grade-positive { background: #e3eddb; color: #235744; }
-.report-grade-neutral { background: #edf1ec; color: #40594c; }
-.report-grade-warm { background: #f5e7cc; color: #78552f; }
-.grade-report footer {
-  display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid #dce4d8;
-  margin-top: auto; padding-top: 8px; color: #516958; font-size: 11px;
-}
-.grade-report footer strong { flex: none; color: #182f29; }
-@page unigrade-report { size: A4; margin: 10mm; }
-@media print {
-  body.printing-grade-report { display: block !important; overflow: visible !important; height: auto !important; }
-  body.printing-grade-report > :not(#pdf-export-wrap) { display: none !important; }
-  body.printing-grade-report > #pdf-export-wrap { position: static; width: auto; opacity: 1; pointer-events: auto; }
-  .grade-report { page: unigrade-report; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .grade-report:last-child { break-after: auto; }
-  .grade-report tr { break-inside: avoid; }
-}
 
 :root {
   --settings-mobile-inset: max(var(--workspace-gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));

@@ -21,7 +21,7 @@ elements.get('nested').children.push(nestedButton);
 const ctx = vm.createContext({document, window:{}, console, Intl, URLSearchParams, location:{hash:''}, history:{pushState(){}}, matchMedia:()=>({matches:false,addEventListener(){}}), requestAnimationFrame:fn=>fn(),
   isDraftSubject:()=>false, placeTermSelector(){}, renderApp(){}, currentView:'dashboard', currentSubjId:null, currentTermId:1, subjectDraft:null, selectedFinalTarget:null,
   pinSetup:{clear(){}}, pinVerify:{clear(){}}, pendingPinAction:null });
-vm.runInContext(source.slice(source.indexOf('let activeModal = null;'), source.indexOf("document.querySelectorAll('.modal-overlay')")),ctx);
+vm.runInContext(source.slice(source.indexOf('const uiMotion = new WeakMap();'), source.indexOf("document.querySelectorAll('.modal-overlay')")),ctx);
 vm.runInContext(source.slice(source.indexOf('const switchView ='), source.indexOf('const restoreRoute =')),ctx);
 trigger.focus();
 vm.runInContext("switchView('subject')",ctx);

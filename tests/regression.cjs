@@ -21,7 +21,7 @@ run(src.slice(src.indexOf('const scoreLabel = value =>'),src.indexOf('function s
 check('stylesheet and planner module versions are included in the offline shell',()=>{
   const sw=fs.readFileSync(path.join(__dirname,'../unigrade-sw.js'),'utf8');
   const links=[...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m=>m[1]);
-  assert.ok(links.indexOf('design-system.css?v=1')<links.indexOf('burapha.css?v=41'));
+  assert.ok(links.indexOf('design-system.css?v=1')<links.indexOf('burapha.css?v=42'));
   assert.ok(links.includes('access.css?v=1'));
   for(const link of links){assert.ok(fs.existsSync(path.join(__dirname,'..',link.split('?')[0])));assert.ok(sw.includes("'./"+link+"'"))}
   assert.ok(sw.includes("'./gpa-planner.js'"));

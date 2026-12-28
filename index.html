@@ -82,11 +82,13 @@
 <link rel="stylesheet" href="pin.css?v=3">
 <link rel="stylesheet" href="mobile-layout.css?v=2">
 <link rel="stylesheet" href="workspace.css?v=4">
-<link rel="stylesheet" href="unigrade-pwa.css?v=53">
+<link rel="stylesheet" href="unigrade-pwa.css?v=54">
 <!-- Shared theme and controls precede screen-specific rules. -->
 <link rel="stylesheet" href="design-system.css?v=1">
-<link rel="stylesheet" href="burapha.css?v=41">
+<link rel="stylesheet" href="burapha.css?v=42">
 <link rel="stylesheet" href="access.css?v=1">
+<link rel="stylesheet" href="pdf-report.css?v=1">
+<link rel="stylesheet" href="motion.css?v=2">
 </head>
 <body>
 
@@ -313,18 +315,35 @@
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pdf-export-title">
     <button type="button" class="screen-back" onclick="closeModal('pdf-export-modal')">← ข้อมูลการเรียน</button>
     <h2 class="modal-title" id="pdf-export-title">ส่งออกรายงาน PDF</h2>
-    <p class="screen-subtitle">เลือกเทอมของรายงานเพื่อดาวน์โหลดหรือพิมพ์</p>
-    <label class="file-period" for="pdf-export-term">เทอมของรายงาน
-      <select class="w-input app-select" id="pdf-export-term"></select>
-    </label>
-    <div class="file-preview pdf-export-preview" id="pdf-export-preview"></div>
-    <div class="file-options">
-      <label class="file-option"><span><strong>ใส่ชื่อเจ้าของรายงาน</strong><small>ใช้ชื่อโปรไฟล์ที่แสดงในแอป</small></span><input type="checkbox" id="pdf-export-name"></label>
-      <label class="file-option"><span><strong>รวมคะแนน เกรด และ GPA</strong><small>ปิดเพื่อแสดงเฉพาะรายชื่อวิชาและหน่วยกิต</small></span><input type="checkbox" id="pdf-export-grades"></label>
+    <p class="screen-subtitle">เลือกข้อมูลที่ต้องการ แล้วตรวจตัวอย่างก่อนส่งออก</p>
+    <div class="pdf-workspace">
+      <section class="pdf-controls" aria-label="ตั้งค่ารายงาน">
+        <label class="file-period" for="pdf-export-term">เทอมของรายงาน
+          <select class="w-input app-select" id="pdf-export-term"></select>
+        </label>
+        <div class="file-options">
+          <label class="file-option"><span><strong>ใส่ชื่อเจ้าของรายงาน</strong><small>ใช้ชื่อโปรไฟล์ที่แสดงในแอป</small></span><input type="checkbox" id="pdf-export-name"></label>
+          <label class="file-option"><span><strong>รวมคะแนน เกรด และ GPA</strong><small id="pdf-grade-description">ปิดเพื่อแสดงเฉพาะรายชื่อวิชาและหน่วยกิต</small></span><input type="checkbox" id="pdf-export-grades"></label>
+        </div>
+        <div class="pdf-actions">
+          <button type="button" class="btn btn-accent detail-primary" id="pdf-export-download"><span class="pdf-spinner" aria-hidden="true"></span><span>ดาวน์โหลด PDF</span></button>
+          <button type="button" class="btn btn-outline detail-primary" id="pdf-export-print">พิมพ์ / บันทึก PDF</button>
+          <p class="detail-feedback file-status" id="pdf-export-feedback" role="status"></p>
+        </div>
+      </section>
+      <section class="pdf-preview-area" aria-labelledby="pdf-preview-title">
+        <div class="pdf-preview-head">
+          <div><h3 id="pdf-preview-title">ตัวอย่างรายงาน</h3><small>A4 · แนวตั้ง</small></div>
+          <div class="pdf-pagination">
+            <button class="btn btn-outline" id="pdf-preview-prev" type="button" aria-label="หน้าก่อนหน้า">‹</button>
+            <span id="pdf-preview-count" aria-live="polite">—</span>
+            <button class="btn btn-outline" id="pdf-preview-next" type="button" aria-label="หน้าถัดไป">›</button>
+          </div>
+        </div>
+        <div id="pdf-export-preview" class="pdf-preview-viewport"></div>
+      </section>
     </div>
-    <button type="button" class="btn btn-accent detail-primary" id="pdf-export-download">ดาวน์โหลด PDF</button>
-    <button type="button" class="btn btn-outline detail-primary" id="pdf-export-print">เปิดหน้าพิมพ์ / บันทึก PDF</button>
-    <p class="detail-feedback file-status" id="pdf-export-feedback" role="status"></p>
+    <p class="pdf-disclaimer">รายงานนี้สร้างจากข้อมูลที่บันทึกใน UniGrade ไม่ใช่เอกสารรับรองผลการเรียนจากมหาวิทยาลัย</p>
   </div>
 </div>
 
@@ -1161,11 +1180,11 @@
 </div>
 
 <!-- Hidden PDF Exporter Container -->
-<div id="pdf-export-wrap"></div>
+<div id="pdf-export-wrap" aria-hidden="true"></div>
 
 <script type="module" src="liquid-glass.js?v=9"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-72');
+  import('./app.js?v=pwa-studio-73');
 </script>
 </body>
 </html>
