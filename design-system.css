@@ -1,0 +1,276 @@
+/* UniGrade screen theme. Use semantic colors in views so theme changes propagate.
+   Screen layout and responsive exceptions live in burapha.css. */
+@font-face {
+  font-family: "Noto Sans Thai";
+  src: url("assets/noto-sans-thai.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0E00-0E7F;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("assets/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@media screen {
+  /* ─── Tokens: Coastal daylight ─── */
+  :root,
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --control-height: 44px;
+    --control-height-compact: 38px;
+    --control-radius: 12px;
+    --control-gap: 8px;
+    --panel-radius: 20px;
+    --pill-radius: 999px;
+    --on-action: #ffffff;
+    --body: "Plus Jakarta Sans", "Noto Sans Thai", "Sarabun", system-ui, -apple-system, sans-serif;
+    --sans: var(--body);
+    --mono: var(--body);
+
+    --canvas: #f5f6f8;
+    --paper: #ffffff;
+    --surface-subtle: #f8f9fb;
+    --surface-muted: #eef1f5;
+    --surface-dim: #d5e7ee;
+
+    --ink: #191d24;
+    --ink2: #404955;
+    --ink3: #606974;
+
+    --slate: #082f4c;
+    --slate-2: #105473;
+    --slate-line: rgba(255, 255, 255, 0.12);
+
+    --gold: #0071cf;
+    --gold-bright: #69deea;
+    --gold-hover: #00677e;
+    --gold-ink: #0063b7;
+    --gold-soft: #e6f2ff;
+    --gold-border: #a2d9e4;
+
+    /* Map legacy custom properties cleanly so residual rules inherit exact formal palette */
+    --forest: var(--slate);
+    --leaf: var(--gold-bright);
+    --sage: var(--gold-soft);
+    --accent: var(--gold-ink);
+    --accent-light: var(--gold-soft);
+    --blue-action: #006bca;
+    --blue-action-hover: #005ab0;
+
+    --glass-bg: var(--paper);
+    --glass-bg-hover: #f8f9fb;
+    --glass-border: var(--border);
+    --border: #e1e5ea;
+    --border-strong: #a7bfcc;
+    --glass-shadow: none;
+    --glass-shadow-hover: none;
+
+    --chart-accent: #0071cf;
+    --chart-area: rgba(0, 122, 145, 0.10);
+    --chart-grid: #dceaf0;
+    --analytics-credit-chart: #404955;
+
+    /* Semantic grade tokens (restrained institutional tones) */
+    --g-a-fg: #145a3a; --g-a-bg: #ebf4ef; --g-a-bd: #b6d8c5;
+    --g-b-fg: #1d446e; --g-b-bg: #edf2f7; --g-b-bd: #bdcfe3;
+    --g-c-fg: #7a5705; --g-c-bg: #f8f2e1; --g-c-bd: #dfd0a2;
+    --g-d-fg: #8c3f14; --g-d-bg: #f9efe8; --g-d-bd: #e3bfa8;
+    --g-f-fg: #8f1d1d; --g-f-bg: #f9ebeb; --g-f-bd: #e2b8b8;
+    --g-n-fg: #4b525c; --g-n-bg: #f0efe9; --g-n-bd: #d5d2c9;
+
+    --red: #8f1d1d; --red-light: #f9ebeb;
+    --green: #145a3a; --green-light: #ebf4ef;
+    --orange: #8a5807; --orange-light: #f8f2e1;
+    --purple: #463f6b; --purple-light: #efedf6;
+
+    --r: 14px;
+    --r-xl: 18px;
+    --r-lg: var(--r);
+    --r-md: 10px;
+    --r-sm: 8px;
+    --rail-w: 248px;
+    --rail-collapsed: 68px;
+    --topbar-h: 56px;
+  }
+
+  /* ─── Tokens: Dark Mode (Deep ocean) ─── */
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --on-action: #14171c;
+    --canvas: #101419;
+    --paper: #1b2027;
+    --surface-subtle: #21272f;
+    --surface-muted: #29323d;
+    --surface-dim: #1d455b;
+
+    --ink: #f2fbff;
+    --ink2: #c2dce8;
+    --ink3: #9abacb;
+
+    --slate: #061f32;
+    --slate-2: #104866;
+    --slate-line: rgba(255, 255, 255, 0.09);
+
+    --gold: #69deea;
+    --gold-bright: #86c8ff;
+    --gold-hover: #9cecf4;
+    --gold-ink: #86c8ff;
+    --gold-soft: rgba(72, 209, 229, 0.13);
+    --gold-border: rgba(72, 209, 229, 0.36);
+
+    --accent: var(--gold-ink);
+    --accent-light: var(--gold-soft);
+    --blue-action: #80c6ff;
+    --blue-action-hover: #86c8ff;
+
+    --glass-bg: var(--paper);
+    --glass-bg-hover: #123347;
+    --glass-border: var(--border);
+    --border: #353f4a;
+    --border-strong: #42697e;
+
+    --chart-accent: #86c8ff;
+    --chart-area: rgba(105, 222, 234, 0.12);
+    --chart-grid: #234759;
+    --analytics-credit-chart: #9abacb;
+
+    --g-a-fg: #76dba9; --g-a-bg: rgba(118, 219, 169, 0.11); --g-a-bd: rgba(118, 219, 169, 0.28);
+    --g-b-fg: #94bef0; --g-b-bg: rgba(148, 190, 240, 0.11); --g-b-bd: rgba(148, 190, 240, 0.28);
+    --g-c-fg: #ecd078; --g-c-bg: rgba(236, 208, 120, 0.11); --g-c-bd: rgba(236, 208, 120, 0.28);
+    --g-d-fg: #f0b186; --g-d-bg: rgba(240, 177, 134, 0.11); --g-d-bd: rgba(240, 177, 134, 0.28);
+    --g-f-fg: #f29a9a; --g-f-bg: rgba(242, 154, 154, 0.11); --g-f-bd: rgba(242, 154, 154, 0.28);
+    --g-n-fg: #c0c7d1; --g-n-bg: rgba(192, 199, 209, 0.09); --g-n-bd: rgba(192, 199, 209, 0.22);
+
+    --red: #f29a9a; --red-light: rgba(242, 154, 154, 0.12);
+    --green: #76dba9; --green-light: rgba(118, 219, 169, 0.12);
+    --orange: #ecd078; --orange-light: rgba(236, 208, 120, 0.12);
+  }
+
+  /* ─── Reset & Institutional Typography ─── */
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    background: var(--canvas) !important;
+    background-image: none !important;
+    color: var(--ink);
+    font-family: var(--body);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: var(--gold-bright); color: #14171c; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  input, textarea, select { caret-color: var(--gold); font-family: var(--body); }
+  .grade-letter, td, .record-value, .record-target-val, .reg-code, .reg-credits {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Keep native scrolling on the page and nested scroll areas. */
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+
+  /* Buttons, fields and text links */
+  #main-app .btn, .modal-overlay .btn {
+    font-family: var(--body); font-weight: 600; font-size: 13.5px;
+    border-radius: var(--r) !important; min-height: var(--control-height-compact); padding: 0 14px;
+    box-shadow: none !important; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+  }
+  #main-app .btn.btn-accent, .modal-overlay .btn.btn-accent {
+    background: var(--blue-action) !important; color: var(--on-action) !important;
+    border: 1px solid var(--blue-action) !important;
+  }
+  :root[data-theme="dark"] #main-app .btn.btn-accent,
+  :root[data-theme="dark"] .modal-overlay .btn.btn-accent {
+    color: var(--on-action) !important;
+  }
+  #main-app .btn.btn-accent:hover, .modal-overlay .btn.btn-accent:hover {
+    background: var(--blue-action-hover) !important;
+  }
+  #main-app .btn.btn-outline, .modal-overlay .btn.btn-outline {
+    background: var(--paper) !important; color: var(--ink) !important;
+    border: 1px solid var(--border-strong) !important;
+  }
+  #main-app .btn.btn-outline:hover, .modal-overlay .btn.btn-outline:hover {
+    background: var(--surface-subtle) !important; border-color: var(--ink2) !important;
+  }
+  #main-app .btn.btn-outline[aria-pressed="true"] {
+    background: var(--slate) !important; border-color: var(--slate) !important; color: var(--gold-bright) !important;
+  }
+  #main-app .text-link, .modal-overlay .text-link {
+    color: var(--gold-ink) !important; font-weight: 600; font-size: 13px;
+    background: none; border: 0; cursor: pointer; padding: 0;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  #main-app .text-link:hover, .modal-overlay .text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .modal-overlay :is(.w-input, .modal-input, .app-select),
+  #main-app :is(.w-input, .app-select) {
+    background: var(--paper) !important; color: var(--ink) !important;
+    border: 1px solid var(--border-strong) !important; border-radius: var(--r) !important;
+    min-height: var(--control-height-compact); box-shadow: none !important;
+  }
+  .modal-overlay :is(.w-input, .modal-input, .app-select):focus,
+  #main-app :is(.w-input, .app-select):focus {
+    border-color: var(--gold) !important; box-shadow: 0 0 0 2px var(--gold-soft) !important; outline: none !important;
+  }
+
+  /* Grade chips and emblems */
+  #main-app .tag, .modal-overlay .tag, .ledger-grade {
+    border-radius: 2px !important; font-weight: 700; border: 1px solid transparent;
+    font-variant-numeric: tabular-nums;
+  }
+  #main-app .tag.A, .modal-overlay .tag.A, #main-app .tag.S, #main-app .tag.P,
+  .ledger-grade[data-grade="A"], .ledger-grade[data-grade="S"], .ledger-grade[data-grade="P"] {
+    color: var(--g-a-fg) !important; background: var(--g-a-bg) !important; border-color: var(--g-a-bd) !important;
+  }
+  #main-app .tag.B\+, #main-app .tag.B, .modal-overlay .tag.B\+, .modal-overlay .tag.B,
+  .ledger-grade[data-grade="B+"], .ledger-grade[data-grade="B"] {
+    color: var(--g-b-fg) !important; background: var(--g-b-bg) !important; border-color: var(--g-b-bd) !important;
+  }
+  #main-app .tag.C\+, #main-app .tag.C, .modal-overlay .tag.C\+, .modal-overlay .tag.C,
+  .ledger-grade[data-grade="C+"], .ledger-grade[data-grade="C"] {
+    color: var(--g-c-fg) !important; background: var(--g-c-bg) !important; border-color: var(--g-c-bd) !important;
+  }
+  #main-app .tag.D\+, #main-app .tag.D, .modal-overlay .tag.D\+, .modal-overlay .tag.D,
+  .ledger-grade[data-grade="D+"], .ledger-grade[data-grade="D"] {
+    color: var(--g-d-fg) !important; background: var(--g-d-bg) !important; border-color: var(--g-d-bd) !important;
+  }
+  #main-app .tag.F, .modal-overlay .tag.F, .ledger-grade[data-grade="F"], .ledger-grade[data-grade="U"] {
+    color: var(--g-f-fg) !important; background: var(--g-f-bg) !important; border-color: var(--g-f-bd) !important;
+  }
+  #main-app .tag.W, #main-app .tag.I, #main-app .tag.U, #main-app .tag.\-, #main-app .tag.–,
+  .modal-overlay .tag.W, .modal-overlay .tag.\-, .modal-overlay .tag.– {
+    color: var(--g-n-fg) !important; background: var(--g-n-bg) !important; border-color: var(--g-n-bd) !important;
+  }
+
+  .grade-emblem {
+    width: 68px; height: 68px; flex: none;
+    display: grid; place-items: center;
+    border-radius: 2px; border: 1.5px solid var(--g-n-bd);
+    background: var(--g-n-bg); color: var(--g-n-fg);
+    font-size: 26px; font-weight: 700;
+  }
+  .grade-emblem-a { background: var(--g-a-bg); color: var(--g-a-fg); border-color: var(--g-a-bd); }
+  .grade-emblem-b-plus, .grade-emblem-b { background: var(--g-b-bg); color: var(--g-b-fg); border-color: var(--g-b-bd); }
+  .grade-emblem-c-plus, .grade-emblem-c { background: var(--g-c-bg); color: var(--g-c-fg); border-color: var(--g-c-bd); }
+  .grade-emblem-d-plus, .grade-emblem-d { background: var(--g-d-bg); color: var(--g-d-fg); border-color: var(--g-d-bd); }
+  .grade-emblem-f { background: var(--g-f-bg); color: var(--g-f-fg); border-color: var(--g-f-bd); }
+
+  #main-app :is(.btn,.settings-row-icon,.entry-action,.app-select,.dock-item),.modal-box :is(.btn,.w-input,.qg-btn) {border-radius:var(--control-radius)!important}
+  #main-app :is(.btn.btn-accent,.btn.btn-outline,.record-plan-btn,.entry-action),
+  .modal-box .btn.btn-accent { border-radius: var(--pill-radius) !important; }
+  #main-app :is(.directory-tools, .planner-actions, .course-filters, .subject-list-actions) {
+    gap:var(--control-gap);
+  }
+  #main-app :is(.directory-tools, #calendar-planner, .course-filters, #fast-course, .subject-list-actions, #directory-filters, #view-settings)
+    :is(input:not([type=checkbox],[type=radio]),select,.btn,button[data-filter],#pending-courses) {
+    min-height:var(--control-height);
+    border-radius:var(--control-radius) !important;
+  }
+  #main-app :is(input,select,button,summary,a):focus-visible {
+    outline:2px solid var(--accent) !important;
+    outline-offset:2px;
+  }
+}

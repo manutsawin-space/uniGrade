@@ -18,6 +18,15 @@ run(src.slice(src.indexOf('let storageWarningShown'),src.indexOf('// ─── A
 run(`appData=emptyAppData();`);
 run(src.slice(src.indexOf('const automaticScoreName ='),src.indexOf('const previewScoreName =')));
 run(src.slice(src.indexOf('const scoreLabel = value =>'),src.indexOf('function setCourseGoal(')));
+check('stylesheet and planner module versions are included in the offline shell',()=>{
+  const sw=fs.readFileSync(path.join(__dirname,'../unigrade-sw.js'),'utf8');
+  const links=[...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m=>m[1]);
+  assert.ok(links.indexOf('design-system.css?v=1')<links.indexOf('burapha.css?v=41'));
+  assert.ok(links.includes('access.css?v=1'));
+  for(const link of links){assert.ok(fs.existsSync(path.join(__dirname,'..',link.split('?')[0])));assert.ok(sw.includes("'./"+link+"'"))}
+  assert.ok(sw.includes("'./gpa-planner.js'"));
+  assert.doesNotMatch(html,/<style(?:\s|>)/);
+});
 check('course goals survive a saved-data round trip and use weighted final scores',()=>{
   const course = {name:'Design',goalGrade:'A',categories:[
     {type:'assignment',items:[{maxScore:100,score:85,weight:60,locked:true}]},
@@ -81,6 +90,7 @@ run(src.slice(src.indexOf('const UI_ICONS ='),src.indexOf('// Settings is author
 run(src.slice(src.indexOf('const EMPTY_ICONS ='),src.indexOf('// Reusable Chart.js tooltip config')));
 run(src.slice(src.indexOf('const termDescription ='),src.indexOf('const renderApp =')));
 run(src.slice(src.indexOf('const gradeReactions ='),src.indexOf('const renderGradeReaction =')));
+run(fs.readFileSync(path.join(__dirname,'../gpa-planner.js'),'utf8').replace('export ',''));
 run(src.slice(src.indexOf('let targetRangeOwner = null'),src.indexOf('const getAllDeadlines =')));
 check('GPA target page renders with and without pending courses',()=>{
   assert.match(run(`renderTargetView();document.getElementById('target-summary-box').innerHTML`),/3\.00/);
@@ -91,36 +101,36 @@ check('GPA target page renders with and without pending courses',()=>{
     const term = getTerm();
     term.subjects = [normalizeSubject({id:20,name:'วิชาทดสอบ',credits:3,categories:[]})];
     try {
-      renderTargetView();
+      bustCache(); renderTargetView();
       return document.getElementById('target-list-container').innerHTML;
     } finally {
-      term.subjects = [];
+      term.subjects = []; bustCache();
     }
   })()`),/วิชาทดสอบ/);
   assert.match(elements.get('page-description').textContent,/เหลือประเมิน 3 หน่วยกิต/);
   assert.match(elements.get('target-summary-box').innerHTML,/type="range"[^>]*min="0" max="4" step="0\.01"/);
   assert.match(elements.get('target-summary-box').innerHTML,/aria-labelledby="target-gpa-label"/);
-  run(`(()=>{ const term=getTerm(); term.subjects=[normalizeSubject({id:21,name:'Finished',credits:3,quickMode:true,quickGrade:'A',categories:[]})]; renderTargetView(); term.subjects=[]; })()`);
+  run(`(()=>{ const term=getTerm(); term.subjects=[normalizeSubject({id:21,name:'Finished',credits:3,quickMode:true,quickGrade:'A',categories:[]})]; bustCache(); renderTargetView(); term.subjects=[]; bustCache(); })()`);
   assert.match(elements.get('target-summary-box').innerHTML,/ประเมินครบทุกวิชาแล้ว[\s\S]*ดูผลวิเคราะห์[\s\S]*เปลี่ยนเทอม/);
   assert.equal(elements.get('target-list-container').innerHTML,'');
 });
 check('zero-credit unassessed courses do not appear fully assessed',()=>{
-  run(`(()=>{ const term=getTerm(); term.subjects=[normalizeSubject({id:22,name:'Zero-credit course',credits:0,categories:[]})]; renderTargetView(); term.subjects=[]; })()`);
+  run(`(()=>{ const term=getTerm(); term.subjects=[normalizeSubject({id:22,name:'Zero-credit course',credits:0,categories:[]})]; bustCache(); renderTargetView(); term.subjects=[]; bustCache(); })()`);
   assert.match(elements.get('target-summary-box').innerHTML,/ไม่มีหน่วยกิตที่ใช้คำนวณเหลือ/);
   assert.doesNotMatch(elements.get('target-summary-box').innerHTML,/ประเมินครบทุกวิชาแล้ว/);
 });
-check('GPA target reaction follows the selected goal grade',()=>{
-  const previous = run('appData.gpaTarget');
-  try {
-    run('appData.gpaTarget = 3.5; renderTargetView()');
-    assert.equal(elements.get('target-reaction-card').dataset.grade,'B+');
-    assert.match(elements.get('target-reaction-card').innerHTML,/grade-emblem-b-plus/);
-    run('appData.gpaTarget = 0; renderTargetView()');
-    assert.equal(elements.get('target-reaction-card').dataset.grade,'F');
-    assert.match(elements.get('target-reaction-card').innerHTML,/grade-emblem-f/);
-  } finally {
-    run(`appData.gpaTarget = ${previous}; renderTargetView()`);
-  }
+check('GPA targets separate current term and cumulative goals',()=>{
+  run("appData.gpaTarget = 3.5; appData.gpaxTarget=3.25; goalScope='term'; renderTargetView()");
+  assert.match(elements.get('target-summary-box').innerHTML,/GPA เป้าหมาย[\s\S]*3\.50/);
+  run("goalScope='cum'; renderTargetView()");
+  assert.match(elements.get('target-summary-box').innerHTML,/GPAX เป้าหมาย[\s\S]*3\.25/);
+  run("goalScope='term'; appData.gpaTarget=3; appData.gpaxTarget=3; renderTargetView()");
+});
+check('planner treats I/IP as pending and W/S/U as non-GPA; partial score limits grade range',()=>{
+  assert.equal(run("excludedFromGpa({quickMode:true,quickGrade:'I'})"),false);
+  assert.equal(run("excludedFromGpa({quickMode:true,quickGrade:'IP'})"),false);
+  for(const letter of ['W','S','U'])assert.equal(run("excludedFromGpa({quickMode:true,quickGrade:"+JSON.stringify(letter)+"})"),true);
+  assert.equal(run("availableScenarioGrades({categories:[{items:[{weight:80,maxScore:100,score:70,locked:true}]}]}).join(',')"),'B+,B,C+,C,D+');
 });
 check('GPA targets support hundredths and clamp to the grade scale',()=>{
   assert.equal(run('snapTargetGpa(3.25)'),3.25);

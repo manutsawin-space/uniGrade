@@ -1,3 +1,4 @@
+import { buildGpaPlans } from './gpa-planner.js';
 import { SHARE_ID, SHARE_COLLECTION, SHARE_LIFETIME_MS, createGradeShareId, normalizeGradeReport } from './grade-share.js';
 import { buildCoachContext } from './ai-context.js';
 import { createAiHistoryEntry, normalizeAiHistory, addAiHistoryEntry, createAiHistoryStore } from './ai-history.js?v=2';
@@ -164,9 +165,9 @@ const normalizeAppData = (data, { strictDeadlines = false } = {}) => {
   return { schemaVersion:2, regSync:normalizeRegSync(data.regSync), calendar:normalizeCalendar(data.calendar), terms, currentTermId:terms.some(t=>t.id===Number(data.currentTermId)) ? Number(data.currentTermId) : terms[0].id,
     profileName: safeText(data.profileName || '',80),
     userProfilePic:typeof data.userProfilePic === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(data.userProfilePic) && data.userProfilePic.length <= 160000 ? data.userProfilePic : null,
-    gpaTarget:safeNumber(data.gpaTarget ?? 3,0,4) };
+    gpaTarget:safeNumber(data.gpaTarget ?? 3,0,4), gpaxTarget:safeNumber(data.gpaxTarget ?? data.gpaTarget ?? 3,0,4) };
 };
-const emptyAppData = () => ({schemaVersion:2,terms:[{id:1,name:'เทอม 1',subjects:[]}],currentTermId:1,userProfilePic:null,gpaTarget:3});
+const emptyAppData = () => ({schemaVersion:2,terms:[{id:1,name:'เทอม 1',subjects:[]}],currentTermId:1,userProfilePic:null,gpaTarget:3,gpaxTarget:3});
 const isFinalized = s => {
   if (s.quickMode) return Number.isFinite(GP[s.quickGrade]);
   const items = (s.categories || []).flatMap(c=>c.items || []).filter(i=>Number(i.weight)>0);
@@ -746,30 +747,53 @@ const getAuthErrorMessage = (error, fallback = 'เข้าสู่ระบ�
   'auth/web-storage-unsupported': 'เบราว์เซอร์นี้ปิดการจัดเก็บข้อมูลที่จำเป็นสำหรับการเข้าสู่ระบบ'
 })[error?.code] || fallback;
 
+// Authentication behavior stays unchanged; expose its asynchronous state in the access screen.
+const loginFeedback = (message = '', error = false) => {
+  const panel = document.getElementById('login-view');
+  if (panel.hidden) { if (message) toast(message, error); return; }
+  const status = document.getElementById('login-feedback');
+  status.textContent = message;
+  status.hidden = !message;
+  status.toggleAttribute('data-error', error);
+};
+const refreshAuthButtons = () => {
+  const offline = !navigator.onLine;
+  for (const id of ['btn-login-google', 'btn-login-reg', 'btn-sync-google']) document.getElementById(id).disabled = offline || authTransition;
+  document.getElementById('btn-login-guest').disabled = authTransition;
+  document.getElementById('btn-login-google').setAttribute('aria-busy', String(authTransition));
+};
 const signInGoogle = async () => {
-  if (!navigator.onLine) { toast('เชื่อมต่ออินเทอร์เน็ตก่อนเข้าสู่ระบบ Google', true); return; }
+  if (!navigator.onLine) { loginFeedback('เชื่อมต่ออินเทอร์เน็ตก่อนเข้าสู่ระบบ Google', true); return; }
   if (authTransition) return;
-  if (!auth) {
-    authTransition = true;
-    toast('กำลังเตรียมการเข้าสู่ระบบ…');
-    const ready = await loadFirebase();
-    authTransition = false;
-    if (!ready) { toast('โหลดระบบเข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง', true); return; }
-    // Launch the popup on the next tap to retain the browser's user activation.
-    restoreAppSession();
-    toast('พร้อมแล้ว แตะเข้าสู่ระบบด้วย Google อีกครั้ง');
-    return;
-  }
-  authTransition=true;
-  try{
+  authTransition = true;
+  refreshAuthButtons();
+  try {
+    if (!auth) {
+      loginFeedback('กำลังเตรียมการเข้าสู่ระบบ…');
+      const ready = await loadFirebase();
+      if (!ready) { loginFeedback('โหลดระบบเข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง', true); return; }
+      // A second tap preserves browser user activation for the popup.
+      authTransition = false;
+      restoreAppSession();
+      loginFeedback('พร้อมแล้ว แตะเข้าสู่ระบบด้วย Google อีกครั้ง');
+      return;
+    }
+    loginFeedback('กำลังรอการยืนยันบัญชี Google…');
     const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
     const result=await signInWithPopup(auth,provider);
     stopSync();dataOwner=null;localDirty=false;storageSet('guest_mode','false');userId=result.user.uid;
     applyData(emptyAppData());
     if (activeModal?.id === 'settings-account-page') closeModal(activeModal.id);
+    loginFeedback();
     authTransition=false;handleAuthUser(result.user);
     toast('ข้อมูล Guest ยังคงเก็บแยกไว้ เลือกนำเข้าได้จากหน้าตั้งค่า');
-  }catch(e){authTransition=false;toast(getAuthErrorMessage(e),true);}
+  } catch(e) {
+    loginFeedback(getAuthErrorMessage(e),true);
+  } finally {
+    authTransition=false;
+    refreshAuthButtons();
+    if (!document.getElementById('login-view').hidden && !document.getElementById('btn-login-google').disabled) document.getElementById('btn-login-google').focus({preventScroll:true});
+  }
 };
 document.getElementById('btn-login-google')?.addEventListener('click',signInGoogle);
 document.getElementById('btn-sync-google')?.addEventListener('click',signInGoogle);
@@ -777,6 +801,7 @@ let loginRegPending = false;
 const startGuest = (openReg = false) => {
   if (authTransition || isAppStarted) return;
   if (openReg && !navigator.onLine) { toast('เชื่อมต่ออินเทอร์เน็ตก่อนนำเข้าจาก BUU REG', true); return; }
+  loginFeedback();
   loginRegPending = openReg;
   stopSync();dataOwner=null;localDirty=false;storageSet('guest_mode','true');userId=null;loadData();renderProfile(null);
   isAppStarted=true;
@@ -799,7 +824,7 @@ const finishLogout = async () => {
   storageRemove('guest_mode');storageRemove('app_pin');storageRemove('app_pin_v2');clearPinFailures();
   userId=null;hasAppInitialized=false;isAppStarted=false;
   if(auth){try{await signOut(auth);}catch{toast('ออกจากบัญชี Google ไม่สำเร็จ กรุณาลองใหม่',true);authTransition=false;handleAuthUser(auth.currentUser);return;}}
-  authTransition=false;showLoginView();
+  authTransition=false;refreshAuthButtons();showLoginView();
 };
 document.getElementById('btn-logout')?.addEventListener('click', () => {
   showConfirm('ออกจากระบบ / เปลี่ยนบัญชี', 'ข้อมูลการเรียนในเครื่องจะยังอยู่ ต้องการออกจากระบบหรือไม่?', 'warn', doLogout);
@@ -1124,7 +1149,7 @@ const calcSubject = s => {
     let earned = 0, assessedItems = 0;
     (s.categories || []).forEach(c => {
       (c.items || []).forEach(i => {
-        if (i.locked && i.score !== '') {
+        if (i.locked && i.score !== '' && i.score != null) {
           assessedItems += 1;
           earned += (parseFloat(i.score) || 0) / (parseFloat(i.maxScore) || 100) * (parseFloat(i.weight) || 0);
         }
@@ -1647,21 +1672,23 @@ const renderDashboard = () => {
   const goal = appData.gpaTarget ?? 3.0;
 
   // Match the existing target planner's locked-score and remaining-credit rules.
-  let completedCredits = 0, completedPoints = 0, remainingCredits = 0, remainingCount = 0;
+  let completedCredits = 0, completedPoints = 0, remainingCredits = 0, remainingCount = 0, remainingMaxPoints = 0;
   subjects.forEach(s => {
     const result = calcSubject(s), grade = scoreToGrade(result.score, s), credits = parseFloat(s.credits) || 0;
-    if (s.quickMode && s.quickGrade && !Number.isFinite(GP[s.quickGrade])) return;
+    if (s.quickMode && s.quickGrade && !Number.isFinite(GP[s.quickGrade]) && !['I','IP'].includes(s.quickGrade)) return;
     const assessed = isFinalized(s);
     if (assessed && grade.gp !== null && grade.gp !== undefined) {
       completedCredits += credits;
       completedPoints += grade.gp * credits;
-    } else {
+    } else if (credits > 0) {
       remainingCredits += credits;
+      remainingMaxPoints += Math.max(0,...availableScenarioGrades(s).map(g=>GP[g]))*credits;
       remainingCount++;
     }
   });
   const required = remainingCredits ? Math.max(0, (goal * (completedCredits + remainingCredits) - completedPoints) / remainingCredits) : null;
-  const isReachable = required === null || required <= 4;
+  const maxGpa = completedCredits+remainingCredits ? (completedPoints+remainingMaxPoints)/(completedCredits+remainingCredits) : null;
+  const isReachable = maxGpa===null || maxGpa>=goal-1e-9;
   const current = completedCredits ? completedPoints / completedCredits : null;
   const goalMessage = !subjects.length
     ? 'เพิ่มวิชาแรกเพื่อเริ่มวางแผนเกรดเป้าหมาย'
@@ -1669,7 +1696,7 @@ const renderDashboard = () => {
       ? (current !== null && current >= goal ? 'ถึงเป้าหมายแล้วในเทอมนี้' : 'ประเมินครบทุกวิชาแล้ว')
       : isReachable
         ? `ต้องทำ GP เฉลี่ย ${required.toFixed(2)} ใน ${remainingCount} วิชาที่เหลือ`
-        : 'เป้าหมายนี้ต้องใช้ GP มากกว่า 4.00 ในวิชาที่เหลือ';
+        : 'สูงสุดจากผลและคะแนนที่บันทึกได้ '+maxGpa.toFixed(2)+' · ยังไม่ถึงเป้า';
 
   const dashboard = document.getElementById('view-dashboard');
   const term = getTerm();
@@ -2221,7 +2248,7 @@ const orderSubjectRows = (subjects, order) => {
   });
 };
 
-const awaitingResult = s => s.quickMode ? !s.quickGrade : !isFinalized(s);
+const awaitingResult = s => s.quickMode ? !s.quickGrade || ['I','IP'].includes(s.quickGrade) : !isFinalized(s);
 const directoryMatches = (subject, query, filter, deadlines) => {
   const text = query.trim().normalize().toLowerCase();
   if (![subject.name, subject.regCode || ''].some(v => v.normalize().toLowerCase().includes(text))) return false;
@@ -3265,85 +3292,73 @@ document.getElementById('btn-reorder-subjects')?.addEventListener('click', () =>
 
 let targetRangeOwner = null, targetRangeTerm = null;
 const mapGPtoLetter = gp => [...GRADES].reverse().find(g => GP[g] + 1e-9 >= gp) || 'A';
-const renderTargetReaction = gp => {
-  const panel = document.getElementById('target-reaction-card');
-  const letter = mapGPtoLetter(gp);
-  if (panel.dataset.grade === letter) return;
-  panel.dataset.grade = letter;
-  const [pose] = gradeReactions[letter];
-  panel.innerHTML = `<span class="grade-emblem grade-emblem-${pose}">${letter}</span>`;
+// Locks are session-only hypothetical inputs, separate from actual grades and account sync.
+let goalScope = 'term', goalOwner = null;
+const scenarioLocks = new Map();
+const excludedFromGpa = s => s.quickMode && s.quickGrade && !Number.isFinite(GP[s.quickGrade]) && !['I','IP'].includes(s.quickGrade);
+const availableScenarioGrades = s => {
+  if (s.quickMode) return GRADES;
+  const progress=scoreProgress(s);
+  if (progress.allocated > 100.01) return GRADES; // malformed allocations cannot reliably constrain a scenario
+  const earned=calcSubject(s).score ?? 0;
+  const low=scoreToGrade(earned,s).gp, high=scoreToGrade(Math.min(100,earned+100-progress.assessed),s).gp;
+  return GRADES.filter(g=>GP[g]>=low && GP[g]<=high);
 };
 const renderTargetView = () => {
   const subjects = getSubjects();
-  const currentTarget = appData.gpaTarget ?? 3.0;
   const targetSummary = document.getElementById('target-summary-box');
+  if (goalOwner !== dataKey()) { scenarioLocks.clear(); goalScope='term'; goalOwner=dataKey(); }
   if (document.documentElement.classList.contains('hide-grades')) {
     targetSummary.innerHTML = privacyNotice;
-    document.getElementById('target-list-container').replaceChildren();
+    document.getElementById('target-list-container').innerHTML = '';
     return;
   }
-  targetRangeOwner = dataKey();
-  targetRangeTerm = currentTermId;
-  let cGp = 0;
-  const rem = [];
-  subjects.forEach(s => {
-    if (s.quickMode && s.quickGrade && !Number.isFinite(GP[s.quickGrade])) return;
-    const r = calcSubject(s), g = scoreToGrade(r.score,s), cr = Number(s.credits)||0;
-    if (isFinalized(s) && g.gp != null) cGp += g.gp * cr; else if (cr > 0) rem.push(s);
-  });
-
-  const totalCr = subjects.filter(s => !(s.quickMode && s.quickGrade && !Number.isFinite(GP[s.quickGrade]))).reduce((sum, s) => sum + (parseFloat(s.credits)||0), 0);
-  const remCr = rem.reduce((sum, s) => sum + (parseFloat(s.credits)||0), 0);
-  
-  let reqGp = null, feasible = true;
-  if (remCr > 0) { reqGp = (currentTarget * totalCr - cGp) / remCr; if (reqGp > 4.0) feasible = false; if (reqGp < 0) reqGp = 0; }
-  
-  document.getElementById('page-description').textContent = `${termDescription(getTerm())} · เหลือประเมิน ${remCr} หน่วยกิต`;
-  const hasUnassessed = subjects.some(s => !isFinalized(s) && !(s.quickMode && s.quickGrade));
-  const goalCopy = reqGp === null ? (subjects.length ? (hasUnassessed ? 'ไม่มีหน่วยกิตที่ใช้คำนวณเหลือ' : 'ประเมินครบทุกวิชาแล้ว') : 'เพิ่มวิชาเพื่อคำนวณเกรดขั้นต่ำ') :
-    feasible ? `เกรดเฉลี่ยของวิชาที่เหลือต้องได้อย่างน้อย ${reqGp.toFixed(2)}` : 'เป้าหมายนี้ต้องใช้ GPA สูงกว่า 4.00';
-  const hasSubjects = subjects.length > 0;
-  targetSummary.innerHTML = `<div class="target-hero">
-    <div class="target-hero-summary">
-      <div class="target-hero-label" id="target-gpa-label">GPA เป้าหมาย</div>
-      <div class="target-hero-number grade-letter"><span id="target-gpa-output">${currentTarget.toFixed(2)}</span> <small>จาก 4.00</small></div>
-    </div>
-    ${hasSubjects ? `<div class="target-hero-range">
-      <input class="target-gpa-slider grade-letter" id="target-gpa-range" type="range" min="0" max="4" step="0.01" value="${currentTarget.toFixed(2)}" style="--target-progress:${currentTarget / 4 * 100}%" aria-labelledby="target-gpa-label" aria-valuetext="${currentTarget.toFixed(2)} จาก 4.00">
-      <div class="target-gpa-ticks grade-letter" aria-hidden="true"><span>0</span><span>0.5</span><span>1</span><span>1.5</span><span>2</span><span>2.5</span><span>3</span><span>3.5</span><span>4</span></div>
-      <div class="gpa-presets">
-        <button type="button" data-gpa="-" aria-label="ลดเป้าหมาย 0.01">−</button>
-        ${['2.50','3.00','3.25','3.50'].map(v=>`<button type="button" data-gpa="${v}" aria-pressed="${Number(v)===currentTarget}">${v}</button>`).join('')}
-        <button type="button" data-gpa="+" aria-label="เพิ่มเป้าหมาย 0.01">+</button>
-      </div>
-    </div>` : ''}
-    <p role="status" class="target-hero-explanation grade-letter ${feasible ? '' : 'target-unreachable'}">${hasSubjects ? goalCopy : 'ยังไม่มีวิชาในเทอมนี้'}</p>
+  targetRangeOwner = dataKey(); targetRangeTerm = currentTermId;
+  const currentTarget = (goalScope==='cum' ? appData.gpaxTarget ?? appData.gpaTarget : appData.gpaTarget) ?? 3;
+  const locks = scenarioLocks.get(currentTermId) || new Map();
+  scenarioLocks.set(currentTermId,locks);
+  const finished=calcTermGPA(getTerm());
+  let fixedCredits=finished.credits, fixedPoints=(finished.gpa ?? 0)*fixedCredits;
+  if(goalScope==='cum') for(const term of appData.terms) if(term.id!==currentTermId){
+    const result=calcTermGPA(term);fixedCredits+=result.credits;fixedPoints+=(result.gpa ?? 0)*result.credits;
+  }
+  const rem=subjects.filter(s=>!excludedFromGpa(s)&&!isFinalized(s)&&s.credits>0);
+  const remCr=rem.reduce((n,s)=>n+s.credits,0);
+  const rows=rem.map(s=>({id:s.id,credits:s.credits,allowed:availableScenarioGrades(s),lock:locks.get(s.id)}));
+  const result=buildGpaPlans({fixedCredits,fixedPoints,courses:rows,goal:currentTarget,gradePoints:GP});
+  const hasSubjects=subjects.length>0;
+  const hasUnassessed=subjects.some(s=>!isFinalized(s)&&!excludedFromGpa(s));
+  const format=x=>x===null?'–':x.toFixed(2);
+  const delta=x=> (x-currentTarget>=-1e-8?'+':'−')+Math.abs(x-currentTarget).toFixed(2);
+  const goalCopy = !result.credits ? (hasSubjects?'ไม่มีหน่วยกิตที่ใช้คำนวณเหลือ':'ยังไม่มีวิชาในเทอมนี้') :
+    !rem.length ? (hasUnassessed?'ไม่มีหน่วยกิตที่ใช้คำนวณเหลือ':'ประเมินครบทุกวิชาแล้ว') + ' · '+(result.feasible?'ถึงเป้าแล้ว':'ยังไม่ถึงเป้า') :
+    result.feasible ? 'มีแผนที่ถึงเป้าตามเงื่อนไข' : 'เป้าหมายนี้ยังไม่สามารถทำได้ตามเงื่อนไข';
+  document.getElementById('page-description').textContent = termDescription(getTerm())+' · เหลือประเมิน '+remCr+' หน่วยกิต';
+  targetSummary.innerHTML = `<div class="target-hero planner-hero">
+    <div class="planner-scope" role="group" aria-label="ประเภทเป้าหมาย"><button type="button" data-goal-scope="term" aria-pressed="${goalScope==='term'}">GPA เทอมนี้</button><button type="button" data-goal-scope="cum" aria-pressed="${goalScope==='cum'}">GPAX สะสม</button></div>
+    <div class="target-hero-summary"><div class="target-hero-label" id="target-gpa-label">${goalScope==='cum'?'GPAX':'GPA'} เป้าหมาย</div><div class="target-hero-number grade-letter"><span id="target-gpa-output">${currentTarget.toFixed(2)}</span> <small>จาก 4.00</small></div></div>
+    ${hasSubjects || fixedCredits ? `<div class="target-hero-range"><input class="target-gpa-slider grade-letter" id="target-gpa-range" type="range" min="0" max="4" step="0.01" value="${currentTarget.toFixed(2)}" style="--target-progress:${currentTarget/4*100}%" aria-labelledby="target-gpa-label" aria-valuetext="${currentTarget.toFixed(2)} จาก 4.00"><div class="gpa-presets"><button type="button" data-gpa="-" aria-label="ลดเป้าหมาย 0.01">−</button>${['2.50','3.00','3.25','3.50'].map(v=>`<button type="button" data-gpa="${v}" aria-pressed="${Number(v)===currentTarget}">${v}</button>`).join('')}<button type="button" data-gpa="+" aria-label="เพิ่มเป้าหมาย 0.01">+</button></div></div>` : ''}
+    <p role="status" class="target-hero-explanation grade-letter ${result.feasible?'':'target-unreachable'}">${goalCopy}</p>
+    <div class="planner-metrics grade-letter"><div><small>ผลที่บันทึกครบ</small><strong>${fixedCredits} หน่วยกิต</strong></div><div><small>สูงสุดตามเงื่อนไข</small><strong>${format(result.max)}</strong></div><div><small>ส่วนต่างสูงสุดจากเป้า</small><strong>${result.max===null?'–':delta(result.max)}</strong></div></div>
+    <p class="planner-note">${goalScope==='cum'?'รวมผลจริงจากทุกเทอมและจำลองเฉพาะวิชาที่ยังรอผลในเทอมที่เลือก':'จำลองเฉพาะวิชาที่รอผลในเทอมนี้'} · ไม่รวมวิชาที่ไม่คิด GPA</p>
     ${!hasSubjects ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="startSubjectDraft()">เพิ่มวิชาแรก</button><button class="btn btn-outline" type="button" onclick="openBuuImport()">เชื่อมต่อ BUU REG</button></div>` : !rem.length ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="switchView('analytics')">ดูผลวิเคราะห์</button><button class="btn btn-outline" type="button" onclick="document.getElementById('term-select').focus()">เปลี่ยนเทอม</button></div>` : ''}
-    <section id="target-reaction-container" class="target-reaction" data-grade-sensitive aria-labelledby="target-reaction-heading">
-      <h2 id="target-reaction-heading">เกรดเป้าหมาย</h2>
-      <div id="target-reaction-card" aria-live="polite"></div>
-    </section>
   </div>`;
-  renderTargetReaction(currentTarget);
-  const body = rem.map(subject => {
-    const required = feasible && reqGp !== null ? mapGPtoLetter(reqGp) : '–';
-    return `<button type="button" class="target-course" onclick="openTargetCourse(${Number(subject.id)}, '${required}')">
-      ${courseIcon(getSubjects().indexOf(subject))}
-      <span><strong>${escapeHTML(subject.name)}</strong><small>${subject.credits} หน่วยกิต</small></span>
-      <span class="tag grade-letter ${required}">${required}</span>${UI_ICONS.chevron}
-    </button>`;
-  }).join('');
-  document.getElementById('target-list-container').innerHTML = rem.length ? `<div class="target-list">
-    <h2>เกรดขั้นต่ำที่ต้องทำ</h2>
-    <div class="target-course-list">${body}</div>
-    <small>ประมาณการเมื่อทุกวิชาที่เหลือได้เกรดเท่ากัน</small>
-  </div>` : '';
+  const selected=rows.filter(r=>r.allowed.includes(r.lock)).length;
+  document.getElementById('target-list-container').innerHTML = rem.length ? `<div class="target-list planner-list">
+    <div class="planner-list-heading"><div><h2>กำหนดเกรดคาดการณ์</h2><p>ล็อกเฉพาะวิชาที่ต้องการ · จำลองในหน้านี้ ไม่แก้ผลการเรียนจริง และจะล้างเมื่อโหลดใหม่</p></div><button type="button" class="btn btn-outline" data-clear-forecast ${selected?'':'disabled'}>ล้างที่ล็อก (${selected})</button></div>
+    <div class="planner-courses">${rem.map((s,i)=>`<div class="planner-course"><div><strong>${escapeHTML(s.name)}</strong><small>${s.credits} หน่วยกิต · ถ้าเพิ่ม 1 แต้มเกรด GPA เพิ่ม ${(s.credits/result.credits).toFixed(3)}</small></div><select data-forecast="${s.id}" aria-label="เกรดคาดการณ์ ${escapeHTML(s.name)}"><option value="">อัตโนมัติ</option>${rows[i].allowed.map(g=>`<option value="${g}" ${rows[i].lock===g?'selected':''}>${g} (ล็อก)</option>`).join('')}</select></div>`).join('')}</div>
+    <h2 class="planner-plans-title">ทางเลือกเกรดรายวิชา</h2><p class="planner-note">คิดจากหน่วยกิต ผลจริง และช่วงเกรดที่คำนวณได้จากคะแนนที่มี ไม่ประเมินความยากของวิชา</p>
+    <div class="planner-plans">${result.plans.map(plan=>`<article class="planner-plan"><header><div><h3>${plan.name}</h3><p class="planner-plan-state ${plan.reaches?'':'target-unreachable'}">${plan.reaches?'ถึงเป้า':'ไม่ถึงเป้า'} · ${delta(plan.gpa)}</p></div><strong class="planner-plan-gpa">${format(plan.gpa)}</strong></header><ul>${rem.map((s,i)=>`<li><span>${escapeHTML(s.name)}<small> ${s.credits} หน่วยกิต${rows[i].allowed.includes(rows[i].lock)?' · ล็อก':''}</small></span><strong>${plan.grades[i]}</strong></li>`).join('')}</ul></article>`).join('')}</div>
+    ${result.plans.length<3&&result.feasible?'<p class="planner-note">แสดงเฉพาะแผนที่แตกต่างกันและถึงเป้า จำนวนแผนอาจน้อยลงเมื่อมีข้อจำกัดหรือล็อกเกรด</p>':''}
+  </div>`:'';
 };
 
 const targetSummaryBox = document.getElementById('target-summary-box');
 const snapTargetGpa = value => Math.min(400, Math.max(0, Math.round(value * 100))) / 100;
 const stepTargetGpa = (value, direction) => snapTargetGpa(value + direction / 100);
 targetSummaryBox.addEventListener('click', event => {
+  const scopeButton=event.target.closest('[data-goal-scope]');
+  if(scopeButton){goalScope=scopeButton.dataset.goalScope;renderTargetView();targetSummaryBox.querySelector('[data-goal-scope="'+goalScope+'"]')?.focus({preventScroll:true});return;}
   const button = event.target.closest('[data-gpa]');
   if (!button) return;
   const range = document.getElementById('target-gpa-range');
@@ -3361,16 +3376,17 @@ targetSummaryBox.addEventListener('input', event => {
   document.getElementById('target-gpa-output').textContent = value.toFixed(2);
   range.style.setProperty('--target-progress', `${value / 4 * 100}%`);
   range.setAttribute('aria-valuetext', `${value.toFixed(2)} จาก 4.00`);
-  renderTargetReaction(value);
+
 });
 targetSummaryBox.addEventListener('change', event => {
   const range = event.target;
   if (!(range instanceof HTMLInputElement) || range.id !== 'target-gpa-range') return;
   if (!targetRangeOwner || targetRangeOwner !== dataKey() || targetRangeTerm !== currentTermId) return;
-  const previous = appData.gpaTarget;
-  appData.gpaTarget = snapTargetGpa(range.valueAsNumber);
+  const key=goalScope==='cum'?'gpaxTarget':'gpaTarget';
+  const previous = appData[key];
+  appData[key] = snapTargetGpa(range.valueAsNumber);
   if (!saveData({requireLocal:true})) {
-    appData.gpaTarget = previous;
+    appData[key] = previous;
     toast('บันทึกเป้าหมายไม่ได้ กรุณาลองอีกครั้ง', true);
   }
   renderTargetView();
@@ -3386,6 +3402,20 @@ targetSummaryBox.addEventListener('keydown', event => {
   range.value = String(stepTargetGpa(range.valueAsNumber, direction));
   range.dispatchEvent(new Event('input', { bubbles: true }));
   range.dispatchEvent(new Event('change', { bubbles: true }));
+});
+
+const forecastBox=document.getElementById('target-list-container');
+forecastBox.addEventListener('change',event=>{
+  const select=event.target.closest('[data-forecast]');
+  if(!select||targetRangeOwner!==dataKey()||targetRangeTerm!==currentTermId)return;
+  const id=Number(select.dataset.forecast), locks=scenarioLocks.get(currentTermId);
+  if(select.value)locks.set(id,select.value);else locks.delete(id);
+  renderTargetView();forecastBox.querySelector('[data-forecast="'+id+'"]')?.focus({preventScroll:true});
+});
+forecastBox.addEventListener('click',event=>{
+  if(!event.target.closest('[data-clear-forecast]'))return;
+  if(targetRangeOwner!==dataKey()||targetRangeTerm!==currentTermId)return;
+  scenarioLocks.get(currentTermId)?.clear();renderTargetView();forecastBox.querySelector('[data-forecast]')?.focus({preventScroll:true});
 });
 
 const getAllDeadlines = () => {
@@ -4734,7 +4764,7 @@ const updateConnectionStatus = () => {
   document.documentElement.toggleAttribute('data-offline', offline);
   document.getElementById('offline-status').hidden = !offline;
   document.getElementById('access-offline').hidden = !offline;
-  for (const id of ['btn-login-google', 'btn-login-reg', 'btn-sync-google']) document.getElementById(id).disabled = offline;
+  refreshAuthButtons();
   const connect = document.getElementById('buu-connect');
   connect.disabled = offline || !!buuController;
   if (offline && activeModal?.id === 'buu-modal') buuStatus('ออฟไลน์ · เชื่อมต่ออินเทอร์เน็ตก่อนดึงข้อมูลจาก BUU REG', true);

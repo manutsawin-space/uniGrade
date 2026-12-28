@@ -1,0 +1,31 @@
+  <div class="tide-entry">
+    <section class="tide-panel">
+      <div class="tide-logo"><img src="assets/shore-mark.svg" width="46" height="46" alt="">UniGrade</div>
+      <section class="tide-auth" aria-labelledby="login-title">
+          <div class="portal-auth-head">
+            <h1 id="login-title">เข้าสู่ระบบ</h1>
+            <p>จัดการคะแนนและวางแผนเกรดในที่เดียว</p>
+          </div>
+
+          <div id="login-buttons" class="portal-actions">
+            <button type="button" id="btn-login-google" aria-describedby="cloud-note">
+              <img src="assets/login-google.svg" width="20" height="20" alt="">
+              <span>เข้าสู่ระบบด้วย Google</span>
+            </button>
+            <small id="cloud-note">สำรองและซิงก์ข้อมูลข้ามอุปกรณ์</small>
+
+            <div class="login-alternatives">
+              <button type="button" id="btn-login-guest" aria-describedby="guest-note">เข้าแบบผู้เยี่ยมชม</button>
+              <button type="button" id="btn-login-reg" aria-describedby="reg-import-note">นำเข้าจาก BUU REG</button>
+            </div>
+            <span class="sr-only" id="guest-note">บันทึกข้อมูลในเบราว์เซอร์นี้เท่านั้น</span>
+            <span class="sr-only" id="reg-import-note">นำเข้ารายวิชา เกรด และปฏิทินการศึกษา</span>
+          </div>
+
+          <p id="access-offline" role="status" hidden>ขณะนี้ไม่มีการเชื่อมต่ออินเทอร์เน็ต สามารถเข้าใช้งานแบบผู้เยี่ยมชมได้</p>
+        </section>
+      <nav class="tide-links"><button onclick="openInfoTab('guide')">วิธีใช้</button><button onclick="openInfoTab('privacy')">ความเป็นส่วนตัว</button><button onclick="openInfoTab('terms')">ข้อกำหนด</button></nav>
+      <small>UniGrade เป็นเครื่องมือส่วนบุคคล ไม่ใช่เว็บไซต์ทางการของมหาวิทยาลัย</small>
+    </section>
+    <aside class="tide-art"><strong>ทุกเทอม<br>มีเป้าหมาย</strong><span>บางแสน · ชลบุรี</span></aside>
+  </div>
