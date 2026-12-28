@@ -42,10 +42,10 @@
   #login-view .access-actions #btn-login-reg [aria-hidden] { font-size: 19px; margin-inline-start: 4px; }
   #login-view .access-actions button:enabled:hover { background: var(--surface-muted) !important; border-color: var(--accent); }
   #login-view .access-actions #btn-login-google:enabled:hover { background: var(--blue-action-hover) !important; }
-  #login-view .access-actions button:enabled:active { transform: scale(.985); }
   #login-view .access-actions button:disabled { opacity: .62; cursor: not-allowed; }
   #login-view button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .access-spinner { display: none; width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
+  #login-view #btn-login-google[aria-busy="true"] { opacity:1; cursor:progress; }
   #btn-login-google[aria-busy="true"] .access-spinner { display: block; animation: access-spin .8s linear infinite; }
   #btn-login-google[aria-busy="true"] img { display: none; }
   @keyframes access-spin { to { transform: rotate(360deg); } }

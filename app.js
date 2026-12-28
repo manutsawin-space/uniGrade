@@ -775,6 +775,7 @@ const refreshAuthButtons = () => {
   for (const id of ['btn-login-google', 'btn-login-reg', 'btn-sync-google']) document.getElementById(id).disabled = offline || authTransition;
   document.getElementById('btn-login-guest').disabled = authTransition;
   document.getElementById('btn-login-google').setAttribute('aria-busy', String(authTransition));
+  document.getElementById('login-google-label').textContent = authTransition ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบด้วย Google';
 };
 const signInGoogle = async () => {
   if (!navigator.onLine) { loginFeedback('เชื่อมต่ออินเทอร์เน็ตก่อนเข้าสู่ระบบ Google', true); return; }

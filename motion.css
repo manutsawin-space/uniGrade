@@ -7,7 +7,7 @@
 }
 @media (prefers-reduced-motion:no-preference) {
   :is(#main-app,.modal-box,#login-view) :is(button:not(.dock-item),.file-option,.settings-row,.w-input,select,input[type="checkbox"],input[type="radio"]) {
-    transition:background-color var(--motion-state) var(--motion-ease),border-color var(--motion-state) var(--motion-ease),color var(--motion-state) var(--motion-ease),box-shadow var(--motion-state) var(--motion-ease),scale var(--motion-press) var(--motion-ease);
+    transition:background-color var(--motion-state) var(--motion-ease),border-color var(--motion-state) var(--motion-ease),color var(--motion-state) var(--motion-ease),box-shadow var(--motion-state) var(--motion-ease),filter var(--motion-press) var(--motion-ease),scale var(--motion-press) var(--motion-ease);
   }
   :is(#main-app,.modal-box,#login-view) button:not(:disabled):not(.dock-item):active { scale:.98; }
   :is(#main-app,.modal-box) :is(.file-option,.settings-row):active { scale:.99; }
@@ -22,4 +22,37 @@
 }
 @media (prefers-reduced-motion:reduce) {
   :is(#main-app,.modal-box,#login-view) :is(button,.file-option,.settings-row,.w-input,select,input) { transition:none!important; scale:none!important; }
+}
+
+/* A touch can complete before :active gets painted on mobile Safari. Keep a
+   short, immediate visual state after release; never delay the action itself. */
+@media screen {
+  :is(#main-app,#login-view,.modal-box,#launch-screen,#pin-entry-view)
+    :is(button,a[href],summary,[role="button"]):not(:disabled,[aria-disabled="true"]):not(#zaki-mobile-dock *,.dock-item) {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  html body :is(#main-app,#login-view,.modal-box,#launch-screen,#pin-entry-view)
+    :is(button,a[href],summary,[role="button"]):not(:disabled,[aria-disabled="true"]):not(#zaki-mobile-dock *):is([data-ui-pressed],:active) {
+    filter:brightness(.88);
+    transition:none !important;
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    html body :is(#main-app,#login-view,.modal-box,#launch-screen,#pin-entry-view)
+      :is(button,summary,[role="button"]):not(:disabled,[aria-disabled="true"],.dock-item):not(#zaki-mobile-dock *):is([data-ui-pressed],:active) {
+      scale:.97;
+    }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    html body :is(#main-app,#login-view,.modal-box,#launch-screen,#pin-entry-view)
+      :is(button,summary,[role="button"]):not(#zaki-mobile-dock *):is([data-ui-pressed],:active) {
+      scale:none !important; transform:none !important;
+    }
+  }
+  @media (forced-colors:active) {
+    :is(#main-app,#login-view,.modal-box,#launch-screen,#pin-entry-view)
+      :is(button,a[href],summary,[role="button"]):not(:disabled,[aria-disabled="true"]):not(#zaki-mobile-dock *):is([data-ui-pressed],:active) {
+      filter:none !important; outline:2px solid Highlight; outline-offset:-3px;
+    }
+  }
 }

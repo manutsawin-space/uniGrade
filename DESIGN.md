@@ -7,7 +7,7 @@ A practical, responsive Thai academic workspace. The interface emphasizes the cu
 - **Color:** semantic values in [design-system.css](design-system.css), with daylight blue/white and night surfaces. Use `--paper`, `--canvas`, `--ink`, `--ink2`, `--border`, `--accent` and grade-specific colors rather than hard-coded colors in individual views.
 - **Type:** locally served Plus Jakarta Sans and Noto Sans Thai, tabular figures for GPA and scores.
 - **Controls:** 44 px standard control height and mobile hit target, 38 px compact desktop variant, 12 px control radius, 20 px panels. Use shared button and focus styles.
-- **Motion:** short state transitions; no animation required to understand feedback. Navigation, dialogs, controls, forecast updates and PDF loading respect reduced motion. Shared motion timing and pressed states live in `motion.css`.
+- **Motion:** short state transitions; no animation required to understand feedback. Navigation, dialogs, controls, forecast updates and PDF loading respect reduced motion. Shared motion timing lives in `motion.css`; `press-feedback.js` adds an immediate, short visual press for touch, mouse and keyboard without consuming or delaying native events. Reduced motion uses color/brightness only, and the enhanced Liquid Glass dock retains its own interaction.
 - **Layout:** persistent workspace navigation on desktop; responsive bottom navigation on mobile; login has a centered action-first sign-in card over the full-viewport coastal image, with a single sign-in heading, two primary/secondary entry paths, a lower-emphasis REG action and legal links outside the card.
 
 ## Stylesheet ownership
