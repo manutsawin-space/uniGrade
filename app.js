@@ -3740,38 +3740,46 @@ const renderTargetView = () => {
   const format=x=>x===null?'–':x.toFixed(2);
   const delta=x=> (x-currentTarget>=-1e-8?'+':'−')+Math.abs(x-currentTarget).toFixed(2);
   const goalCopy = !result.credits ? (hasSubjects?'ไม่มีหน่วยกิตที่ใช้คำนวณเหลือ':'ยังไม่มีวิชาในเทอมนี้') :
-    !rem.length ? (hasUnassessed?'ไม่มีหน่วยกิตที่ใช้คำนวณเหลือ':'ประเมินครบทุกวิชาแล้ว') + ' · '+(result.feasible?'ถึงเป้าแล้ว':'ยังไม่ถึงเป้า') :
-    result.feasible ? 'มีแผนที่ถึงเป้าตามเงื่อนไข' : 'เป้าหมายนี้ยังไม่สามารถทำได้ตามเงื่อนไข';
-  document.getElementById('page-description').textContent = termDescription(getTerm())+' · เหลือประเมิน '+remCr+' หน่วยกิต';
-  targetSummary.innerHTML = `<div class="target-hero planner-hero">
-    <div class="planner-scope" role="group" aria-label="ประเภทเป้าหมาย"><button type="button" data-goal-scope="term" aria-pressed="${goalScope==='term'}">GPA เทอมนี้</button><button type="button" data-goal-scope="cum" aria-pressed="${goalScope==='cum'}">GPAX สะสม</button></div>
-    <div class="target-hero-summary"><div class="target-hero-label" id="target-gpa-label">${goalScope==='cum'?'GPAX':'GPA'} เป้าหมาย</div><div class="target-hero-number grade-letter">${hasSubjects || fixedCredits ? `<form id="target-exact-form" class="target-exact-form"><label class="sr-only" for="target-gpa-exact">กรอกเป้าหมาย GPA ระหว่าง 0 ถึง 4</label><input id="target-gpa-exact" name="goal" type="number" inputmode="decimal" min="0" max="4" step="0.01" required value="${currentTarget.toFixed(2)}" aria-describedby="target-exact-help"><small class="target-scale">/ 4.00</small><button class="btn btn-outline" type="submit">ใช้เป้าหมาย</button></form><output id="target-gpa-output" class="sr-only">${currentTarget.toFixed(2)}</output>` : `<span id="target-gpa-output">${currentTarget.toFixed(2)}</span><small class="target-scale">/ 4.00</small>`}</div>${hasSubjects || fixedCredits ? '<p id="target-exact-help" class="planner-note">พิมพ์ค่าแล้วกดใช้เป้าหมาย หรือเลือกค่าที่กำหนดไว้</p>' : ''}</div>
-    ${hasSubjects || fixedCredits ? `<div class="target-hero-range"><input hidden class="target-gpa-slider grade-letter" id="target-gpa-range" type="range" min="0" max="4" step="0.01" value="${currentTarget.toFixed(2)}" style="--target-progress:${currentTarget/4*100}%" aria-labelledby="target-gpa-label" aria-valuetext="${currentTarget.toFixed(2)} จาก 4.00"><div class="gpa-presets">${['2.50','3.00','3.25','3.50'].map(v=>`<button type="button" data-gpa="${v}" aria-pressed="${Number(v)===currentTarget}">${v}</button>`).join('')}</div></div>` : ''}
-    <p role="status" class="target-hero-explanation grade-letter ${result.feasible?'':'target-unreachable'}">${goalCopy}</p>
-    <div class="planner-metrics grade-letter"><div><small>ผลที่บันทึกครบ</small><strong>${fixedCredits} หน่วยกิต</strong></div><div><small>สูงสุดตามเงื่อนไข</small><strong>${format(result.max)}</strong></div><div><small>ส่วนต่างสูงสุดจากเป้า</small><strong>${result.max===null?'–':delta(result.max)}</strong></div></div>
-    <p class="planner-note">${goalScope==='cum'?'รวมผลจริงจากทุกเทอมและจำลองเฉพาะวิชาที่ยังรอผลในเทอมที่เลือก':'จำลองเฉพาะวิชาที่รอผลในเทอมนี้'} · ไม่รวมวิชาที่ไม่คิด GPA</p>
+    !rem.length ? (hasUnassessed?'ไม่มีหน่วยกิตที่ใช้คำนวณเหลือ':'ประเมินครบทุกวิชาแล้ว')+' · '+(result.feasible?'ถึงเป้า':'ไม่ถึงเป้า') :
+    result.feasible ? 'มีแผนที่ถึงเป้า' : 'ยังไม่ถึงเป้าตามเงื่อนไข';
+  document.getElementById('page-description').textContent = termDescription(getTerm());
+  targetSummary.innerHTML = `<div class="target-hero planner-hero goal-console">
+    <div class="goal-controls">
+      <div class="planner-scope" role="group" aria-label="ประเภทเป้าหมาย"><button type="button" data-goal-scope="term" aria-pressed="${goalScope==='term'}">GPA เทอมนี้</button><button type="button" data-goal-scope="cum" aria-pressed="${goalScope==='cum'}">GPAX สะสม</button></div>
+      <div class="target-hero-summary"><label class="target-hero-label" id="target-gpa-label" ${hasSubjects || fixedCredits?'for="target-gpa-exact"':''}>เป้าหมาย ${goalScope==='cum'?'GPAX':'GPA'}</label><div class="target-hero-number grade-letter">${hasSubjects || fixedCredits ? `<form id="target-exact-form" class="target-exact-form"><input id="target-gpa-exact" name="goal" type="number" inputmode="decimal" min="0" max="4" step="0.01" required value="${currentTarget.toFixed(2)}" aria-labelledby="target-gpa-label" aria-describedby="target-exact-help"><small class="target-scale">/ 4.00</small><button class="btn btn-accent" type="submit">คำนวณ</button></form><output id="target-gpa-output" class="sr-only">${currentTarget.toFixed(2)}</output>` : `<span id="target-gpa-output">${currentTarget.toFixed(2)}</span><small class="target-scale">/ 4.00</small>`}</div>${hasSubjects || fixedCredits ? '<p id="target-exact-help" class="sr-only">พิมพ์เป้าหมายระหว่าง 0 ถึง 4 แล้วกดคำนวณ หรือเลือกค่าด้านล่าง</p>' : ''}</div>
+      ${hasSubjects || fixedCredits ? `<div class="target-hero-range"><input hidden class="target-gpa-slider grade-letter" id="target-gpa-range" type="range" min="0" max="4" step="0.01" value="${currentTarget.toFixed(2)}" aria-labelledby="target-gpa-label" aria-valuetext="${currentTarget.toFixed(2)} จาก 4.00"><div class="gpa-presets">${['2.50','3.00','3.25','3.50'].map(v=>`<button type="button" data-gpa="${v}" aria-pressed="${Number(v)===currentTarget}">${v}</button>`).join('')}</div></div>` : ''}
+    </div>
+    <div class="goal-overview grade-letter">
+      <p role="status" class="target-hero-explanation goal-status ${result.credits?(result.feasible?'goal-reachable':'target-unreachable'):'goal-neutral'}">${goalCopy}${result.max!==null&&!result.feasible?' · ขาด '+Math.abs(result.max-currentTarget).toFixed(2):''}</p>
+      <div class="goal-stat-grid"><div><small>ผลจริงปัจจุบัน</small><strong>${fixedCredits?format(fixedPoints/fixedCredits):'–'}</strong><span>${fixedCredits} หน่วยกิต</span></div><div><small>ทำได้สูงสุด</small><strong>${format(result.max)}</strong><span>รอผล ${remCr} หน่วยกิต</span></div></div>
+    </div>
     ${!hasSubjects ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="openCourseCreate()">เพิ่มวิชาแรก</button><button class="btn btn-outline" type="button" onclick="openBuuImport()">เชื่อมต่อ BUU REG</button></div>` : !rem.length ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="switchView('analytics')">ดูผลวิเคราะห์</button><button class="btn btn-outline" type="button" onclick="document.getElementById('term-select').focus()">เปลี่ยนเทอม</button></div>` : ''}
   </div>`;
   const goalForm=document.getElementById('target-exact-form');
   if(goalForm?.elements)goalForm.dataset.baseline=draftFormState(goalForm);
   const selected=rows.filter(r=>r.allowed.includes(r.lock)).length;
   const invalidLocks=rows.filter(r=>r.lock && !r.allowed.includes(r.lock)).length;
-  const sameCredits=rem.length>0&&rem.every(c=>c.credits===rem[0].credits);
-  const planLabels = {'กระจายระดับเกรด':'กระจาย','เน้นเกรดสูงในวิชาหน่วยกิตมาก':'หน่วยกิตมาก','เน้นเกรดสูงในวิชาหน่วยกิตน้อย':'หน่วยกิตน้อย','คะแนนสูงสุดภายใต้เงื่อนไข':'สูงสุด'};
-  document.getElementById('target-list-container').innerHTML = rem.length ? `<div class="target-list planner-list">
-    <div class="planner-list-heading"><div><h2>เปรียบเทียบแผนเกรด</h2><p>ดูทุกแผนพร้อมกัน · เลือกเกรดในแถวรายวิชาเพื่อล็อกและคำนวณใหม่</p></div><button type="button" class="btn btn-outline" data-clear-forecast ${selected||invalidLocks?'':'disabled'}>ล้างที่ล็อก (${selected+invalidLocks})</button></div>
-    <p class="planner-note">จำลองจากหน่วยกิตและผลจริง ไม่ประเมินความยากของวิชา และไม่แก้เกรดจริง · แผนที่ล็อกจะบันทึกแยกตามเทอม</p>
-    ${invalidLocks?'<p class="planner-note">เกรดที่เคยล็อกบางวิชาไม่สอดคล้องกับคะแนนล่าสุด จึงใช้ช่วงเกรดที่เป็นไปได้แทน กรุณาเลือกใหม่</p>':''}
-     ${!sameCredits&&result.plans.some(p=>p.name.includes('หน่วยกิต'))?'<p class="planner-note">แผนหน่วยกิตมาก/น้อยเน้นเกรดสูงในวิชาที่มีหน่วยกิตมาก/น้อยตามลำดับ</p>':''}
+  const planCount=result.plans.length;
+  document.getElementById('target-list-container').innerHTML = rem.length ? `<div class="target-list planner-list goal-plans">
+    <div class="planner-list-heading"><div><h2>${result.feasible?'แผนเกรด':'แผนที่ทำได้สูงสุด'}</h2><p>${rem.length} วิชาที่รอผล · เลือกช่องเกรดเพื่อล็อก</p></div>${selected||invalidLocks?`<button type="button" class="btn btn-outline" data-clear-forecast>ล้างล็อก (${selected+invalidLocks})</button>`:'<button type="button" class="btn btn-outline" data-clear-forecast disabled>ล้างล็อก</button>'}</div>
+    ${invalidLocks?'<p role="status" class="goal-warning">เกรดที่ล็อกบางวิชาใช้ไม่ได้กับคะแนนล่าสุด กรุณาเลือกใหม่</p>':''}
+    ${!planCount?'<p class="goal-warning">ยังคำนวณแผนไม่ได้ กรุณาตรวจสอบคะแนนและหน่วยกิต</p>':''}
     <div class="planner-plans planner-matrix-wrap">
-      <table class="planner-matrix" style="--plan-count:${result.plans.length}">
+      <table class="planner-matrix" style="--plan-count:${planCount}">
         <caption class="sr-only">เปรียบเทียบ GPA ผลต่างจากเป้า และเกรดรายวิชาของทุกแผน</caption>
         <colgroup><col class="planner-course-col">${result.plans.map(()=>'<col>').join('')}</colgroup>
-        <thead><tr><th scope="col">รายวิชา / ล็อกเกรด</th>${result.plans.map((plan,index)=>`<th scope="col" class="planner-plan"><h3 title="${escapeHTML(plan.name)}"><span aria-hidden="true">${sameCredits && index>0 && plan.reaches ? 'ทางเลือก '+index : planLabels[plan.name] || 'แผน'}</span><span class="sr-only">${escapeHTML(plan.name)}</span></h3><strong class="planner-plan-gpa">${format(plan.gpa)}</strong><p class="planner-plan-state ${plan.reaches?'':'target-unreachable'}">${plan.reaches?'ถึงเป้า':'ไม่ถึงเป้า'}<br>${delta(plan.gpa)}</p></th>`).join('')}</tr></thead>
-        <tbody>${rem.map((course,i)=>`<tr><th scope="row"><button type="button" class="planner-course-link" data-plan-course="${course.id}">${escapeHTML(course.name)}</button><small>${course.credits} นก. · +1 แต้ม = GPA +${(course.credits/result.credits).toFixed(3)}</small><select data-forecast="${course.id}" aria-label="เกรดคาดการณ์ ${escapeHTML(course.name)}"><option value="">อัตโนมัติ</option>${rows[i].allowed.map(g=>`<option value="${g}" ${rows[i].lock===g?'selected':''}>${g} (ล็อก)</option>`).join('')}</select></th>${result.plans.map(plan=>`<td><strong>${plan.grades[i]}</strong></td>`).join('')}</tr>`).join('')}</tbody>
+        <thead><tr><th scope="col">รายวิชา</th>${result.plans.map((plan,index)=>`<th scope="col" class="planner-plan"><h3>แผน ${index+1}</h3><strong class="planner-plan-gpa">${format(plan.gpa)}</strong><p class="planner-plan-state ${plan.reaches?'':'target-unreachable'}">${plan.reaches?'ถึงเป้า':'ไม่ถึงเป้า'} <span>${delta(plan.gpa)}</span></p></th>`).join('')}</tr></thead>
+        <tbody>${rem.map((course,i)=>`<tr><th scope="row"><button type="button" class="planner-course-link" data-plan-course="${course.id}">${escapeHTML(course.name)}</button><small>${course.credits} หน่วยกิต</small><select data-forecast="${course.id}" aria-label="ล็อกเกรดคาดการณ์ ${escapeHTML(course.name)}"><option value="">ไม่ล็อก</option>${rows[i].allowed.map(g=>`<option value="${g}" ${rows[i].lock===g?'selected':''}>${g}</option>`).join('')}</select></th>${result.plans.map(plan=>`<td><strong class="goal-grade">${plan.grades[i]}</strong></td>`).join('')}</tr>`).join('')}</tbody>
       </table>
     </div>
-    ${result.plans.length<3&&result.feasible?'<p class="planner-note">แสดงเฉพาะแผนที่แตกต่างกันและถึงเป้า จำนวนแผนอาจน้อยลงเมื่อมีข้อจำกัดหรือล็อกเกรด</p>':''}
+    <details class="goal-details"><summary>วิธีคำนวณและผลของหน่วยกิต</summary><div>
+      <p>${goalScope==='cum'?'รวมผลจริงทุกเทอมและจำลองวิชารอผลในเทอมที่เลือก':'ใช้ผลจริงและวิชารอผลในเทอมที่เลือก'} ไม่รวมวิชาที่ไม่คิด GPA</p>
+      <p>แผนเป็นการจำลองตามคะแนนและหน่วยกิต ไม่ใช่การประเมินความยาก และไม่แก้ผลเรียนจริง</p>
+      ${planCount?`<ul>${result.plans.map((plan,i)=>`<li>แผน ${i+1}: ${escapeHTML(plan.name)}</li>`).join('')}</ul>`:''}
+      ${result.credits?`<p>ถ้าแต้มเกรดของวิชาเพิ่มขึ้น 1 แต้ม GPA จะเพิ่มตามหน่วยกิตดังนี้</p><ul>${[...new Set(rem.map(c=>c.credits))].sort((a,b)=>b-a).map(c=>`<li>${c} หน่วยกิต: +${(c/result.credits).toFixed(3)} GPA</li>`).join('')}</ul>`:''}
+      ${planCount<3&&result.feasible?'<p>แสดงเฉพาะแผนที่แตกต่างกันและถึงเป้า จำนวนแผนจึงอาจน้อยลงเมื่อมีข้อจำกัด</p>':''}
+      <p>เกรดที่ล็อกจะบันทึกแยกตามเทอม</p>
+    </div></details>
   </div>`:'';
 };
 
