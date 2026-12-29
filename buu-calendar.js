@@ -21,3 +21,9 @@ export function upcomingCalendar(calendar, now = new Date()) {
     return {...event,ongoing,sortAt:ongoing ? end : start,endAt:end,source:'reg'};
   }).filter(e=>e.endAt>=now.getTime()).sort((a,b)=>a.sortAt-b.sortAt || a.endAt-b.endAt);
 }
+
+// REG intervals may span multiple Thai dates; midnight end denotes the entire date.
+export function calendarEventContainsDay(event, day) {
+  if(!event || !/^\d{4}-\d{2}-\d{2}$/.test(day))return false;
+  return event.start.slice(0,10)<=day && event.end.slice(0,10)>=day;
+}

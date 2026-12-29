@@ -4,7 +4,7 @@ import { buildCoachContext } from './ai-context.js';
 import { createAiHistoryEntry, normalizeAiHistory, addAiHistoryEntry, createAiHistoryStore } from './ai-history.js?v=2';
 import { collectCalendarEvents, buildCalendarIcs, isCalendarDate } from './calendar-export.js?v=3';
 import { normalizeRegSync, applyRegUpdate } from './buu-sync.js?v=2';
-import { normalizeCalendar, upcomingCalendar } from './buu-calendar.js';
+import { normalizeCalendar, upcomingCalendar, calendarEventContainsDay } from './buu-calendar.js';
 import { mergeBuuTerms } from './buu-import.js?v=2';
 
 let auth, db, userId;
@@ -160,8 +160,12 @@ const normalizeAppData = (data, { strictDeadlines = false } = {}) => {
     if (!term || !Array.isArray(term.subjects) || term.subjects.length > 500) throw new Error('รูปแบบเทอมหรือจำนวนวิชาไม่ถูกต้อง');
     let id = Number(term.id); if (!Number.isSafeInteger(id) || id <= 0 || ids.has(id)) {do{id=generateId();}while(ids.has(id));} ids.add(id);
     const subjects = term.subjects.map(subject => normalizeSubject(subject, ids, { strictDeadlines }));
-    const forecasts = Object.fromEntries(subjects.filter(subject=>GRADES.includes(term.forecastGrades?.[subject.id]) &&
-      term.subjects.some(original=>Number(original.id)===subject.id)).map(subject=>[subject.id,term.forecastGrades[subject.id]]));
+    const originalIdCounts = new Map();
+    for(const original of term.subjects) originalIdCounts.set(Number(original.id),(originalIdCounts.get(Number(original.id))||0)+1);
+    const forecasts = Object.fromEntries(subjects.flatMap((subject,index)=>{
+      const oldId=Number(term.subjects[index].id), grade=term.forecastGrades?.[oldId];
+      return originalIdCounts.get(oldId)===1 && GRADES.includes(grade) ? [[subject.id,grade]] : [];
+    }));
     return {...(term.gpaTarget != null && Number.isFinite(Number(term.gpaTarget)) ? {gpaTarget:safeNumber(term.gpaTarget,0,4)} : {}),
       ...(Object.keys(forecasts).length ? {forecastGrades:forecasts} : {}), id, name:safeText(term.name || 'เทอม',80), regTermKey:/^\d+\/\d{4}$/.test(term.regTermKey || '') ? term.regTermKey : '', regAccountKey:/^[a-f0-9]{64}$/.test(term.regAccountKey || '') ? term.regAccountKey : '', subjects};
   });
@@ -549,7 +553,7 @@ const fileDate = () => new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ban
 const downloadBackup = (data = appData, prefix = 'UniGrade_Backup') =>
   downloadFile(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}), `${prefix}_${fileDate()}.json`);
 const setLocalPending = value => { const key=dataKey();if(key)storageSet(key+':pending',value?'true':'false'); };
-const stopSync = () => { clearTimeout(syncTimer);syncTimer=null;syncGeneration++;if(unsubSnapshot){unsubSnapshot();unsubSnapshot=null;} remotePayload=undefined;writingPayload=null;syncConflict=false;const button=document.getElementById('btn-resolve-sync');if(button)button.hidden=true; };
+const stopSync = () => { clearTimeout(syncTimer);syncTimer=null;syncGeneration++;if(unsubSnapshot){unsubSnapshot();unsubSnapshot=null;} remotePayload=undefined;writingPayload=null;syncConflict=false;conflictRemote=null;conflictOwner=null;tabConflictKey=null;const button=document.getElementById('btn-resolve-sync');if(button)button.hidden=true; };
 const applyData = data => {
   const draftOpen = isDraftSubject();
   appData = normalizeAppData(data);
@@ -562,17 +566,57 @@ const applyData = data => {
   bustCache();
 };
 const syncSizeOK = payload => new TextEncoder().encode(payload).byteLength < 900000;
-let conflictRemote = null;
+let conflictRemote = null, conflictOwner = null, tabConflictKey = null;
+const describeConflict = (local,remote) => {
+  const summarize=data=>({terms:data.terms.length,courses:data.terms.reduce((n,t)=>n+t.subjects.length,0)});
+  const a=summarize(local),b=summarize(remote);
+  const other=new Map(remote.terms.map(t=>[t.id,t]));
+  const changed=local.terms.filter(t=>!other.has(t.id)||JSON.stringify(t)!==JSON.stringify(other.get(t.id))).length+
+    remote.terms.filter(t=>!local.terms.some(x=>x.id===t.id)).length;
+  return {a,b,changed};
+};
 const showSyncConflict = () => {
-  if(!conflictRemote)return;
-  showConfirm('พบข้อมูลต่างเวอร์ชัน','ใช้ข้อมูลล่าสุดจากอีกเครื่องหรือไม่? ก่อนแทนที่ แอปจะเก็บสำเนาข้อมูลในเครื่องให้ ข้อมูลที่ยังไม่ซิงก์จะไม่ถูกเขียนทับอัตโนมัติ','warn',()=>{
-    const key=dataKey();if(!key || !storageSet(key+':recovery',JSON.stringify(appData))){downloadBackup();return;}
-    const applyRemote=()=>{applyData(conflictRemote);remotePayload=JSON.stringify(conflictRemote);localDirty=false;syncConflict=false;setLocalPending(false);storageSet(key,JSON.stringify(appData));renderApp();loadData();};
-    if(typeof confirmWorkspaceLeave==='function')confirmWorkspaceLeave(applyRemote);else applyRemote();
-  });
+  if(tabConflictKey && tabConflictKey===dataKey()){
+    const key=tabConflictKey;
+    showConfirm('มีข้อมูลจากอีกแท็บ','เก็บสำเนาของแท็บนี้ก่อนโหลดข้อมูลที่บันทึกล่าสุดจากอีกแท็บ เลือกยกเลิกเพื่อกลับไปตรวจข้อมูล','warn',()=>confirmWorkspaceLeave(()=>{
+      if(key!==dataKey()||!storageSet(key+':recovery',JSON.stringify(appData))){toast('เก็บสำเนาไม่ได้ กรุณาส่งออกไฟล์ก่อน',true);return;}
+      location.reload();
+    }),{confirmLabel:'สำรองและโหลดใหม่',cancelLabel:'กลับ'});
+    return;
+  }
+  if(!conflictRemote||conflictOwner!==dataKey())return;
+  const {a,b,changed}=describeConflict(appData,conflictRemote);
+  document.getElementById('sync-local-summary').textContent=a.terms+' เทอม · '+a.courses+' วิชา';
+  document.getElementById('sync-remote-summary').textContent=b.terms+' เทอม · '+b.courses+' วิชา';
+  document.getElementById('sync-difference').textContent='เทอมที่ต่างกัน '+changed+' รายการ (รวมเทอมที่มีเพียงฝั่งเดียว)';
+  openModal('sync-choice-modal');
+};
+const resolveSyncConflict = choice => {
+  if(!['local','remote'].includes(choice)||!conflictRemote||conflictOwner!==dataKey())return;
+  const key=dataKey(), remote=conflictRemote, generation=syncGeneration, base=remotePayload;
+  closeModal('sync-choice-modal');
+  showConfirm(choice==='local'?'ใช้ข้อมูลในเครื่อง?':'ใช้ข้อมูลบนคลาวด์?',
+    'เก็บไฟล์กู้คืนของอีกฝั่งก่อนเปลี่ยนข้อมูลทั้งหมด ไม่มีการรวมเกรดอัตโนมัติ','warn',()=>{
+    const proceed=()=>{
+      if(key!==dataKey()||generation!==syncGeneration||conflictRemote!==remote||remotePayload!==base){toast('ข้อมูลเปลี่ยนแล้ว กรุณาตรวจใหม่',true);return;}
+      const chosen=choice==='local'?appData:remote;
+      const other=choice==='local'?remote:appData;
+      if(!storageSet(key+':recovery',JSON.stringify(other))||!storageSet(key,JSON.stringify(chosen))){
+        toast('เก็บข้อมูลกู้คืนหรือบันทึกไม่ได้ ยังไม่เปลี่ยนข้อมูล',true);return;
+      }
+      if(choice==='remote')applyData(chosen);
+      syncConflict=false;conflictRemote=null;conflictOwner=null;
+      localDirty=choice==='local';setLocalPending(localDirty);
+      if(base!==null && base!==undefined)storageSet(key+':base',base);
+      document.getElementById('btn-resolve-sync').hidden=true;
+      renderApp();
+      if(localDirty){setSyncStatus('syncing','รอซิงก์');flushSync();}else{setSyncStatus('synced','ซิงก์แล้ว');loadData();}
+    };
+    if(typeof confirmWorkspaceLeave==='function')confirmWorkspaceLeave(proceed);else proceed();
+  },{confirmLabel:'ใช้ชุดนี้',cancelLabel:'กลับ',destructive:true});
 };
 const flagConflict = remote => {
-  syncConflict=true;conflictRemote=remote;setSyncStatus('error','ข้อมูลขัดแย้ง');
+  syncConflict=true;conflictRemote=remote;conflictOwner=dataKey();setSyncStatus('error','ข้อมูลขัดแย้ง');
   const button=document.getElementById('btn-resolve-sync');if(button)button.hidden=false;
   document.getElementById('settings-conflict-action').hidden = false;
 };
@@ -581,7 +625,7 @@ const flushSync = async () => {
   if(syncInFlight){await syncInFlight;if(localDirty && !syncConflict)return flushSync();return !localDirty;}
   const ref=getDocRef(), owner=userId, generation=syncGeneration, base=remotePayload;
   if(!localDirty || !ref)return true;
-  if(base===undefined || syncConflict)return false;
+  if(base===undefined || syncConflict || tabConflictKey===dataKey())return false;
   const payload=JSON.stringify(appData);
   if(!syncSizeOK(payload)){setSyncStatus('error','ข้อมูลมีขนาดใหญ่');toast('ข้อมูลเกินขนาดซิงก์ กรุณาส่งออกสำรองและลดข้อมูลก่อนลองใหม่',true);return false;}
   writingPayload=payload;setSyncStatus('syncing','กำลังซิงก์');
@@ -590,11 +634,12 @@ const flushSync = async () => {
       await runTransaction(db,async tx=>{
         const snap=await tx.get(ref), latest=snap.exists()?snap.data().payload??null:null;
         if(latest!==base && latest!==payload)throw Object.assign(new Error('conflict'),{code:'app/conflict'});
-        if(generation!==syncGeneration || userId!==owner)throw new Error('session changed');
+        if(generation!==syncGeneration || userId!==owner || tabConflictKey===dataKey())throw new Error('session changed');
         tx.set(ref,{payload,updatedAt:Date.now(),schemaVersion:2});
       });
       if(generation!==syncGeneration)return false;
       remotePayload=payload;const key=dataKey();if(key)storageSet(key+':base',payload);localDirty=JSON.stringify(appData)!==payload;setLocalPending(localDirty);
+      if(tabConflictKey===dataKey()){setSyncStatus('error','ข้อมูลเปลี่ยนจากอีกแท็บ');return false;}
       setSyncStatus(localDirty?'syncing':'synced',localDirty?'รอซิงก์':'ซิงก์แล้ว');return !localDirty;
     } catch(e) {
       if(generation!==syncGeneration)return false;
@@ -611,11 +656,12 @@ const saveData = ({ requireLocal = false, data = appData } = {}) => {
   bustCache();data.currentTermId=currentTermId;
   const key=dataKey(), payload=JSON.stringify(data);
   if(!key){setSyncStatus('error','ยังไม่ได้เลือกบัญชี');return false;}
+  if(tabConflictKey===key){toast('ข้อมูลจากอีกแท็บเปลี่ยนแล้ว กรุณาตรวจและโหลดใหม่',true);return false;}
   const saved=storageSet(key,payload);
   if (requireLocal && !saved) return false;
   window.unsavedLocal=!saved;
   if(storageGet('guest_mode')==='true'){setSyncStatus(saved?'synced':'error',saved?'เก็บในเครื่อง':'บันทึกไม่ได้');return saved;}
-  localDirty=true;setLocalPending(true);setSyncStatus('syncing','รอซิงก์');clearTimeout(syncTimer);syncTimer=setTimeout(flushSync,700);return saved;
+  localDirty=true;setLocalPending(true);clearTimeout(syncTimer);if(syncConflict){setSyncStatus('error','ข้อมูลขัดแย้ง · เก็บในเครื่อง');return saved;}setSyncStatus('syncing','รอซิงก์');syncTimer=setTimeout(flushSync,700);return saved;
 };
 const loadData = async () => {
   const key=dataKey();if(!key)return;
@@ -637,7 +683,7 @@ const loadData = async () => {
   setSyncStatus('syncing','กำลังโหลด');
   unsubSnapshot=onSnapshot(ref,snap=>{
     if(owner!==userId || generation!==syncGeneration)return;
-    if(snap.metadata.hasPendingWrites)return;
+    if(snap.metadata.hasPendingWrites || tabConflictKey===key)return;
     try{
       const payload=snap.exists()?snap.data().payload??null:null;
       const next=payload?normalizeAppData(JSON.parse(payload)):emptyAppData();
@@ -649,7 +695,7 @@ const loadData = async () => {
       if(syncConflict){if(!conflictRemote || payload!==previousBase)flagConflict(next);return;}
       if(localDirty && payload!==JSON.stringify(appData) && payload!==writingPayload){
         // Existing cloud data wins only after an explicit recovery choice.
-        if(payload!==null && payload!==previousBase){flagConflict(next);return;}
+        if(payload!==previousBase && (payload!==null || previousBase!==undefined)){flagConflict(next);return;}
       }
       if(!localDirty){applyData(next);storageSet(key,JSON.stringify(appData));if(payload!==null)storageSet(key+':base',payload);}
       if(payload===writingPayload && JSON.stringify(appData)===payload){localDirty=false;setLocalPending(false);}
@@ -659,12 +705,23 @@ const loadData = async () => {
   },()=>{setSyncStatus('error','ออฟไลน์ · เก็บในเครื่อง');if(isAppStarted)renderApp();});
 };
 window.addEventListener('online',()=>{if(localDirty&&!syncConflict)flushSync();});
-window.addEventListener('pagehide',()=>{const key=dataKey();if(key&&localDirty)storageSet(key,JSON.stringify(appData));});
+window.addEventListener('storage',event=>{
+  const key=dataKey();
+  if(!key||event.key!==key||event.newValue===JSON.stringify(appData))return;
+  tabConflictKey=key;clearTimeout(syncTimer);syncTimer=null;
+  setSyncStatus('error','ข้อมูลเปลี่ยนจากอีกแท็บ');
+  document.getElementById('btn-resolve-sync').hidden=false;
+  document.getElementById('settings-conflict-action').hidden=false;
+  toast('ข้อมูลเปลี่ยนจากอีกแท็บ กรุณาตรวจข้อมูลก่อนบันทึกต่อ',true);
+});
+window.addEventListener('pagehide',()=>{const key=dataKey();if(key&&localDirty&&tabConflictKey!==key)storageSet(key,JSON.stringify(appData));});
 window.addEventListener('beforeunload',event=>{if(localDirty||window.unsavedLocal||(isAppStarted&&hasWorkspaceDraft())){event.preventDefault();event.returnValue='';}});
 
 document.getElementById('btn-resolve-sync')?.addEventListener('click',showSyncConflict);
+document.getElementById('sync-use-local')?.addEventListener('click',()=>resolveSyncConflict('local'));
+document.getElementById('sync-use-remote')?.addEventListener('click',()=>resolveSyncConflict('remote'));
 document.getElementById('settings-conflict-action').addEventListener('click',showSyncConflict);
-document.getElementById('btn-sync-retry')?.addEventListener('click',()=>{if(syncConflict)showSyncConflict();else if(localDirty)flushSync();else toast('ไม่มีข้อมูลที่รอซิงก์');});
+document.getElementById('btn-sync-retry')?.addEventListener('click',()=>{if(syncConflict||tabConflictKey===dataKey())showSyncConflict();else if(localDirty)flushSync();else toast('ไม่มีข้อมูลที่รอซิงก์');});
 // ─── AUTHENTICATION & APP FLOW ───
 const launchScreen = document.getElementById('launch-screen');
 const finishLaunch = () => {
@@ -857,7 +914,7 @@ const finishLogout = async () => {
   authTransition=false;refreshAuthButtons();showLoginView();
 };
 document.getElementById('btn-logout')?.addEventListener('click', () => {
-  showConfirm('ออกจากระบบ / เปลี่ยนบัญชี', 'ข้อมูลการเรียนในเครื่องจะยังอยู่ ต้องการออกจากระบบหรือไม่?', 'warn', doLogout);
+  confirmWorkspaceLeave(()=>showConfirm('ออกจากระบบ / เปลี่ยนบัญชี', 'ข้อมูลการเรียนในเครื่องจะยังอยู่ ต้องการออกจากระบบหรือไม่?', 'warn', doLogout));
 });
 
 const renderProfile = (user) => {
@@ -1289,7 +1346,8 @@ const confirmDiscardSubject = proceed => {
 // The form lives in the workspace (not a data record) until Save succeeds.
 const draftFormState = form => JSON.stringify([...form.elements].filter(e=>e.name && !['button','submit'].includes(e.type)).map(e=>[e.name,e.value,!!e.validity?.badInput]));
 const openWorkspaceForm = () => currentView === 'calendar' ? document.querySelector('#calendar-planner form:not([hidden])') :
-  currentView === 'dashboard' ? document.querySelector('#fast-course:not([hidden])') : null;
+  currentView === 'dashboard' ? document.querySelector('#fast-course:not([hidden])') :
+  currentView === 'targets' ? document.querySelector('#target-exact-form') : null;
 const workspaceFormDirty = form => !!form && !!form.dataset.baseline && draftFormState(form) !== form.dataset.baseline;
 const modalIsOpen = id => activeModal?.id===id || modalStack.some(entry=>entry.modal.id===id);
 const metadataDraftDirty = () => modalIsOpen('subject-edit-modal') && !!courseEditing &&
@@ -1303,7 +1361,7 @@ window.cancelEditingModal = id => {
   showConfirm('ทิ้งแบบร่างหรือไม่?', 'ข้อมูลที่แก้ไขยังไม่ได้บันทึก','warn',()=>closeModal(id),
     {destructive:true,confirmLabel:'ทิ้งแบบร่าง',cancelLabel:'แก้ไขต่อ'});
 };
-const discardWorkspaceForm = form => { if (!form) return; form.reset(); form.dataset.baseline=draftFormState(form); form.hidden=true; };
+const discardWorkspaceForm = form => { if (!form) return; form.reset(); form.dataset.baseline=draftFormState(form); if(form.id!=='target-exact-form')form.hidden=true; };
 const confirmWorkspaceLeave = proceed => {
   if (isDraftSubject()) { confirmDiscardSubject(proceed); return; }
   if (scoreEditorVisible()) { confirmDiscardScore(() => confirmWorkspaceLeave(proceed)); return; }
@@ -1711,7 +1769,7 @@ const renderApp = () => {
   else if (currentView === 'calendar') renderStudyCalendar();
   else if (currentView === 'settings' && settingsSearch.value) updateSettingsSearch();
   renderRegSyncStatus();
-  document.getElementById('settings-conflict-action').hidden = !syncConflict;
+  document.getElementById('settings-conflict-action').hidden = !syncConflict && tabConflictKey!==dataKey();
   renderSettingsTerms();
   placeDashboardActions();
 };
@@ -1766,7 +1824,7 @@ const scoreInput = (subject, category, item) => `
 
 const privacyNotice = `<div class="privacy-note"><strong>ซ่อนผลการเรียนอยู่</strong>
   <button class="text-link" type="button" onclick="document.getElementById('btn-hide-grades-settings').click()">จัดการการแสดงเกรด</button></div>`;
-let lastGradeChange;
+let lastGradeChange, lastScoreCourse;
 const renderDashboard = () => {
   const subjects = getSubjects(), termR = calcTermGPA(getTerm()), cum = calcCumGPA();
   const priorHowTo = document.getElementById('howto-details');
@@ -1841,6 +1899,7 @@ const renderDashboard = () => {
     document.getElementById('page-description').textContent = termDescription(term);
   }
   const owner = dataKey();
+  const resumeCourse=!gradesHidden&&lastScoreCourse?.owner===owner&&lastScoreCourse.termId===term.id?subjects.find(s=>s.id===lastScoreCourse.subjectId&&!s.quickMode&&s.categories.some(c=>c.items.length<100)):null;
   const sameTerm = dashboard.dataset.term === String(term.id) && bookOwner === owner;
   const oldForm = sameTerm && dashboard.querySelector('#fast-course');
   const adding = !subjects.length || (oldForm && !oldForm.hidden);
@@ -1922,6 +1981,7 @@ const renderDashboard = () => {
         <div class="grade-status" role="status">${gradesHidden ? '' : canUndo ?
         `<span title="${escapeHTML(undo.subject.name)}">บันทึกแล้ว · ${escapeHTML(undo.subject.name)}</span><button type="button" class="text-link" id="undo-grade">ย้อนกลับ</button>` :
         subjects.some(s=>s.quickMode || !s.categories.length) ? 'เลือกเกรดแล้วบันทึกทันที' : ''}</div>
+        ${resumeCourse ? `<button type="button" class="btn btn-outline" data-entry-subject="${resumeCourse.id}">เพิ่มคะแนนต่อ · ${escapeHTML(resumeCourse.name)}</button>` : ''}
         <button type="button" class="text-link" id="plan-from-dashboard">＋ เพิ่มงาน</button>
       </div>
       <div class="course-filters">
@@ -2173,7 +2233,7 @@ const renderStudyCalendar = () => {
   const filters = document.getElementById('study-calendar-filters');
   const feed = document.getElementById('study-calendar-feed');
   const board = document.getElementById('study-month');
-  const schedules = getStudySchedule().filter(e=>e.source==='reg');
+  const schedules = (appData.calendar?.events||[]).map(e=>({...e,source:'reg'}));
   const owner = dataKey(), term = getTerm();
   const planner = document.getElementById('calendar-planner');
   const courses = getSubjects();
@@ -2185,7 +2245,7 @@ const renderStudyCalendar = () => {
   let source = filters.querySelector('[aria-pressed="true"]')?.dataset.calendarSource || 'all';
   const statusControl=document.getElementById('calendar-task-status');
   const monthToggle=document.getElementById('calendar-month-toggle');
-  monthToggle.onclick=()=>{board.hidden=!board.hidden;monthToggle.setAttribute('aria-expanded',String(!board.hidden));monthToggle.textContent=board.hidden?'แสดงปฏิทินเดือน':'ซ่อนปฏิทินเดือน';};
+  monthToggle.onclick=()=>{board.hidden=!board.hidden;monthToggle.setAttribute('aria-expanded',String(!board.hidden));monthToggle.textContent=board.hidden?'แสดงปฏิทินเดือน':'ซ่อนปฏิทินเดือน';if(board.hidden){day='';render();}};
   const courseEvents=()=>getAllDeadlines().map(e=>({...e,source:'course'}));
   const findTask=id=>{for(const subject of courses)for(const category of subject.categories) {
     const item=category.items.find(item=>item.id===Number(id));if(item)return {subject,category,item};
@@ -2205,14 +2265,15 @@ const renderStudyCalendar = () => {
       (status==='all' || (status==='done' ? e.source==='course' && e.completed : e.source==='reg' || !e.completed)));
     events.sort((a,b)=>(a.dl||a.start).localeCompare(b.dl||b.start));
     const key = e => e.dl || dateKey.format(new Date(e.start));
-    const dates = new Set(events.map(key));
-    const selectedEvents = day ? events.filter(e => key(e) === day) : [];
+    const onDay=(e,d)=>e.source==='reg'?calendarEventContainsDay(e,d):e.dl===d;
+    const selectedEvents = day ? events.filter(e=>onDay(e,day)) : [];
     const [year,m] = month.split('-').map(Number);
     const first = new Date(year,m-1,1);
     const label = first.toLocaleDateString('th-TH',{month:'long',year:'numeric'});
     const days = Array.from({length:new Date(year,m,0).getDate()}, (_,i)=>{
       const d = month + '-' + String(i+1).padStart(2,'0');
-      return `<button type="button" data-date="${d}" aria-label="${i+1} ${label}${dates.has(d)?' มีรายการ':''}" aria-pressed="${day===d}" class="${dates.has(d)?'has-event':''}" ${d===today?'aria-current="date"':''}>${i+1}</button>`;
+      const hasEvent=events.some(e=>onDay(e,d));
+      return `<button type="button" data-date="${d}" aria-label="${i+1} ${label}${hasEvent?' มีรายการ':''}" aria-pressed="${day===d}" class="${hasEvent?'has-event':''}" ${d===today?'aria-current="date"':''}>${i+1}</button>`;
     });
     board.innerHTML = `<div class="month-bar"><button data-step="-1" aria-label="เดือนก่อน">‹</button><strong>${label}</strong><button data-step="1" aria-label="เดือนถัดไป">›</button></div>
       <div class="month-days">${['อา','จ','อ','พ','พฤ','ศ','ส'].map(n=>'<span>'+n+'</span>').join('')}${'<i></i>'.repeat(first.getDay())}${days.join('')}</div>
@@ -2222,7 +2283,7 @@ const renderStudyCalendar = () => {
       </div>
       <div class="calendar-day-status" aria-live="polite">${day ? `<span>${dateLabel(day+'T00:00:00+07:00',true)} · ${selectedEvents.length} รายการ</span><button type="button" class="text-link" data-clear-day>ดูทั้งหมด</button>` : '<span>แสดงรายการตามตัวกรอง</span>'}</div>`;
     filters.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.calendarSource===source)));
-    const visible = events.filter(e => !day || key(e)===day);
+    const visible = events.filter(e => day ? onDay(e,day) : (e.source==='course'||e.end.slice(0,10)>=today||status==='all'));
     const selected = day || (month===today.slice(0,7) ? today : month+'-01');
     const previousForm = planner.querySelector('form:not([hidden])');
     const draft = previousForm && plannerTerm === term.id && plannerOwner===owner ?
@@ -2346,13 +2407,19 @@ const renderStudyCalendar = () => {
       };
     }
     const taskRow=e=>e.source==='reg'?renderSchedule(e):`<article class="calendar-task">
-      <div class="calendar-task-summary">${dateBadge(e.dl+'T00:00:00+07:00')}<div class="deadline-detail"><strong>${escapeHTML(e.item)}</strong><small>${escapeHTML(e.subj)} · ${e.completed?'เสร็จแล้ว':e.dl<today?'เลยกำหนด':e.dl===today?'วันนี้':'รอทำ'}</small></div></div>
-      <div class="calendar-task-actions"><button class="btn btn-outline" type="button" data-task-action="toggle" data-task-id="${e.itemId}" aria-label="${e.completed?'ยกเลิกเสร็จแล้ว':'ทำเสร็จ'} ${escapeHTML(e.item)}">${e.completed?'ยังไม่เสร็จ':'ทำเสร็จ'}</button>
-      <button class="btn btn-outline" type="button" data-task-action="edit" data-task-id="${e.itemId}">แก้กำหนด</button>
-      <button class="entry-action" type="button" data-entry-subject="${e.sId}" data-category="${e.categoryId}" data-item="${e.itemId}">คะแนน</button>
-      <button class="entry-action" type="button" data-task-action="remove" data-task-id="${e.itemId}" aria-label="นำ ${escapeHTML(e.item)} ออกจากปฏิทิน">นำออก</button></div></article>`;
+      <div class="calendar-task-summary"><button class="calendar-complete" type="button" data-task-action="toggle" data-task-id="${e.itemId}" aria-pressed="${e.completed}" aria-label="${e.completed?'ยกเลิกเสร็จแล้ว':'ทำเสร็จ'} ${escapeHTML(e.item)}">${e.completed?'✓':'○'}</button>
+      <button type="button" class="calendar-task-title" data-task-action="edit" data-task-id="${e.itemId}"><strong>${escapeHTML(e.item)}</strong><small>${escapeHTML(e.subj)} · ${dateLabel(e.dl+'T00:00:00+07:00')} · ${e.completed?'เสร็จแล้ว':e.dl<today?'เลยกำหนด':e.dl===today?'วันนี้':'รอทำ'}</small></button>
+      <details class="calendar-task-menu"><summary aria-label="คำสั่งเพิ่มเติมสำหรับ ${escapeHTML(e.item)}">⋯</summary><div class="calendar-task-actions">
+      <button class="entry-action" type="button" ${document.documentElement.classList.contains('hide-grades')?'disabled':''} data-entry-subject="${e.sId}" data-category="${e.categoryId}" data-item="${e.itemId}">แก้คะแนน</button>
+      <button class="entry-action" type="button" data-task-action="remove" data-task-id="${e.itemId}" aria-label="นำ ${escapeHTML(e.item)} ออกจากปฏิทิน">นำออกจากปฏิทิน</button></div></details></div></article>`;
     feed.innerHTML = '<h2>'+(day ? dateLabel(day+'T00:00:00+07:00',true) : status==='done'?'เสร็จแล้ว':'กำหนดการ')+'</h2>' +
-      (visible.map(taskRow).join('') || '<p class="dashboard-empty">ไม่มีรายการที่ตรงกับตัวกรอง</p>');
+      (visible.length ? day ? visible.map(taskRow).join('') : [
+        ['เลยกำหนด',visible.filter(e=>e.source==='course'&&!e.completed&&e.dl<today)],
+        ['วันนี้',visible.filter(e=>e.source==='course'&&!e.completed&&e.dl===today||e.source==='reg'&&onDay(e,today))],
+        ['เร็ว ๆ นี้',visible.filter(e=>e.source==='course'&&!e.completed&&e.dl>today||e.source==='reg'&&e.start.slice(0,10)>today)],
+        ['ที่ผ่านมา',visible.filter(e=>e.source==='reg'&&e.end.slice(0,10)<today)],
+        ['เสร็จแล้ว',visible.filter(e=>e.source==='course'&&e.completed)]
+      ].filter(([,items])=>items.length).map(([title,items])=>`<section class="calendar-task-group"><h3>${title}</h3>${items.map(taskRow).join('')}</section>`).join('') : '<p class="dashboard-empty">ไม่มีรายการที่ตรงกับตัวกรอง</p>');
   };
   board.onclick = event => {
     const b = event.target.closest('button');
@@ -2495,8 +2562,8 @@ const renderSubjectsList = () => {
 
   const grid = document.getElementById('subjects-grid');
   const deadlines = new Map();
-  for (const entry of getStudySchedule()) {
-    if (entry.source === 'course' && !deadlines.has(entry.sId)) deadlines.set(entry.sId, entry);
+  for (const entry of getAllDeadlines().filter(e=>!e.completed)) {
+    if (!deadlines.has(entry.sId)) deadlines.set(entry.sId, entry);
   }
   const rows = orderSubjectRows(subjects, subjectSortSelect.value);
   directorySearch.closest('.directory-tools').hidden = directoryFilters.hidden = isReorderMode || !subjects.length;
@@ -2541,7 +2608,7 @@ const renderSubjectsList = () => {
     const gradeClass = gradesHidden ? '' : `subject-card-${g.letter.replace('+', 'plus')}`;
     const meta = `${s.regCode ? escapeHTML(s.regCode) + ' · ' : ''}${s.credits} หน่วยกิต${gradesHidden ? '' : courseResultStatusHtml(s, r.score, ' · ') || ' · ยังไม่มีเกรด'}`;
     return `
-      <${cardTag} class="bento-card col-4 hoverable subject-card ${gradeClass}" data-id="${s.id}" style="animation-delay: ${idx*0.05}s; ${reorderStyle}" ${clickHandler}>
+      <${cardTag} class="bento-card col-4 hoverable subject-card ${gradeClass}" data-id="${s.id}" style="animation-delay: ${Math.min(idx,5)*0.025}s; ${reorderStyle}" ${clickHandler}>
         ${courseIcon(idx)}
         <span class="subject-list-copy">
           <span class="title-md subject-card-name">${escapeHTML(s.name)}</span>
@@ -3100,7 +3167,7 @@ scoreForm.addEventListener('input', () => {
   scoreFeedback.textContent = '';
   updateScorePreview();
 });
-const openScoreEditor = (categoryId, itemId = null, subject = getSubject(), origin = null) => {
+const openScoreEditor = (categoryId, itemId = null, subject = getSubject(), origin = null, repeat = null) => {
   if (document.documentElement.classList.contains('hide-grades')) {
     toast('เปิดการแสดงเกรดในการตั้งค่าก่อนแก้ไขคะแนน', true);
     return;
@@ -3121,7 +3188,9 @@ const openScoreEditor = (categoryId, itemId = null, subject = getSubject(), orig
   }
   scoreEditing = { ...captureCourse(subject, origin), categoryId, itemId, baseline:item && JSON.stringify(item), trigger:document.activeElement };
   const {remaining} = scoreProgress(subject);
-  const values = item || { name:'', score:'', maxScore:100, weight:Math.min(10,Number(remaining.toFixed(6))), deadline:'', locked:true };
+  const values = item || { name:'', score:'', maxScore:repeat?.maxScore ?? 100, weight:Math.min(repeat?.weight ?? 10,Number(remaining.toFixed(6))), deadline:'', locked:true };
+  document.getElementById('score-repeat-option').hidden=!!item;
+  document.getElementById('score-repeat-values').checked=!!repeat;
   for (const [key, input] of Object.entries(scoreFields)) {
     if (key === 'locked') input.checked = values[key];
     else input.value = values[key];
@@ -3205,7 +3274,9 @@ scoreForm.addEventListener('submit', event => {
     scoreFeedback.textContent = 'บันทึกไม่ได้ ข้อมูลยังอยู่ในฟอร์ม กรุณาลองอีกครั้ง';
     return;
   }
+  if(!isDraftSubject())lastScoreCourse={owner:dataKey(),termId:currentTermId,subjectId:subject.id};
   const addNext = !item && event.submitter?.id === 'score-save-next';
+  const repeat=addNext && document.getElementById('score-repeat-values').checked ? {maxScore,weight} : null;
   const nextOrigin = scoreEditing.origin;
   const saveMessage = score === '' ? 'บันทึก ' + updated.name + ' ไว้รอคะแนนแล้ว' : 'บันทึกคะแนนแล้ว';
   closeScoreEditor();
@@ -3214,7 +3285,7 @@ scoreForm.addEventListener('submit', event => {
     if (saved) toast(saveMessage);
     if (addNext) {
       const nextCategory = destination.items.length<100 ? destination : subject.categories.find(c=>c.items.length<100);
-      if (nextCategory) openScoreEditor(nextCategory.id,null,subject,nextOrigin);
+      if (nextCategory) openScoreEditor(nextCategory.id,null,subject,nextOrigin,repeat);
     }
     return;
   }
@@ -3228,7 +3299,7 @@ scoreForm.addEventListener('submit', event => {
   else if (saved) toast(saveMessage);
   if (addNext) {
     const nextCategory = destination.items.length<100 ? destination : subject.categories.find(c=>c.items.length<100);
-    if (nextCategory) openScoreEditor(nextCategory.id,null,subject);
+    if (nextCategory) openScoreEditor(nextCategory.id,null,subject,null,repeat);
   }
 });
 scoreDelete.addEventListener('click', () => {
@@ -3630,27 +3701,30 @@ const renderTargetView = () => {
   document.getElementById('page-description').textContent = termDescription(getTerm())+' · เหลือประเมิน '+remCr+' หน่วยกิต';
   targetSummary.innerHTML = `<div class="target-hero planner-hero">
     <div class="planner-scope" role="group" aria-label="ประเภทเป้าหมาย"><button type="button" data-goal-scope="term" aria-pressed="${goalScope==='term'}">GPA เทอมนี้</button><button type="button" data-goal-scope="cum" aria-pressed="${goalScope==='cum'}">GPAX สะสม</button></div>
-    <div class="target-hero-summary"><div class="target-hero-label" id="target-gpa-label">${goalScope==='cum'?'GPAX':'GPA'} เป้าหมาย</div><div class="target-hero-number grade-letter">${hasSubjects || fixedCredits ? `<form id="target-exact-form" class="target-exact-form"><label class="sr-only" for="target-gpa-exact">กรอกเป้าหมาย GPA ระหว่าง 0 ถึง 4</label><input id="target-gpa-exact" type="number" inputmode="decimal" min="0" max="4" step="0.01" required value="${currentTarget.toFixed(2)}" aria-describedby="target-exact-help"><button class="btn btn-outline" type="submit">ใช้เป้าหมาย</button></form><output id="target-gpa-output" class="sr-only">${currentTarget.toFixed(2)}</output>` : `<span id="target-gpa-output">${currentTarget.toFixed(2)}</span>`}<small>จาก 4.00</small></div>${hasSubjects || fixedCredits ? '<p id="target-exact-help" class="planner-note">พิมพ์แล้วกดใช้เป้าหมาย หรือเลือกค่าด้านล่าง</p>' : ''}</div>
+    <div class="target-hero-summary"><div class="target-hero-label" id="target-gpa-label">${goalScope==='cum'?'GPAX':'GPA'} เป้าหมาย</div><div class="target-hero-number grade-letter">${hasSubjects || fixedCredits ? `<form id="target-exact-form" class="target-exact-form"><label class="sr-only" for="target-gpa-exact">กรอกเป้าหมาย GPA ระหว่าง 0 ถึง 4</label><input id="target-gpa-exact" name="goal" type="number" inputmode="decimal" min="0" max="4" step="0.01" required value="${currentTarget.toFixed(2)}" aria-describedby="target-exact-help"><button class="btn btn-outline" type="submit">ใช้เป้าหมาย</button></form><output id="target-gpa-output" class="sr-only">${currentTarget.toFixed(2)}</output>` : `<span id="target-gpa-output">${currentTarget.toFixed(2)}</span>`}<small>จาก 4.00</small></div>${hasSubjects || fixedCredits ? '<p id="target-exact-help" class="planner-note">พิมพ์แล้วกดใช้เป้าหมาย หรือเลือกค่าด้านล่าง</p>' : ''}</div>
     ${hasSubjects || fixedCredits ? `<div class="target-hero-range"><input hidden class="target-gpa-slider grade-letter" id="target-gpa-range" type="range" min="0" max="4" step="0.01" value="${currentTarget.toFixed(2)}" style="--target-progress:${currentTarget/4*100}%" aria-labelledby="target-gpa-label" aria-valuetext="${currentTarget.toFixed(2)} จาก 4.00"><div class="gpa-presets">${['2.50','3.00','3.25','3.50'].map(v=>`<button type="button" data-gpa="${v}" aria-pressed="${Number(v)===currentTarget}">${v}</button>`).join('')}</div></div>` : ''}
     <p role="status" class="target-hero-explanation grade-letter ${result.feasible?'':'target-unreachable'}">${goalCopy}</p>
     <div class="planner-metrics grade-letter"><div><small>ผลที่บันทึกครบ</small><strong>${fixedCredits} หน่วยกิต</strong></div><div><small>สูงสุดตามเงื่อนไข</small><strong>${format(result.max)}</strong></div><div><small>ส่วนต่างสูงสุดจากเป้า</small><strong>${result.max===null?'–':delta(result.max)}</strong></div></div>
     <p class="planner-note">${goalScope==='cum'?'รวมผลจริงจากทุกเทอมและจำลองเฉพาะวิชาที่ยังรอผลในเทอมที่เลือก':'จำลองเฉพาะวิชาที่รอผลในเทอมนี้'} · ไม่รวมวิชาที่ไม่คิด GPA</p>
     ${!hasSubjects ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="startSubjectDraft()">เพิ่มวิชาแรก</button><button class="btn btn-outline" type="button" onclick="openBuuImport()">เชื่อมต่อ BUU REG</button></div>` : !rem.length ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="switchView('analytics')">ดูผลวิเคราะห์</button><button class="btn btn-outline" type="button" onclick="document.getElementById('term-select').focus()">เปลี่ยนเทอม</button></div>` : ''}
   </div>`;
+  const goalForm=document.getElementById('target-exact-form');
+  if(goalForm?.elements)goalForm.dataset.baseline=draftFormState(goalForm);
   const selected=rows.filter(r=>r.allowed.includes(r.lock)).length;
   const invalidLocks=rows.filter(r=>r.lock && !r.allowed.includes(r.lock)).length;
+  const sameCredits=rem.length>0&&rem.every(c=>c.credits===rem[0].credits);
   const planLabels = {'กระจายระดับเกรด':'กระจาย','เน้นเกรดสูงในวิชาหน่วยกิตมาก':'หน่วยกิตมาก','เน้นเกรดสูงในวิชาหน่วยกิตน้อย':'หน่วยกิตน้อย','คะแนนสูงสุดภายใต้เงื่อนไข':'สูงสุด'};
   document.getElementById('target-list-container').innerHTML = rem.length ? `<div class="target-list planner-list">
     <div class="planner-list-heading"><div><h2>เปรียบเทียบแผนเกรด</h2><p>ดูทุกแผนพร้อมกัน · เลือกเกรดในแถวรายวิชาเพื่อล็อกและคำนวณใหม่</p></div><button type="button" class="btn btn-outline" data-clear-forecast ${selected||invalidLocks?'':'disabled'}>ล้างที่ล็อก (${selected+invalidLocks})</button></div>
     <p class="planner-note">จำลองจากหน่วยกิตและผลจริง ไม่ประเมินความยากของวิชา และไม่แก้เกรดจริง · แผนที่ล็อกจะบันทึกแยกตามเทอม</p>
     ${invalidLocks?'<p class="planner-note">เกรดที่เคยล็อกบางวิชาไม่สอดคล้องกับคะแนนล่าสุด จึงใช้ช่วงเกรดที่เป็นไปได้แทน กรุณาเลือกใหม่</p>':''}
-    ${result.plans.some(p=>p.name.includes('หน่วยกิต'))?'<p class="planner-note">แผนหน่วยกิตมาก/น้อยเน้นเกรดสูงในวิชาที่มีหน่วยกิตมาก/น้อยตามลำดับ</p>':''}
+     ${!sameCredits&&result.plans.some(p=>p.name.includes('หน่วยกิต'))?'<p class="planner-note">แผนหน่วยกิตมาก/น้อยเน้นเกรดสูงในวิชาที่มีหน่วยกิตมาก/น้อยตามลำดับ</p>':''}
     <div class="planner-plans planner-matrix-wrap">
       <table class="planner-matrix" style="--plan-count:${result.plans.length}">
         <caption class="sr-only">เปรียบเทียบ GPA ผลต่างจากเป้า และเกรดรายวิชาของทุกแผน</caption>
         <colgroup><col class="planner-course-col">${result.plans.map(()=>'<col>').join('')}</colgroup>
-        <thead><tr><th scope="col">รายวิชา / ล็อกเกรด</th>${result.plans.map(plan=>`<th scope="col" class="planner-plan"><h3 title="${escapeHTML(plan.name)}"><span aria-hidden="true">${planLabels[plan.name] || 'แผน'}</span><span class="sr-only">${escapeHTML(plan.name)}</span></h3><strong class="planner-plan-gpa">${format(plan.gpa)}</strong><p class="planner-plan-state ${plan.reaches?'':'target-unreachable'}">${plan.reaches?'ถึงเป้า':'ไม่ถึงเป้า'}<br>${delta(plan.gpa)}</p></th>`).join('')}</tr></thead>
-        <tbody>${rem.map((course,i)=>`<tr><th scope="row"><strong>${escapeHTML(course.name)}</strong><small>${course.credits} นก. · +1 แต้ม = GPA +${(course.credits/result.credits).toFixed(3)}</small><select data-forecast="${course.id}" aria-label="เกรดคาดการณ์ ${escapeHTML(course.name)}"><option value="">อัตโนมัติ</option>${rows[i].allowed.map(g=>`<option value="${g}" ${rows[i].lock===g?'selected':''}>${g} (ล็อก)</option>`).join('')}</select></th>${result.plans.map(plan=>`<td><strong>${plan.grades[i]}</strong></td>`).join('')}</tr>`).join('')}</tbody>
+        <thead><tr><th scope="col">รายวิชา / ล็อกเกรด</th>${result.plans.map((plan,index)=>`<th scope="col" class="planner-plan"><h3 title="${escapeHTML(plan.name)}"><span aria-hidden="true">${sameCredits && index>0 && plan.reaches ? 'ทางเลือก '+index : planLabels[plan.name] || 'แผน'}</span><span class="sr-only">${escapeHTML(plan.name)}</span></h3><strong class="planner-plan-gpa">${format(plan.gpa)}</strong><p class="planner-plan-state ${plan.reaches?'':'target-unreachable'}">${plan.reaches?'ถึงเป้า':'ไม่ถึงเป้า'}<br>${delta(plan.gpa)}</p></th>`).join('')}</tr></thead>
+        <tbody>${rem.map((course,i)=>`<tr><th scope="row"><button type="button" class="planner-course-link" data-plan-course="${course.id}">${escapeHTML(course.name)}</button><small>${course.credits} นก. · +1 แต้ม = GPA +${(course.credits/result.credits).toFixed(3)}</small><select data-forecast="${course.id}" aria-label="เกรดคาดการณ์ ${escapeHTML(course.name)}"><option value="">อัตโนมัติ</option>${rows[i].allowed.map(g=>`<option value="${g}" ${rows[i].lock===g?'selected':''}>${g} (ล็อก)</option>`).join('')}</select></th>${result.plans.map(plan=>`<td><strong>${plan.grades[i]}</strong></td>`).join('')}</tr>`).join('')}</tbody>
       </table>
     </div>
     ${result.plans.length<3&&result.feasible?'<p class="planner-note">แสดงเฉพาะแผนที่แตกต่างกันและถึงเป้า จำนวนแผนอาจน้อยลงเมื่อมีข้อจำกัดหรือล็อกเกรด</p>':''}
@@ -3675,7 +3749,7 @@ targetSummaryBox.addEventListener('submit', event => {
 });
 targetSummaryBox.addEventListener('click', event => {
   const scopeButton=event.target.closest('[data-goal-scope]');
-  if(scopeButton){goalScope=scopeButton.dataset.goalScope;renderTargetView();targetSummaryBox.querySelector('[data-goal-scope="'+goalScope+'"]')?.focus({preventScroll:true});return;}
+  if(scopeButton){if(scopeButton.dataset.goalScope===goalScope)return;confirmWorkspaceLeave(()=>{goalScope=scopeButton.dataset.goalScope;renderTargetView();targetSummaryBox.querySelector('[data-goal-scope="'+goalScope+'"]')?.focus({preventScroll:true});});return;}
   const button = event.target.closest('[data-gpa]');
   if (!button) return;
   const range = document.getElementById('target-gpa-range');
@@ -3729,19 +3803,28 @@ forecastBox.addEventListener('change',event=>{
   const select=event.target.closest('[data-forecast]');
   if(!select||targetRangeOwner!==dataKey()||targetRangeTerm!==currentTermId)return;
   const id=Number(select.dataset.forecast), term=getTerm(), previous=term.forecastGrades;
+  const chosen=select.value;
+  const update=()=>{
   const locks={...previous};
-  if(select.value && GRADES.includes(select.value))locks[id]=select.value;else delete locks[id];
+  if(chosen && GRADES.includes(chosen))locks[id]=chosen;else delete locks[id];
   term.forecastGrades=locks;
   if(!saveData({requireLocal:true})){if(previous===undefined)delete term.forecastGrades;else term.forecastGrades=previous;toast('บันทึกแผนไม่ได้ กรุณาลองอีกครั้ง',true);}
   renderTargetView();playUiMotion(forecastBox, 'update');forecastBox.querySelector('[data-forecast="'+id+'"]')?.focus({preventScroll:true});
+  };
+  if(workspaceFormDirty(openWorkspaceForm())){select.value=previous?.[id]||'';confirmWorkspaceLeave(update);}else update();
 });
 forecastBox.addEventListener('click',event=>{
+  const courseButton=event.target.closest('[data-plan-course]');
+  if(courseButton){switchView('subject',Number(courseButton.dataset.planCourse));return;}
   if(!event.target.closest('[data-clear-forecast]'))return;
   if(targetRangeOwner!==dataKey()||targetRangeTerm!==currentTermId)return;
   const term=getTerm(),previous=term.forecastGrades;
+  const clear=()=>{
   delete term.forecastGrades;
   if(!saveData({requireLocal:true})){term.forecastGrades=previous;toast('บันทึกแผนไม่ได้ กรุณาลองอีกครั้ง',true);}
   renderTargetView();playUiMotion(forecastBox, 'update');forecastBox.querySelector('[data-forecast]')?.focus({preventScroll:true});
+  };
+  confirmWorkspaceLeave(clear);
 });
 
 const getAllDeadlines = () => {
@@ -3883,8 +3966,9 @@ const renderAnalytics = () => {
     <ul class="analytics-grades-list">${segments.map(({grade,count,color}) => `<li><span class="analytics-grade-dot" style="background:${color}" aria-hidden="true"></span><strong>${grade}</strong><span>${count} วิชา</span></li>`).join('')}</ul>
   ` : '<p class="analytics-empty">ยังไม่มีเกรดจริงสำหรับเทอมนี้</p>';
 
-  const excluded = term.subjects.filter(subject => subject.quickMode && subject.quickGrade && GP[subject.quickGrade] == null).length;
-  const pending = term.subjects.length - termGrades.length - excluded;
+  const excluded = term.subjects.filter(subject=>excludedFromGpa(subject)).length;
+  const pending = term.subjects.filter(subject=>!isFinalized(subject)&&!excludedFromGpa(subject)).length;
+  const gpaCourseCount=termGrades.filter(({subject})=>subject.credits>0).length;
   document.getElementById('analytics-grade-note').textContent = [
     pending > 0 ? `รอผลจริง ${pending} วิชา` : '',
     excluded > 0 ? `ผลที่ไม่นับ GPA ${excluded} วิชา` : ''
@@ -3901,7 +3985,7 @@ const renderAnalytics = () => {
   const empty = !term.subjects.length;
   insight.innerHTML = `<div><strong>${empty ? 'เทอมนี้ยังไม่มีรายวิชา' :
     pending ? 'รอผล ' + pending + ' วิชา' : 'มีผลครบแล้ว'}</strong>
-    <small>${[comparison,empty ? 'เพิ่มวิชาเพื่อเริ่มติดตาม GPA' : 'ใช้คำนวณ GPA ' + termGrades.length + ' จาก ' + term.subjects.length + ' วิชา'].filter(Boolean).map(escapeHTML).join(' · ')}</small></div>
+    <small>${[comparison,empty ? 'เพิ่มวิชาเพื่อเริ่มติดตาม GPA' : 'ใช้คำนวณ GPA ' + gpaCourseCount + ' จาก ' + term.subjects.length + ' วิชา'].filter(Boolean).map(escapeHTML).join(' · ')}</small></div>
     <button type="button" class="btn btn-outline">${empty ? 'เพิ่มวิชา' : pending ? 'ดูวิชาที่รอผล' : 'ดูรายวิชา'}</button>`;
   insight.querySelector('button').onclick = () => {
     if (empty) { switchView('dashboard'); return; }
@@ -4029,16 +4113,49 @@ document.getElementById('backup-export-download').addEventListener('click', () =
   document.getElementById('backup-export-feedback').textContent = 'ส่งไฟล์สำรองไปยังรายการดาวน์โหลดแล้ว';
 });
 const preserveCurrent = () => { const key=dataKey();if(!key)return false;return storageSet(key+':recovery',JSON.stringify(appData)); };
-const mergeImported = imported => {
-  let combined;try{combined=normalizeAppData({...appData,calendar:imported.calendar || appData.calendar,terms:[...appData.terms,...imported.terms],currentTermId});}catch{toast('รวมข้อมูลไม่ได้ จำนวนเทอมหรือวิชาเกินที่รองรับ',true);return;}
-  if(!preserveCurrent()){toast('เก็บสำเนาชุดเดิมไม่ได้ กรุณาส่งออกก่อนนำเข้า',true);return;}
-  if (!saveData({ requireLocal:true, data:combined })) {
-    toast('บันทึกไฟล์สำรองที่นำเข้าไม่ได้ ข้อมูลเดิมยังอยู่', true);
-    return;
+const importName = value => String(value||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+const importCourseKey = course => course.regCode ? 'reg:'+course.regCode : 'name:'+importName(course.name);
+const backupImportPlan = (current, incoming) => {
+  const terms=JSON.parse(JSON.stringify(current.terms));
+  const stats={newTerms:0,newCourses:0,skippedCourses:0,matchedTerms:0,calendarSkipped:!!current.calendar&&!!incoming.calendar};
+  for(const incomingTerm of incoming.terms){
+    const keys=new Set(incomingTerm.subjects.map(importCourseKey));
+    const match=terms.find(term=>
+      !(term.regAccountKey&&incomingTerm.regAccountKey&&term.regAccountKey!==incomingTerm.regAccountKey) &&
+      !(term.regTermKey&&incomingTerm.regTermKey&&term.regTermKey!==incomingTerm.regTermKey) && (
+      (incomingTerm.regTermKey && term.regTermKey===incomingTerm.regTermKey && (!term.regAccountKey||!incomingTerm.regAccountKey||term.regAccountKey===incomingTerm.regAccountKey)) ||
+      (importName(term.name)===importName(incomingTerm.name) &&
+        (term.id===incomingTerm.id || term.subjects.some(course=>keys.has(importCourseKey(course))))) ));
+    if(!match){terms.push(JSON.parse(JSON.stringify(incomingTerm)));stats.newTerms++;stats.newCourses+=incomingTerm.subjects.length;continue;}
+    stats.matchedTerms++;
+    const existing=new Set(match.subjects.map(importCourseKey));
+    for(const course of incomingTerm.subjects){
+      const key=importCourseKey(course);
+      if(existing.has(key)||match.subjects.some(old=>importName(old.name)===importName(course.name)&&(!old.regCode||!course.regCode))){stats.skippedCourses++;continue;}
+      const copy=JSON.parse(JSON.stringify(course));
+      const lock=incomingTerm.forecastGrades?.[course.id];
+      if(match.subjects.some(old=>old.id===copy.id))copy.id=generateId();
+      match.subjects.push(copy);existing.add(key);stats.newCourses++;
+      if(GRADES.includes(lock)) (match.forecastGrades ||= {})[copy.id]=lock;
+    }
   }
-  applyData(combined);
-  switchView('dashboard');
-  toast('นำเข้าเป็นเทอมใหม่แล้ว ข้อมูลเดิมยังอยู่');
+  return {data:{...current,calendar:current.calendar||incoming.calendar||null,terms},stats};
+};
+const mergeImported = imported => {
+  let combined,stats;try{const plan=backupImportPlan(appData,imported);stats=plan.stats;combined=normalizeAppData({...plan.data,currentTermId});}catch{toast('รวมข้อมูลไม่ได้ จำนวนเทอมหรือวิชาเกินที่รองรับ',true);return;}
+  if(!stats.newTerms&&!stats.newCourses&&(!imported.calendar||appData.calendar)){toast('ไม่มีข้อมูลใหม่ รายการซ้ำถูกข้ามทั้งหมด');return;}
+  if(!preserveCurrent()){toast('เก็บสำเนาชุดเดิมไม่ได้ กรุณาส่งออกก่อนนำเข้า',true);return;}
+  if (!saveData({ requireLocal:true, data:combined })) {toast('บันทึกไฟล์สำรองที่นำเข้าไม่ได้ ข้อมูลเดิมยังอยู่', true);return;}
+  applyData(combined);switchView('dashboard');toast('นำเข้า '+stats.newCourses+' วิชา · ข้ามรายการซ้ำ '+stats.skippedCourses+' วิชา');
+};
+const previewBackupImport = (imported,title) => {
+  const owner=dataKey(),before=JSON.stringify(appData),{stats}=backupImportPlan(appData,imported);
+  const message='เทอมใหม่ '+stats.newTerms+' · วิชาใหม่ '+stats.newCourses+' · วิชาซ้ำหรือชื่อเดียวกันที่ข้าม '+stats.skippedCourses+' · เทอมที่รวม '+stats.matchedTerms+
+    (stats.calendarSkipped?' · คงปฏิทินเดิม':'')+' ข้อมูลเดิมไม่ถูกแทนที่';
+  showConfirm(title,message,'add',()=>confirmWorkspaceLeave(()=>{
+    if(owner!==dataKey()||before!==JSON.stringify(appData)){toast('ข้อมูลเปลี่ยนแล้ว กรุณานำเข้าใหม่เพื่อตรวจรายการ',true);return;}
+    mergeImported(imported);
+  }),{confirmLabel:'รวมเฉพาะรายการใหม่',cancelLabel:'ยกเลิก'});
 };
 document.getElementById('btn-restore')?.addEventListener('click',()=>document.getElementById('backup-upload').click());
 document.getElementById('backup-upload')?.addEventListener('change',async e=>{
@@ -4046,8 +4163,7 @@ document.getElementById('backup-upload')?.addEventListener('change',async e=>{
   if(f.size>2000000){toast('ไฟล์สำรองต้องไม่เกิน 2 MB',true);return;}
   try{
     const imported=normalizeAppData(JSON.parse(await f.text()), { strictDeadlines:true });
-    const count=imported.terms.reduce((a,t)=>a+t.subjects.length,0);
-    showConfirm('นำเข้าไฟล์สำรอง',`พบ ${imported.terms.length} เทอม ${count} วิชา ต้องการนำเข้าเป็นเทอมใหม่โดยเก็บข้อมูลเดิมไว้หรือไม่?`,'add',()=>mergeImported(imported));
+    previewBackupImport(imported,'ตรวจไฟล์สำรองก่อนนำเข้า');
   }catch(error){
     toast(error.code === 'INVALID_DEADLINE' ? error.message : 'ไฟล์ข้อมูลไม่ถูกต้องหรือเกินจำนวนที่รองรับ ข้อมูลเดิมไม่เปลี่ยนแปลง', true);
   }
@@ -4055,7 +4171,7 @@ document.getElementById('backup-upload')?.addEventListener('change',async e=>{
 document.getElementById('btn-import-guest')?.addEventListener('click',()=>{
   if(storageGet('guest_mode')==='true'){toast('เข้าสู่ระบบ Google ก่อนนำเข้าข้อมูล Guest',true);return;}
   try{const raw=storageGet('st_data:guest');if(!raw){toast('ไม่มีข้อมูล Guest ในเครื่องนี้');return;}const data=normalizeAppData(JSON.parse(raw));
-    showConfirm('นำเข้าข้อมูล Guest',`เพิ่ม ${data.terms.length} เทอมจาก Guest เข้าบัญชีนี้หรือไม่? ข้อมูล Guest เดิมจะยังอยู่`,'add',()=>mergeImported(data));
+    previewBackupImport(data,'ตรวจข้อมูล Guest ก่อนนำเข้า');
   }catch{toast('ข้อมูล Guest อ่านไม่ได้',true);}
 });
 document.getElementById('btn-recovery')?.addEventListener('click',()=>{

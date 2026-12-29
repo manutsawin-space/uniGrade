@@ -20,3 +20,10 @@ test('date-only Bangkok cutoff and ICS all-day exclusive end',async()=>{
  assert.match(ics,/DTSTART;VALUE=DATE:20270602\r\nDTEND;VALUE=DATE:20270603/);
  assert.equal(collectCalendarEvents({term},{now:new Date('2027-06-03T00:00:00+07:00')}).length,0);
 });
+import {calendarEventContainsDay} from '../buu-calendar.js';
+test('calendar marks every day of a multi-day REG event including date-only end',()=>{
+ const event={start:'2027-05-01T10:00:00+07:00',end:'2027-05-04T00:00:00+07:00'};
+ assert.equal(calendarEventContainsDay(event,'2027-04-30'),false);
+ for(const day of ['2027-05-01','2027-05-02','2027-05-03','2027-05-04'])assert.equal(calendarEventContainsDay(event,day),true);
+ assert.equal(calendarEventContainsDay(event,'2027-05-05'),false);
+});

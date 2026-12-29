@@ -39,3 +39,10 @@ test('property check: plans respect locks and weighted credits for 500 inputs',(
     assert.equal(r.feasible,r.max>=goal-1e-9);assert.equal(new Set(r.plans.map(p=>p.grades.join(','))).size,r.plans.length);
   }
 });
+test('equal credits show distinct grade distributions rather than only permutations',()=>{
+ const courses=Array.from({length:4},()=>({credits:3}));
+ const r=run(courses);assert.equal(r.plans.length,3);
+ assert.equal(new Set(r.plans.map(p=>p.grades.slice().sort().join(','))).size,3);
+ assert.ok(r.plans.some(p=>p.grades.includes('A')&&p.grades.includes('B')));
+ verify(r,courses,3.5);
+});

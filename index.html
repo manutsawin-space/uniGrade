@@ -69,7 +69,7 @@
 <link rel="stylesheet" href="unigrade-pwa.css?v=54">
 <!-- Shared theme and controls precede screen-specific rules. -->
 <link rel="stylesheet" href="design-system.css?v=1">
-<link rel="stylesheet" href="burapha.css?v=43">
+<link rel="stylesheet" href="burapha.css?v=44">
 <link rel="stylesheet" href="access.css?v=4">
 <link rel="stylesheet" href="pdf-report.css?v=1">
 <link rel="stylesheet" href="motion.css?v=3">
@@ -271,6 +271,19 @@
   <div class="gemini-log-actions"><p id="gemini-log-meta"></p><button type="button" class="text-link" id="gemini-log-delete">ลบรายการนี้</button></div>
   <div id="gemini-log-result" class="gemini-result"></div>
  </div>
+</div>
+
+<div id="sync-choice-modal" class="modal-overlay detail-screen settings-screen" hidden aria-hidden="true">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="sync-choice-title">
+    <button type="button" class="screen-back" onclick="closeModal('sync-choice-modal')">← กลับ</button>
+    <h2 class="modal-title" id="sync-choice-title">เลือกข้อมูลที่จะเก็บ</h2>
+    <p id="sync-difference" role="status"></p>
+    <div class="sync-choice-grid">
+      <section><h3>ข้อมูลในเครื่องนี้</h3><p id="sync-local-summary"></p><button type="button" id="sync-use-local" class="btn btn-outline">ใช้ข้อมูลในเครื่อง</button></section>
+      <section><h3>ข้อมูลบนคลาวด์</h3><p id="sync-remote-summary"></p><button type="button" id="sync-use-remote" class="btn btn-outline">ใช้ข้อมูลบนคลาวด์</button></section>
+    </div>
+    <p>ระบบเก็บข้อมูลอีกฝั่งเป็นสำเนากู้คืนก่อนเปลี่ยนชุดข้อมูล</p>
+  </div>
 </div>
 
 <div id="calendar-export-modal" class="modal-overlay detail-screen settings-screen" hidden aria-hidden="true">
@@ -1039,6 +1052,7 @@
           <button type="button" class="text-link danger-color" id="score-item-delete" hidden>ลบรายการ</button>
         </div>
       </details>
+      <label class="score-repeat-option" id="score-repeat-option"><input id="score-repeat-values" type="checkbox"> ใช้คะแนนเต็มและน้ำหนักเดิมเมื่อเพิ่มต่อ</label>
       <div class="score-editor-actions">
         <p class="detail-feedback" id="score-editor-feedback" role="status"></p>
         <button type="button" class="btn btn-outline" id="cancel-inline-score">ยกเลิก</button>
@@ -1184,7 +1198,7 @@
 <script type="module" src="liquid-glass.js?v=9"></script>
 <script type="module" src="zaki-dock.js?v=2"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-79');
+  import('./app.js?v=pwa-studio-80');
 </script>
 </body>
 </html>

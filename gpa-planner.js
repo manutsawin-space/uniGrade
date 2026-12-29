@@ -39,17 +39,37 @@ export function buildGpaPlans({ fixedPoints, fixedCredits, courses, goal, gradeP
     }
     return choices;
   };
-  const candidates=[0,1,2].map(mode=>({
+  const equalCredits=rows.length>0&&rows.every(r=>r.credits===rows[0].credits);
+  const balanced=make(0);
+  let candidates=[0,1,2].map(mode=>({
     name:['กระจายระดับเกรด','เน้นเกรดสูงในวิชาหน่วยกิตมาก','เน้นเกรดสูงในวิชาหน่วยกิตน้อย'][mode],
-    grades:make(mode)
+    grades:mode===0?balanced:make(mode)
   }));
+  if(equalCredits){
+    // Same credits: use distinct grade distributions, not just permutations of the same set.
+    const mix=balanced.slice(), alternatives=[];
+    for(let i=0;i<rows.length&&alternatives.length<2;i++){
+      const high=rows[i].allowed[rows[i].allowed.indexOf(mix[i])-1];
+      if(!high)continue;
+      for(let j=rows.length-1;j>i;j--){
+        const low=rows[j].allowed[rows[j].allowed.indexOf(mix[j])+1];
+        if(!low || (goal>=2.5&&gradePoints[low]<2))continue;
+        const next=mix.slice();next[i]=high;next[j]=low;
+        if(!enough(total(next)))continue;
+        mix[i]=high;mix[j]=low;
+        alternatives.push({name:'ทางเลือก '+(alternatives.length+1),grades:mix.slice()});break;
+      }
+    }
+    candidates=[candidates[0],...alternatives,...candidates.slice(1).map((c,i)=>({...c,name:'ทางเลือก '+(i+1+alternatives.length)}))];
+  }
   const seen=new Set(), plans=[];
   for (const candidate of candidates) {
-    const key=candidate.grades.join('|');
+    const key=(equalCredits?candidate.grades.slice().sort():candidate.grades).join('|');
     if (seen.has(key)) continue;
     seen.add(key);
     const points=total(candidate.grades);
     plans.push({...candidate,gpa:points/credits,reaches:enough(points)});
+    if(plans.length===3)break;
   }
   return {credits,max,min,feasible:true,plans};
 }

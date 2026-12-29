@@ -29,6 +29,12 @@ test('dashboard weighting/credits draft is also protected',()=>{
  assert.equal(leave,1);assert.equal(form.elements[1].value,'2027-01-02');
  confirm();assert.equal(leave,2);
 });
+test('GPA input draft cannot be discarded silently when switching views',()=>{
+ form.id='target-exact-form';form.hidden=false;runGuard("currentView='targets'");
+ form.dataset.baseline=runGuard('draftFormState(openWorkspaceForm())');form.elements[0].value='3.67';
+ runGuard('confirmWorkspaceLeave(done)');assert.equal(leave,2);confirm();assert.equal(leave,3);assert.equal(form.hidden,false);
+ assert.equal(runGuard('hasWorkspaceDraft()'),false);
+});
 // Run the real popstate callback and simulate the indexed history traversal.
 let listener,go=[],restored=0,dirty=true,answer;
 const location={hash:'#view=subjects&term=2'},history={state:{unigradeIndex:2},go:n=>go.push(n),replaceState(s,_,hash){this.state=s;location.hash=hash;},pushState(s,_,hash){this.state=s;location.hash=hash;}};

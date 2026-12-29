@@ -41,7 +41,7 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
    await tap('[data-score-id="'+pending.id+'"]');await field('earned').fill('19');await tap('#cancel-inline-score');await p.locator('#custom-modal').waitFor();await tap('#cm-cancel');assert.equal(await field('earned').inputValue(),'19');
    await nav('calendar');await p.locator('#custom-modal').waitFor();await tap('#cm-cancel');assert.equal(await field('earned').inputValue(),'19');
    await tap('#cancel-inline-score');await tap('#cm-confirm');assert.equal((await list()).find(i=>i.id===pending.id).score,0);
-   await nav('calendar');await p.locator('#calendar-jump-date').fill('2027-07-05');await tap('#view-calendar [data-item="'+pending.id+'"]');
+   await nav('calendar');await p.locator('#calendar-jump-date').fill('2027-07-05');await p.locator('.calendar-task').filter({has:p.locator('[data-item="'+pending.id+'"]')}).locator('summary').click();await tap('#view-calendar [data-item="'+pending.id+'"]');
    await p.locator('#subject-score-editor').waitFor();assert.equal(await field('deadline').inputValue(),'2027-07-05');assert.ok(await options.getAttribute('open')!==null);
    if(width===390&&theme==='light'){await p.locator('#toast-container .toast').waitFor({state:'hidden'});await p.screenshot({path:'tests/evidence/score-calendar-edit.jpg',quality:86,animations:'disabled'});}
    await field('deadline').fill('2027-07-06');await save();assert.equal(await p.locator('#study-month').getAttribute('data-day'),'2027-07-06');assert.equal((await list()).find(i=>i.id===pending.id).deadline,'2027-07-06');

@@ -42,7 +42,7 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
  await tap('[data-plan=midterm]');assert.equal(await p.locator('#calendar-planner [name=date]').inputValue(),'2027-07-06');
  assert.equal(await p.locator('#calendar-planner [name=title]').inputValue(),'Calendar UX sample');
  await tap('#calendar-planner form button[type=submit],#calendar-planner form button:not([type])');await p.getByText('Calendar UX sample',{exact:true}).first().waitFor();
- assert.equal(await p.locator('#study-month').getAttribute('data-day'),'2027-07-06');await size('#view-calendar .entry-action');
+ assert.equal(await p.locator('#study-month').getAttribute('data-day'),'2027-07-06');await size('#view-calendar .calendar-complete');
  if(width===390&&theme==='light'){await p.locator('#study-month').scrollIntoViewIfNeeded();await p.screenshot({path:'tests/evidence/mobile-ux-calendar.png',animations:'disabled'});}
  const task=p.locator('.calendar-task').filter({hasText:'Calendar UX sample'});
  await task.locator('[data-task-action="edit"]').click();
@@ -57,7 +57,7 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
  await p.locator('#calendar-task-status').selectOption('pending');
  await edited.waitFor();
  await tap('#calendar-month-toggle');assert.equal(await p.locator('#study-month').isVisible(),false);await tap('#calendar-month-toggle');
- await tap('#view-calendar [data-item]');await p.locator('#subject-score-editor').waitFor();await tap('#subject-score-editor .screen-back');await tap('[data-clear-day]');assert.equal(await p.locator('#study-month').getAttribute('data-day'),'');
+ await tap('#view-calendar .calendar-task-menu summary');await tap('#view-calendar .calendar-task-menu[open] [data-item]');await p.locator('#subject-score-editor').waitFor();await tap('#subject-score-editor .screen-back');if(await p.locator('[data-clear-day]').count())await tap('[data-clear-day]');assert.equal(await p.locator('#study-month').getAttribute('data-day'),'');
  await navigate('analytics');await navigate('settings');await navigate('dashboard');
  assert.deepEqual(errors,[]);console.log('PASS',width,theme,'draft, score, target, lock, date, task, edit and navigation');await ctx.close();
  }

@@ -21,7 +21,7 @@ run(src.slice(src.indexOf('const scoreLabel = value =>'),src.indexOf('function s
 check('stylesheet and planner module versions are included in the offline shell',()=>{
   const sw=fs.readFileSync(path.join(__dirname,'../unigrade-sw.js'),'utf8');
   const links=[...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m=>m[1]);
-  assert.ok(links.indexOf('design-system.css?v=1')<links.indexOf('burapha.css?v=43'));
+  assert.ok(links.indexOf('design-system.css?v=1')<links.indexOf('burapha.css?v=44'));
   assert.ok(links.includes('access.css?v=4'));
   assert.ok(sw.includes("'./assets/bangsaen-aerial.webp'"));
   for(const link of links){assert.ok(fs.existsSync(path.join(__dirname,'..',link.split('?')[0])));assert.ok(sw.includes("'./"+link+"'"))}
@@ -305,6 +305,37 @@ check('storage keys separate guest and accounts',()=>{run(`storageSet('guest_mod
        return appData === previous && !localDirty && storageGet(dataKey()+':recovery') === JSON.stringify(previous);
      } finally { localStorage.setItem = impl; }
    })()`),true);
+ });
+ check('backup import merges matching term without duplicating or overwriting grades',()=>{
+   assert.equal(run(`(()=>{
+     const local={terms:[{id:1,name:'Term',subjects:[{id:2,name:'Math',regCode:'123456',quickGrade:'A'}]}]};
+     const incoming={terms:[{id:1,name:'Term',subjects:[{id:2,name:'Math',regCode:'123456',quickGrade:'F'},{id:3,name:'Science',regCode:'654321'}]}]};
+     const first=backupImportPlan(local,incoming),second=backupImportPlan(first.data,incoming);
+     return [first.stats.newCourses,first.stats.skippedCourses,second.stats.newCourses,first.data.terms[0].subjects[0].quickGrade,second.data.terms.length].join('|');
+   })()`),'1|1|0|A|1');
+ });
+ check('backup import keeps same-name REG courses with different codes and leaves current calendar intact',()=>{
+   assert.equal(run(`(()=>{
+     const local={calendar:{name:'local'},terms:[{id:10,name:'Term',subjects:[{id:2,name:'Math',regCode:'123456'}]}]};
+     const imported={calendar:{name:'incoming'},terms:[{id:10,name:'Term',subjects:[{id:3,name:'Math',regCode:'654321'}]}]};
+     const plan=backupImportPlan(local,imported);return [plan.stats.newCourses,plan.stats.calendarSkipped,plan.data.calendar.name,local.terms[0].subjects.length].join('|');
+   })()`),'1|true|local|1');
+ });
+ check('backup import never merges distinct known REG accounts',()=>{
+   assert.equal(run(`(()=>{
+     const local={terms:[{id:1,name:'Term',regAccountKey:'a'.repeat(64),regTermKey:'1/2569',subjects:[{id:2,name:'Math'}]}]};
+     const incoming={terms:[{id:1,name:'Term',regAccountKey:'b'.repeat(64),regTermKey:'1/2569',subjects:[{id:2,name:'Math'}]}]};
+     return backupImportPlan(local,incoming).data.terms.length;
+   })()`),2);
+ });
+ check('forecast survives ID collision across terms without modifying actual grade',()=>{
+   assert.equal(run(`(()=>{
+     const data=normalizeAppData({terms:[{id:1,subjects:[{id:2}]},{id:3,forecastGrades:{2:'B'},subjects:[{id:2,quickMode:true,quickGrade:'A'}]}]});
+     const t=data.terms[1],course=t.subjects[0];return [t.forecastGrades[course.id],course.quickGrade,course.id!==2].join('|');
+   })()`),'B|A|true');
+ });
+ check('tab conflict blocks writes before mutation can reach storage',()=>{
+   assert.equal(run(`(()=>{const key=dataKey(),before=storageGet(key);tabConflictKey=key;try{return saveData({requireLocal:true})===false&&storageGet(key)===before;}finally{tabConflictKey=null;}})()`),true);
  });
  check('CSV import keeps existing data and does not queue sync when local save fails',()=>{
    assert.equal(run(`(()=>{
