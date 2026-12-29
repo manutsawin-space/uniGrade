@@ -34,6 +34,8 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
    assert.match(await p.locator('#weight-help').innerText(),/รอคะแนน/);assert.equal(await options.getAttribute('open'),null);
    if(width===390){await p.locator('#inline-score-editor').scrollIntoViewIfNeeded();await p.screenshot({path:'tests/evidence/score-simple-'+theme+'.jpg',quality:86,animations:'disabled'});}
    await tap('.score-more-options summary');await field('deadline').fill('2027-07-05');
+   const deadlineFits=await field('deadline').evaluate(e=>{const r=e.getBoundingClientRect(), l=e.closest('label').getBoundingClientRect();return r.left>=l.left-2&&r.right<=l.right+2&&Math.abs(r.width-l.width)<2;});assert.ok(deadlineFits,'score date field aligns with its label');
+
    await save();let rows=await list();assert.equal(rows.length,3);const pending=rows.find(i=>i.category===25);assert.equal(pending.score,'');assert.equal(pending.weight,70);assert.equal(pending.deadline,'2027-07-05');
    await tap('[data-score-id="'+pending.id+'"]');assert.equal(await field('earned').inputValue(),'');assert.ok(await options.getAttribute('open')!==null);
    await field('earned').fill('0');await p.locator('#score-editor-categories').selectOption('24');await save();
