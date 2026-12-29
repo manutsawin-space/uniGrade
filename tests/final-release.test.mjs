@@ -33,7 +33,7 @@ test('render failure is visible and retry recovers without writing data',()=>{
   broken=false;el('workspace-retry').click();assert.equal(banner.hidden,true);assert.equal(retries,2);assert.equal(writes,0);
 });
 test('final shell uses matching versions of each changed runtime file',()=>{
-  for(const asset of ['burapha.css?v=46','interaction.css?v=6','app.js?v=pwa-studio-85']){
+  for(const asset of ['burapha.css?v=46','interaction.css?v=7','app.js?v=pwa-studio-86']){
     assert.ok(html.includes(asset));assert.ok(shell.includes('./'+asset));
   }
 });
@@ -50,4 +50,13 @@ test('startup screens prioritize adding a course and do not fake grades',()=>{
   assert.match(source,/appData\.terms\.every\(t=>!t\.subjects\.length\)/);
   assert.match(html,/class="workspace-start analytics-start"[\s\S]*?onclick="openCourseCreate\(\)"/);
   assert.match(css,/analytics-no-courses \.analytics-content\s*\{\s*display:none!important/);
+});
+test('course creation keeps cancel and normal save as a comfortable action pair',()=>{
+  const markup=source.slice(source.indexOf('const courseCreateForm ='),source.indexOf('const courseCodeExists'));
+  assert.match(markup,/class="course-primary-actions"[^>]*><button type="button"[^>]*data-course-cancel[^>]*>ยกเลิก<\/button><button type="submit"[^>]*>บันทึกวิชา/);
+  assert.ok(markup.indexOf('บันทึกวิชา')<markup.indexOf('data-add-next'),'ordinary save remains the default submit');
+  assert.match(markup,/class="course-secondary-actions"[\s\S]*data-add-next[\s\S]*data-course-advanced/);
+  assert.match(html,/class="subject-draft-actions col-12"[\s\S]*class="course-primary-actions"><button[^>]*id="btn-cancel-subject"[\s\S]*id="btn-save-subject"/);
+  assert.match(css,/\.course-primary-actions\s*\{[\s\S]*?gap:12px/);
+  assert.match(css,/\.course-primary-actions \.btn\s*\{[\s\S]*?min-height:52px!important/);
 });
