@@ -109,7 +109,7 @@ check('GPA target page renders with and without pending courses',()=>{
       term.subjects = []; bustCache();
     }
   })()`),/วิชาทดสอบ/);
-  assert.match(elements.get('page-description').textContent,/เหลือประเมิน 3 หน่วยกิต/);
+  assert.match(elements.get('target-summary-box').innerHTML,/รอผล 3 หน่วยกิต/);
   assert.match(elements.get('target-summary-box').innerHTML,/type="range"[^>]*min="0" max="4" step="0\.01"/);
   assert.match(elements.get('target-summary-box').innerHTML,/aria-labelledby="target-gpa-label"/);
   run(`(()=>{ const term=getTerm(); term.subjects=[normalizeSubject({id:21,name:'Finished',credits:3,quickMode:true,quickGrade:'A',categories:[]})]; bustCache(); renderTargetView(); term.subjects=[]; bustCache(); })()`);
@@ -123,9 +123,9 @@ check('zero-credit unassessed courses do not appear fully assessed',()=>{
 });
 check('GPA targets separate current term and cumulative goals',()=>{
   run("appData.gpaTarget = 3.5; appData.gpaxTarget=3.25; goalScope='term'; renderTargetView()");
-  assert.match(elements.get('target-summary-box').innerHTML,/GPA เป้าหมาย[\s\S]*3\.50/);
+  assert.match(elements.get('target-summary-box').innerHTML,/เป้าหมาย GPA[\s\S]*3\.50/);
   run("goalScope='cum'; renderTargetView()");
-  assert.match(elements.get('target-summary-box').innerHTML,/GPAX เป้าหมาย[\s\S]*3\.25/);
+  assert.match(elements.get('target-summary-box').innerHTML,/เป้าหมาย GPAX[\s\S]*3\.25/);
   run("goalScope='term'; appData.gpaTarget=3; appData.gpaxTarget=3; renderTargetView()");
 });
 check('planner treats I/IP as pending and W/S/U as non-GPA; partial score limits grade range',()=>{
