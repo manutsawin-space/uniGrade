@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --check app.js && node tests/regression.cjs && node tests/focus-regression.cjs && node tests/workspace-safety.cjs && node tests/course-create.cjs && node tests/dashboard-render.cjs && node --test tests/gpa-planner.test.mjs tests/buu-*.test.mjs tests/calendar-workspace.test.mjs tests/draft-recovery.test.mjs tests/css-consolidation.test.mjs"
+    "test": "node --check app.js && node tests/regression.cjs && node tests/focus-regression.cjs && node tests/workspace-safety.cjs && node tests/course-create.cjs && node tests/dashboard-render.cjs && node --test tests/gpa-planner.test.mjs tests/buu-*.test.mjs tests/calendar-workspace.test.mjs tests/draft-recovery.test.mjs tests/css-consolidation.test.mjs tests/final-release.test.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.114",

@@ -139,7 +139,7 @@
   html body #score-editor-form > * { min-width:0; }
   html body #score-editor-form .score-inline-heading { margin:0; font:700 18px/1.4 var(--body); color:var(--ink); }
   html body #subject-score-editor #score-inline-heading { display:none; }
-  html body #score-editor-form label:not(.detail-toggle) { font-size:13px; display:grid; gap:5px; min-width:0; order:0; }
+  html body #score-editor-form label:not(.detail-toggle,.score-repeat-option) { font-size:13px; display:grid; gap:5px; min-width:0; order:0; }
   html body #score-editor-form .w-input {
     box-sizing:border-box; width:100%; min-width:0; min-height:48px; font-size:16px!important;
     padding:9px 10px; border:1px solid var(--border-strong); border-radius:var(--control-radius); background:var(--paper); color:var(--ink);
@@ -218,4 +218,80 @@
   @media (max-width:900px) {
     #main-app .analytics-report-actions .btn { flex:1 1 0; padding-inline:8px; white-space:normal; }
   }
+}
+
+/* Final release: aligned task surfaces, no shared grid-row stretching, and
+   consistent control grouping. The calendar toolbar and agenda are independent. */
+@media screen {
+  #main-app #view-calendar { gap:16px; align-items:start; }
+  #main-app #view-calendar .calendar-toolbar {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:start; min-width:0;
+  }
+  #main-app #view-calendar #calendar-planner { min-width:0; margin:0; }
+  #main-app #view-calendar .calendar-toolbar #calendar-month-toggle { min-height:44px; white-space:normal; }
+  #main-app #view-calendar .calendar-agenda-pane { display:grid; gap:10px; min-width:0; align-content:start; }
+  #main-app #view-calendar .study-calendar-filters { max-width:none; }
+  #main-app #view-calendar .study-calendar-filters .btn { min-height:44px; }
+  #main-app #view-calendar .calendar-status-label { margin:0; }
+  #main-app #view-calendar .study-calendar-feed { margin:0; min-height:0; overflow:visible; }
+  #main-app #view-calendar .buu-actions { margin:0; gap:8px; flex-wrap:wrap; }
+  #main-app #view-calendar .buu-actions .btn { min-height:44px; flex:1 1 140px; }
+  #main-app #view-calendar #study-month { margin:0; min-width:0; }
+  #main-app #view-dashboard .agenda-head-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  #main-app #view-dashboard .ledger-agenda .reg-panel-head { flex-wrap:wrap; align-items:center; gap:6px; }
+  #main-app #view-dashboard .agenda-head-actions button { min-height:44px; padding-inline:6px; white-space:nowrap; }
+  #main-app #view-dashboard .ledger-shortcuts .grade-status:empty { display:none; }
+  #main-app #view-settings .settings-body { align-items:start; }
+  #main-app #view-settings .settings-directory { align-self:start; }
+  #main-app #view-subject #categories-container .cat-box { padding:0; }
+  #main-app #view-subject #categories-container .cat-header { min-height:64px; margin:0; padding:12px 14px; }
+  #main-app #view-subject #categories-container .cat-title { min-width:0; overflow-wrap:anywhere; }
+  #main-app #view-subject #categories-container .cat-title small { font-size:12px; }
+  html body #score-editor-form .score-repeat-option {
+    display:flex; align-items:center; gap:10px; min-height:44px; margin:0; padding:6px 0; font-size:13px; line-height:1.5;
+  }
+  html body #score-editor-form .score-repeat-option[hidden] { display:none!important; }
+  html body #score-editor-form .score-repeat-option input { flex:0 0 20px; width:20px; height:20px; margin:0; }
+  html body #score-editor-form .score-repeat-option span { min-width:0; }
+  #main-app .target-exact-form { flex:1 1 100%; }
+  #main-app .target-exact-form .target-scale { font:500 13px/1.5 var(--body); color:var(--ink2); }
+  #main-app #view-targets .target-hero-number { margin-top:6px; }
+  #main-app .gpa-presets { margin-top:0; }
+  #main-app .planner-list-heading { flex-wrap:wrap; }
+  #main-app .planner-list-heading > div { flex:1 1 220px; min-width:0; }
+  #main-app .planner-matrix:has(colgroup col:nth-child(2):last-child) .planner-course-col { width:66%; }
+  #main-app .workspace-render-error { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin:0 0 14px; padding:14px; border:1px solid var(--border-strong); background:var(--paper); border-radius:var(--control-radius); color:var(--ink); }
+  #main-app .workspace-render-error[hidden] { display:none!important; }
+  #main-app .workspace-render-error p { margin:4px 0 0; color:var(--ink2); font-size:13px; }
+  #main-app .workspace-render-error .btn { min-height:44px; }
+  #main-app :is(.course-create-form,.calendar-toolbar,.calendar-agenda-pane,.score-repeat-option) { min-width:0; }
+}
+@media screen and (max-width:900px) {
+  #main-app #view-calendar { grid-template-columns:minmax(0,1fr); grid-template-rows:auto; gap:12px; }
+  #main-app #view-calendar .calendar-toolbar { grid-template-columns:minmax(0,1fr); gap:8px; }
+  #main-app #view-subject #categories-container .cat-header { padding:10px 12px; min-height:60px; }
+  #main-app .planner-matrix:has(colgroup col:nth-child(2):last-child) .planner-course-col { width:64%; }
+  #main-app .planner-matrix .planner-plan h3 { min-height:0; }
+  #main-app .course-create-actions .text-link { min-height:44px; }
+}
+
+@media screen {
+  #main-app .analytics-hero .analytics-report-actions {
+    grid-column:1/-1; padding-top:12px; margin:4px 0 0; border-top:1px solid var(--border); justify-content:flex-start;
+  }
+  #main-app .analytics-hero-current { border-color:var(--border); }
+  html body #score-editor-form .score-save-next {
+    justify-self:stretch; border:1px solid var(--border-strong); border-radius:var(--control-radius); background:var(--paper);
+  }
+  #main-app .course-create-form { align-items:end; }
+  #main-app .course-create-form :is(input,select) { width:100%; min-width:0; }
+  #main-app .course-create-form .quick-course-optional { grid-column:1/-1; }
+}
+@media screen and (min-width:901px) {
+  #main-app #directory-create-mount .course-create-form { grid-template-columns:minmax(0,2fr) minmax(90px,.7fr) minmax(120px,1fr); }
+  #main-app #directory-create-mount .course-create-form .fast-mode { grid-column:auto; }
+}
+@media screen and (max-width:900px) {
+  #main-app .analytics-hero .analytics-report-actions { gap:6px; }
+  #main-app .analytics-hero .analytics-report-actions .btn { flex:1 1 0; }
 }

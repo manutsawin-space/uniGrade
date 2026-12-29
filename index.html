@@ -65,12 +65,12 @@
 <link rel="stylesheet" href="legacy-layout.css?v=1">
 <!-- Shared theme and controls precede screen-specific rules. -->
 <link rel="stylesheet" href="design-system.css?v=1">
-<link rel="stylesheet" href="burapha.css?v=45">
+<link rel="stylesheet" href="burapha.css?v=46">
 <link rel="stylesheet" href="access.css?v=4">
 <link rel="stylesheet" href="pdf-report.css?v=1">
 <link rel="stylesheet" href="motion.css?v=3">
 <link rel="stylesheet" href="zaki-dock.css?v=2">
-<link rel="stylesheet" href="interaction.css?v=3">
+<link rel="stylesheet" href="interaction.css?v=4">
 </head>
 <body>
 
@@ -557,7 +557,7 @@
       </button>
       <button type="button" class="text-link" id="btn-cancel-subject" hidden>ยกเลิก</button>
     </div>
-    <button type="button" class="screen-back calendar-back" onclick="switchView('dashboard')"><span aria-hidden="true">←</span> ภาพรวม</button>
+    <aside id="workspace-render-error" class="workspace-render-error no-print" hidden role="alert"><div><strong>แสดงหน้านี้ไม่สำเร็จ</strong><p>ลองเปิดหน้านี้ใหม่ ข้อมูลที่บันทึกไว้จะไม่ถูกลบ</p></div><button type="button" class="btn btn-outline" id="workspace-retry">ลองอีกครั้ง</button></aside>
     <aside id="draft-recovery-banner" class="draft-recovery-banner no-print" hidden><span>มีแบบร่างที่ยังไม่ได้บันทึก</span><button type="button" class="btn btn-outline" id="btn-draft-recovery">กู้แบบร่าง</button></aside>
     <div class="page-heading no-print">
       <div>
@@ -721,11 +721,11 @@
             <strong class="analytics-hero-value" id="analytics-term-gpa">–</strong>
             <p id="analytics-term-credits"></p>
           </div>
+          <div class="analytics-report-actions" role="group" aria-label="รายงานผลการเรียน">
+            <button type="button" class="btn btn-outline" onclick="document.getElementById('btn-export-pdf').click()">ส่งออก PDF</button>
+            <button type="button" class="btn btn-outline" onclick="document.getElementById('btn-share').click()">แชร์ผลการเรียน</button>
+          </div>
         </section>
-        <div class="analytics-report-actions" role="group" aria-label="รายงานผลการเรียน">
-          <button type="button" class="btn btn-outline" onclick="document.getElementById('btn-export-pdf').click()">ส่งออก PDF</button>
-          <button type="button" class="btn btn-outline" onclick="document.getElementById('btn-share').click()">แชร์ผลการเรียน</button>
-        </div>
         <section id="analytics-next" aria-label="สถานะผลการเรียน"></section>
         <section class="analytics-panel analytics-gpa-panel" aria-labelledby="analytics-trend-title">
           <header><h2 id="analytics-trend-title">แนวโน้ม GPA</h2><p>ดูผลจริงตามลำดับเทอม</p></header>
@@ -763,9 +763,12 @@
     </div>
 
     <section id="view-calendar" class="calendar-view hide-on-print" style="display:none;" aria-hidden="true">
-    <section id="calendar-planner" aria-label="เพิ่มกำหนดการ"></section>
-    <button type="button" id="calendar-month-toggle" class="btn btn-outline" aria-controls="study-month" aria-expanded="true">ซ่อนปฏิทินเดือน</button>
+    <div class="calendar-toolbar">
+      <section id="calendar-planner" aria-label="เพิ่มกำหนดการ"></section>
+      <button type="button" id="calendar-month-toggle" class="btn btn-outline" aria-controls="study-month" aria-expanded="true">ซ่อนปฏิทินเดือน</button>
+    </div>
     <section id="study-month" aria-label="ปฏิทินรายเดือน"></section>
+    <div class="calendar-agenda-pane" aria-label="รายการกำหนดการ">
     <div id="study-calendar-filters" class="study-calendar-filters" role="group" aria-label="กรองกำหนดการ">
       <button type="button" class="btn btn-outline" data-calendar-source="all" aria-pressed="true">ทั้งหมด</button>
       <button type="button" class="btn btn-outline" data-calendar-source="course" aria-pressed="false">งานและสอบ</button>
@@ -776,6 +779,7 @@
     <div class="buu-actions">
       <button type="button" class="btn btn-accent" onclick="openCalendarExport()">ส่งออกปฏิทิน</button>
       <button type="button" class="btn btn-outline" id="calendar-reg-action" data-reg-update onclick="updateRegNow('calendar')">อัปเดตปฏิทิน</button>
+    </div>
     </div>
     </section>
 
@@ -1059,7 +1063,7 @@
           <button type="button" class="text-link danger-color" id="score-item-delete" hidden>ลบรายการ</button>
         </div>
       </details>
-      <label class="score-repeat-option" id="score-repeat-option"><input id="score-repeat-values" type="checkbox"> ใช้คะแนนเต็มและน้ำหนักเดิมเมื่อเพิ่มต่อ</label>
+      <label class="score-repeat-option" id="score-repeat-option"><input id="score-repeat-values" type="checkbox"><span>ใช้คะแนนเต็มและน้ำหนักเดิมเมื่อเพิ่มต่อ</span></label>
       <div class="score-editor-actions">
         <p class="detail-feedback" id="score-editor-feedback" role="status"></p>
         <button type="button" class="btn btn-outline" id="cancel-inline-score">ยกเลิก</button>
@@ -1205,7 +1209,7 @@
 <script type="module" src="liquid-glass.js?v=9"></script>
 <script type="module" src="zaki-dock.js?v=2"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-82');
+  import('./app.js?v=pwa-studio-83');
 </script>
 </body>
 </html>
