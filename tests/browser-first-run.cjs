@@ -15,8 +15,20 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
     await page.locator('.term-welcome.workspace-start').waitFor();
     assert.equal(await page.locator('#fast-course').isVisible(),false);
     await page.locator('#toggle-course').click();await page.locator('#fast-course').waitFor();
+    const assertPair=async selector=>{
+      const bounds=await page.locator(selector).evaluate(row=>{const [a,b]=[...row.children].map(e=>e.getBoundingClientRect());return {aHeight:a.height,bHeight:b.height,gap:b.left-a.right,sameRow:Math.abs(a.top-b.top)<2,fit:row.scrollWidth<=row.clientWidth+2};});
+      assert.ok(bounds.aHeight>=49&&bounds.bHeight>=49&&bounds.gap>=9&&bounds.sameRow&&bounds.fit,selector+': '+JSON.stringify(bounds));
+    };
+    await assertPair('#fast-course .course-primary-actions');
     await page.locator('#fast-course [data-course-cancel]').click();assert.equal(await page.locator('#fast-course').isVisible(),false);
     await navigate('subjects');await page.locator('.directory-start').waitFor();assert.equal(await page.locator('#btn-toggle-reorder').isVisible(),false);
+    await page.locator('#btn-add-subject').click();await assertPair('#directory-course-form .course-primary-actions');
+    await page.locator('#directory-course-form [name=course]').fill('Synthetic course');
+    await page.locator('#directory-course-form [data-course-advanced]').click();
+    await page.locator('#view-subject.subject-is-draft').waitFor();await assertPair('.subject-draft-actions .course-primary-actions');
+    await page.locator('#btn-cancel-subject').click();await page.locator('#custom-modal').waitFor();await assertPair('#custom-modal .confirm-actions');
+    await page.locator('#cm-cancel').click();await page.locator('#btn-cancel-subject').click();await page.locator('#cm-confirm').click();
+    await page.locator('#view-subjects').waitFor();
     await navigate('targets');await page.locator('.goal-start').waitFor();
     await navigate('analytics');await page.locator('.analytics-start').waitFor();assert.equal(await page.locator('.analytics-content').isVisible(),false);
     await navigate('calendar');await page.locator('.calendar-start-action').waitFor();
