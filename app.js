@@ -734,19 +734,20 @@ const finishLaunch = () => {
   if (launchScreen.classList.contains('launch-leaving')) return;
   document.getElementById('launch-status').textContent = 'พร้อมใช้งาน';
   launchScreen.classList.add('launch-leaving');
-  setTimeout(() => { launchScreen.hidden = true; }, 520);
+  setTimeout(() => { launchScreen.hidden = true; }, 360);
 };
 function showLaunchRecovery() {
   if (isAppStarted) return;
+  document.getElementById('launch-status').classList.remove('sr-only');
   document.getElementById('launch-status').textContent = 'เชื่อมต่อเพื่อตรวจสอบบัญชีไม่ได้';
   document.getElementById('launch-actions').hidden = false;
   launchScreen.classList.add('launch-error');
 }
 const showLoginView = () => {
-  launchScreen.hidden = true;
   document.getElementById('login-view').hidden = false;
   document.getElementById('main-app').style.display = 'none';
   document.getElementById('pin-entry-view').style.display = 'none';
+  finishLaunch();
 };
 document.getElementById('launch-retry').addEventListener('click', () => location.reload());
 document.getElementById('launch-login').addEventListener('click', showLoginView);
@@ -1843,7 +1844,10 @@ const courseCreateForm = (id,open,gradesHidden,code='')=>`<form id="${id}" ${ope
   <label class="fast-mode"><span class="field-name">การประเมิน</span><select name="mode"><option value="">คะแนนย่อย</option><option value="pending">รอเกรด</option>${gradesHidden?'':ENTRY_GRADES.map(g=>`<option value="${g}">${g}</option>`).join('')}</select></label>
   <details class="quick-course-optional" ${code?'open':''}><summary>รหัสวิชา (ถ้ามี)</summary><label><span class="sr-only">รหัสวิชา</span><input name="regCode" inputmode="numeric" pattern="[0-9]{6,12}" maxlength="12" placeholder="กรอกรหัสวิชา"></label></details>
   <p class="course-create-feedback" role="status"></p>
-  <div class="course-create-actions"><button type="submit" class="btn btn-accent">บันทึกวิชา</button><button type="submit" class="btn btn-outline" data-add-next>บันทึกและเพิ่มต่อ</button><button type="button" class="text-link" data-course-advanced>ตั้งค่าคะแนนก่อนบันทึก</button><button type="button" class="text-link" data-course-cancel>ยกเลิก</button></div>
+  <div class="course-create-actions">
+    <div class="course-primary-actions"><button type="button" class="btn btn-outline" data-course-cancel>ยกเลิก</button><button type="submit" class="btn btn-accent">บันทึกวิชา</button></div>
+    <div class="course-secondary-actions"><button type="submit" class="text-link" data-add-next>บันทึกและเพิ่มต่อ</button><button type="button" class="text-link" data-course-advanced>ตั้งค่าคะแนนก่อนบันทึก</button></div>
+  </div>
 </form>`;
 const courseCodeExists=(term,code)=>!!code&&term.subjects.some(s=>s.regCode===code);
 const bindCourseCreate = ({form,toggle,view,term,owner,values={},baseline,onSaved})=>{
@@ -1861,7 +1865,7 @@ const bindCourseCreate = ({form,toggle,view,term,owner,values={},baseline,onSave
     const finish=()=>{discardWorkspaceForm(form);setOpen(false);};
     if(workspaceFormDirty(form))showConfirm('ทิ้งแบบร่างรายวิชา?', 'ข้อมูลที่กรอกยังไม่ได้บันทึก','warn',finish,{destructive:true,confirmLabel:'ทิ้งแบบร่าง',cancelLabel:'กรอกต่อ'});else finish();
   };
-  if(toggle)toggle.onclick=()=>form.hidden?setOpen(true):close();
+  if(toggle)toggle.onclick=()=>{if(form.hidden){setOpen(true);form.scrollIntoView?.({block:"nearest"});}else close();};
   form.querySelector('[data-course-cancel]').onclick=close;
   form.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close();}};
   const read=()=>{
@@ -1971,7 +1975,7 @@ const renderDashboard = () => {
   const resumeCourse=!gradesHidden&&lastScoreCourse?.owner===owner&&lastScoreCourse.termId===term.id?subjects.find(s=>s.id===lastScoreCourse.subjectId&&!s.quickMode&&s.categories.some(c=>c.items.length<100)):null;
   const sameTerm = dashboard.dataset.term === String(term.id) && bookOwner === owner;
   const oldForm = sameTerm ? dashboard.querySelector('#fast-course') : null;
-  const adding = !subjects.length || (oldForm && !oldForm.hidden);
+  const adding = !!(oldForm && !oldForm.hidden);
   const undo = lastGradeChange;
   const canUndo = !gradesHidden && undo && undo.owner === owner && undo.term === term &&
     subjects.includes(undo.subject) && undo.subject.quickMode && undo.subject.quickGrade === undo.after;
@@ -1983,6 +1987,7 @@ const renderDashboard = () => {
   const keepCode = oldForm?.elements?.regCode?.value || '';
   const filter = sameTerm ? dashboard.querySelector('#find-course')?.value || '' : '';
   dashboard.dataset.term = term.id;
+  dashboard.dataset.empty = String(!subjects.length);
   bookOwner = owner;
   pageHeading.querySelector('.dashboard-actions')?.remove();
   dashboard.innerHTML = `
@@ -1992,12 +1997,12 @@ const renderDashboard = () => {
     </div>
 
     <section class="record-sheet" aria-label="สรุปผลการเรียน">
-      ${gradesHidden ? privacyNotice : !subjects.length ? `<div class="term-welcome">
-        <h2>เพิ่มรายวิชาเทอมนี้</h2>
-        <p>${cum.gpa === null ? 'เริ่มจากรายวิชาเดียวก็ได้' : 'GPA สะสม ' + cum.gpa.toFixed(2)} · ตรวจข้อมูล REG ได้ก่อนบันทึก</p>
-        <div class="welcome-actions"><button class="record-plan-btn" id="start-manual" type="button">กรอกวิชาเอง</button></div>
-        <small class="welcome-offline" ${navigator.onLine ? 'hidden' : ''}>ออฟไลน์อยู่ กรอกวิชาเองได้ทันที</small>
-      </div>` : `<div class="record-cell record-primary">
+      ${!subjects.length ? `<div class="term-welcome workspace-start">
+        <span class="workspace-start-icon" aria-hidden="true">${UI_ICONS.book}</span>
+        <div class="workspace-start-copy"><h2>เพิ่มรายวิชาเทอมนี้</h2><p>เริ่มบันทึกคะแนนและวางแผนเกรดด้วยรายวิชาแรก</p>
+        <div class="workspace-start-actions"><button class="btn btn-accent" id="toggle-course" type="button" aria-controls="fast-course" aria-expanded="${adding}">เพิ่มวิชา</button><button class="btn btn-outline" type="button" onclick="updateRegNow()" data-reg-update>นำเข้าจาก BUU REG</button></div>
+        <small class="welcome-offline" ${navigator.onLine ? 'hidden' : ''}>ออฟไลน์อยู่ กรอกวิชาเองได้ทันที</small></div>
+      </div>` : gradesHidden ? privacyNotice : `<div class="record-cell record-primary">
         <span class="record-label">GPA ภาคเรียนนี้</span>
         <strong class="record-value grade-letter">${termR.gpa === null ? '–' : termR.gpa.toFixed(2)}</strong>
         ${termR.gpa !== null && goal > 0 ? `<div class="record-bar" aria-hidden="true"><span style="width:${pct.toFixed(1)}%"></span></div><small class="record-sub">${termR.gpa >= goal ? (remainingCount ? "ถึงเป้าตอนนี้" : "ถึงเป้าหมายแล้ว") : "อีก " + (goal - termR.gpa).toFixed(2) + " ถึงเป้า"}</small>` : `<small class="record-sub">${subjects.length ? 'ยังไม่มีเกรด' : 'ยังไม่มีรายวิชาในภาคเรียนนี้'}</small>`}
@@ -2044,7 +2049,7 @@ const renderDashboard = () => {
         <div class="grade-status" role="status">${gradesHidden ? '' : canUndo ?
         `<span title="${escapeHTML(undo.subject.name)}">บันทึกแล้ว · ${escapeHTML(undo.subject.name)}</span><button type="button" class="text-link" id="undo-grade">ย้อนกลับ</button>` :
         subjects.some(s=>s.quickMode || !s.categories.length) ? 'เลือกเกรดแล้วบันทึกทันที' : ''}</div>
-        ${resumeCourse ? `<button type="button" class="btn btn-outline" data-entry-subject="${resumeCourse.id}">เพิ่มคะแนนต่อ · ${escapeHTML(resumeCourse.name)}</button>` : ''}
+        ${resumeCourse ? `<button type="button" class="resume-score-card" data-entry-subject="${resumeCourse.id}" aria-label="เพิ่มคะแนนต่อ วิชา ${escapeHTML(resumeCourse.name)}"><span class="resume-score-icon" aria-hidden="true">${UI_ICONS.plus}</span><span class="resume-score-copy"><strong>เพิ่มคะแนนต่อ</strong><small>${escapeHTML(resumeCourse.name)}</small></span><span class="resume-score-chevron" aria-hidden="true">${UI_ICONS.chevron}</span></button>` : ''}
       </div>
       <div class="course-filters">
         <input type="search" id="find-course" aria-label="ค้นหารายวิชา" placeholder="ค้นหาชื่อหรือรหัสวิชา">
@@ -2065,7 +2070,7 @@ const renderDashboard = () => {
 
     </section>
 
-    <aside class="dash-rail" aria-label="กำหนดการและสถิติ">
+    <aside class="dash-rail" aria-label="กำหนดการและสถิติ" ${!subjects.length&&!schedules.length&&!showTrend?'hidden':''}>
       <section class="reg-panel ledger-agenda ${schedules.length ? "" : "agenda-clear"}">
         <div class="reg-panel-head">
           <h2>กำหนดการสำคัญ</h2>
@@ -2089,7 +2094,7 @@ const renderDashboard = () => {
         <details class="workspace-trend-values grade-letter"><summary>ตารางตัวเลข GPA รายภาคเรียน</summary><table><thead><tr><th scope="col">ภาคเรียน</th><th scope="col">GPA</th></tr></thead><tbody></tbody></table></details>
       </section>
 
-      <button type="button" class="reg-advisor study-link" onclick="openGeminiCoach('term')">
+      <button type="button" class="reg-advisor study-link" onclick="openGeminiCoach('term')" ${!subjects.length?'hidden':''}>
         <span class="reg-advisor-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg></span>
         <span><strong>วางแผนอ่านหนังสือด้วย AI</strong><small>ประเมินจุดแข็งและจัดตารางทบทวนตามเวลาที่มี</small></span>
         ${UI_ICONS.chevron}
@@ -2120,11 +2125,6 @@ const renderDashboard = () => {
   `;
 
   const form = dashboard.querySelector('#fast-course');
-  dashboard.querySelector('#start-manual')?.addEventListener('click', () => {
-    form.hidden = false;
-    form.scrollIntoView({block:'center'});
-    form.elements.course.focus({preventScroll:true});
-  });
   dashboard.querySelector('#show-overdue')?.addEventListener('click',()=>confirmWorkspaceLeave(()=>{
     document.getElementById('study-month').dataset.day='';
     document.getElementById('calendar-task-status').value='pending';
@@ -2320,7 +2320,7 @@ const renderStudyCalendar = () => {
         <label>วันที่<input type="date" required name="date" min="1900-01-01" max="9999-12-31" value="${selected}"></label>
         <small data-task-form-help>เพิ่มเป็นรายการรอคะแนน น้ำหนัก 0% แก้ไขภายหลังได้</small>
         <div class="planner-actions"><button class="btn btn-outline" type="button" data-cancel>ยกเลิก</button><button class="btn btn-accent">บันทึก</button></div>
-      </form>` : '<button class="btn btn-accent" type="button" onclick="openCourseCreate()">เพิ่มวิชาแรกเพื่อนัดงานหรือสอบ</button>';
+      </form>` : '<div class="calendar-start-action"><button class="btn btn-accent" type="button" onclick="openCourseCreate()">เพิ่มวิชาแรก</button><small>เพื่อบันทึกงานและวันสอบ</small></div>';
     const form = planner.querySelector('form');
     if (form) {
       const fields = form.elements;
@@ -2446,7 +2446,7 @@ const renderStudyCalendar = () => {
         ['เร็ว ๆ นี้',visible.filter(e=>e.source==='course'&&!e.completed&&e.dl>today||e.source==='reg'&&e.start.slice(0,10)>today)],
         ['ที่ผ่านมา',visible.filter(e=>e.source==='reg'&&e.end.slice(0,10)<today)],
         ['เสร็จแล้ว',visible.filter(e=>e.source==='course'&&e.completed)]
-      ].filter(([,items])=>items.length).map(([title,items])=>`<section class="calendar-task-group"><h3>${title}</h3>${items.map(taskRow).join('')}</section>`).join('') : '<p class="dashboard-empty">ไม่มีรายการที่ตรงกับตัวกรอง</p>');
+      ].filter(([,items])=>items.length).map(([title,items])=>`<section class="calendar-task-group"><h3>${title}</h3>${items.map(taskRow).join('')}</section>`).join('') : !courses.length&&!schedules.length ? '<div class="calendar-empty-copy"><strong>ยังไม่มีกำหนดการ</strong><p>เพิ่มวิชาหรือนำเข้าปฏิทิน REG เพื่อเริ่มต้น</p></div>' : '<p class="dashboard-empty">ไม่มีรายการที่ตรงกับตัวกรอง</p>');
   };
   board.onclick = event => {
     const b = event.target.closest('button');
@@ -2595,6 +2595,7 @@ const renderSubjectsList = () => {
   subjectSortSelect.disabled = isReorderMode || subjects.length < 2;
 
   const grid = document.getElementById('subjects-grid');
+  grid.dataset.empty = String(!subjects.length);
   const deadlines = new Map();
   for (const entry of getAllDeadlines().filter(e=>!e.completed)) {
     if (!deadlines.has(entry.sId)) deadlines.set(entry.sId, entry);
@@ -2653,7 +2654,7 @@ const renderSubjectsList = () => {
         ${isReorderMode ? dragHandle : `<span class="course-arrow" aria-hidden="true">${UI_ICONS.chevron}</span>`}
       </${cardTag}>
     `;
-  }).join('') || emptyStateHTML('book', 'ยังไม่มีรายวิชา', 'เพิ่มวิชาแรกหรือดึงข้อมูลจาก BUU REG');
+  }).join('') || `<div class="workspace-start directory-start"><span class="workspace-start-icon" aria-hidden="true">${UI_ICONS.book}</span><div class="workspace-start-copy"><h2>ยังไม่มีรายวิชา</h2><p>เพิ่มวิชาเองหรือนำเข้าจากระบบทะเบียนเพื่อเริ่มต้น</p></div></div>`;
   
   applyFilters();
   const saveOrder = next => {
@@ -3743,11 +3744,11 @@ const renderTargetView = () => {
     !rem.length ? (hasUnassessed?'ไม่มีหน่วยกิตที่ใช้คำนวณเหลือ':'ประเมินครบทุกวิชาแล้ว')+' · '+(result.feasible?'ถึงเป้า':'ไม่ถึงเป้า') :
     result.feasible ? 'มีแผนที่ถึงเป้า' : 'ยังไม่ถึงเป้าตามเงื่อนไข';
   document.getElementById('page-description').textContent = termDescription(getTerm());
-  targetSummary.innerHTML = `<div class="target-hero planner-hero goal-console">
+  targetSummary.innerHTML = !hasSubjects&&!fixedCredits ? `<div class="workspace-start goal-start"><span class="workspace-start-icon" aria-hidden="true">${UI_ICONS.book}</span><div class="workspace-start-copy"><h2>ยังไม่มีวิชาในเทอมนี้</h2><p>เพิ่มรายวิชาเพื่อคำนวณแผนเกรดที่ถึงเป้าหมาย</p><div class="workspace-start-actions"><button class="btn btn-accent" type="button" onclick="openCourseCreate()">เพิ่มวิชาแรก</button><button class="btn btn-outline" type="button" onclick="openBuuImport()">เชื่อมต่อ BUU REG</button></div><div class="planner-scope empty-scope" role="group" aria-label="ประเภทเป้าหมาย"><button type="button" data-goal-scope="term" aria-pressed="${goalScope==='term'}">GPA เทอมนี้</button><button type="button" data-goal-scope="cum" aria-pressed="${goalScope==='cum'}">GPAX สะสม</button></div><span class="sr-only">เป้าหมาย ${goalScope==='cum'?'GPAX':'GPA'} ${currentTarget.toFixed(2)}</span></div></div>` : `<div class="target-hero planner-hero goal-console">
     <div class="goal-controls">
       <div class="planner-scope" role="group" aria-label="ประเภทเป้าหมาย"><button type="button" data-goal-scope="term" aria-pressed="${goalScope==='term'}">GPA เทอมนี้</button><button type="button" data-goal-scope="cum" aria-pressed="${goalScope==='cum'}">GPAX สะสม</button></div>
-      <div class="target-hero-summary"><label class="target-hero-label" id="target-gpa-label" ${hasSubjects || fixedCredits?'for="target-gpa-exact"':''}>เป้าหมาย ${goalScope==='cum'?'GPAX':'GPA'}</label><div class="target-hero-number grade-letter">${hasSubjects || fixedCredits ? `<form id="target-exact-form" class="target-exact-form"><input id="target-gpa-exact" name="goal" type="number" inputmode="decimal" min="0" max="4" step="0.01" required value="${currentTarget.toFixed(2)}" aria-labelledby="target-gpa-label" aria-describedby="target-exact-help"><small class="target-scale">/ 4.00</small><button class="btn btn-accent" type="submit">คำนวณ</button></form><output id="target-gpa-output" class="sr-only">${currentTarget.toFixed(2)}</output>` : `<span id="target-gpa-output">${currentTarget.toFixed(2)}</span><small class="target-scale">/ 4.00</small>`}</div>${hasSubjects || fixedCredits ? '<p id="target-exact-help" class="sr-only">พิมพ์เป้าหมายระหว่าง 0 ถึง 4 แล้วกดคำนวณ หรือเลือกค่าด้านล่าง</p>' : ''}</div>
-      ${hasSubjects || fixedCredits ? `<div class="target-hero-range"><input hidden class="target-gpa-slider grade-letter" id="target-gpa-range" type="range" min="0" max="4" step="0.01" value="${currentTarget.toFixed(2)}" aria-labelledby="target-gpa-label" aria-valuetext="${currentTarget.toFixed(2)} จาก 4.00"><div class="gpa-presets">${['2.50','3.00','3.25','3.50'].map(v=>`<button type="button" data-gpa="${v}" aria-pressed="${Number(v)===currentTarget}">${v}</button>`).join('')}</div></div>` : ''}
+      <div class="goal-input-panel"><div class="target-hero-summary"><label class="target-hero-label" id="target-gpa-label" ${hasSubjects || fixedCredits?'for="target-gpa-exact"':''}>เป้าหมาย ${goalScope==='cum'?'GPAX':'GPA'}</label><div class="target-hero-number grade-letter">${hasSubjects || fixedCredits ? `<form id="target-exact-form" class="target-exact-form"><label class="goal-value-control" for="target-gpa-exact"><input id="target-gpa-exact" name="goal" type="number" inputmode="decimal" min="0" max="4" step="0.01" required value="${currentTarget.toFixed(2)}" aria-labelledby="target-gpa-label" aria-describedby="target-exact-help"><small class="target-scale">/ 4.00</small></label><button class="btn btn-accent goal-apply" type="submit">คำนวณ</button></form><output id="target-gpa-output" class="sr-only">${currentTarget.toFixed(2)}</output>` : `<span id="target-gpa-output">${currentTarget.toFixed(2)}</span><small class="target-scale">/ 4.00</small>`}</div>${hasSubjects || fixedCredits ? '<p id="target-exact-help" class="sr-only">พิมพ์เป้าหมายระหว่าง 0 ถึง 4 แล้วกดคำนวณ หรือเลือกค่าด้านล่าง</p>' : ''}</div>
+      ${hasSubjects || fixedCredits ? `<div class="target-hero-range"><input hidden class="target-gpa-slider grade-letter" id="target-gpa-range" type="range" min="0" max="4" step="0.01" value="${currentTarget.toFixed(2)}" aria-labelledby="target-gpa-label" aria-valuetext="${currentTarget.toFixed(2)} จาก 4.00"><div class="gpa-presets" role="group" aria-label="เป้าหมายที่ใช้บ่อย">${['2.50','3.00','3.25','3.50'].map(v=>`<button type="button" data-gpa="${v}" aria-pressed="${Number(v)===currentTarget}">${v}</button>`).join('')}</div></div>` : ''}</div>
     </div>
     <div class="goal-overview grade-letter">
       <p role="status" class="target-hero-explanation goal-status ${result.credits?(result.feasible?'goal-reachable':'target-unreachable'):'goal-neutral'}">${goalCopy}${result.max!==null&&!result.feasible?' · ขาด '+Math.abs(result.max-currentTarget).toFixed(2):''}</p>
@@ -3991,7 +3992,10 @@ const renderAnalyticsComparison = () => {
 }));
 
 const renderAnalytics = () => {
-  if (document.documentElement.classList.contains('hide-grades')) {
+  const analyticsView=document.getElementById('view-analytics');
+  const noCourses=appData.terms.every(t=>!t.subjects.length);
+  analyticsView.classList.toggle('analytics-no-courses',noCourses);
+  if (noCourses || document.documentElement.classList.contains('hide-grades')) {
     for (const key of ['gpaTrend','radar','compare']) {
       chartInstances[key]?.destroy();
       delete chartInstances[key];

@@ -27,6 +27,9 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
  await tap('#score-editor-form button[type=submit]');await p.getByText('Touch test',{exact:true}).first().waitFor();
  if(width===390&&theme==='light'){await p.locator('#toast-container .toast').waitFor({state:'hidden'});await p.locator('#btn-add-score-direct').scrollIntoViewIfNeeded();await p.screenshot({path:'tests/evidence/mobile-ux-score.png',animations:'disabled'});}
  await navigate('targets');await size('#target-gpa-exact');
+ await fit('.goal-input-panel');await size('.goal-apply');await size('.gpa-presets button');
+ const goalGeometry=await p.locator('.goal-input-panel').evaluate(e=>{const input=e.querySelector('#target-gpa-exact'), row=e.querySelector('.target-exact-form'), bar=e.querySelector('.gpa-presets'), controls=[...bar.querySelectorAll('button')].map(b=>b.getBoundingClientRect());return {inputFits:input.scrollWidth<=input.clientWidth+2,rowFits:row.scrollWidth<=row.clientWidth+2,oneRow:controls.every(r=>Math.abs(r.top-controls[0].top)<2)};});
+ assert.ok(goalGeometry.inputFits&&goalGeometry.rowFits&&goalGeometry.oneRow,JSON.stringify(goalGeometry));
  await p.locator('#target-gpa-exact').fill('3.37');await tap('#target-exact-form button');
  assert.equal(await p.locator('#target-gpa-exact').inputValue(),'3.37');
  await p.locator('[data-forecast="4"]').selectOption('B');
@@ -44,6 +47,9 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
  await size('#study-month [data-date]',width===320?38:44);await size('#calendar-jump-date');
  await p.locator('#calendar-jump-date').fill('2027-07-05');assert.equal(await p.locator('#study-month').getAttribute('data-day'),'2027-07-05');
  await tap('[data-plan=assignment]');assert.equal(await p.locator('#calendar-planner [name=date]').inputValue(),'2027-07-05');
+ const dateGeometry=await p.locator('#calendar-planner form').evaluate(form=>{const d=form.elements.date.getBoundingClientRect(), title=form.elements.title.getBoundingClientRect(), course=form.elements.course.getBoundingClientRect(), parent=form.getBoundingClientRect();return {left:Math.abs(d.left-title.left),right:Math.abs(d.right-title.right),course:Math.abs(d.right-course.right),inside:d.right<=parent.right&&d.left>=parent.left};});
+ assert.ok(dateGeometry.left<2&&dateGeometry.right<2&&dateGeometry.course<2&&dateGeometry.inside,JSON.stringify(dateGeometry));
+
  await p.locator('#calendar-planner [name=title]').fill('Calendar UX sample');await p.locator('#calendar-planner [name=date]').fill('2027-07-06');
  await tap('[data-plan=midterm]');assert.equal(await p.locator('#calendar-planner [name=date]').inputValue(),'2027-07-06');
  assert.equal(await p.locator('#calendar-planner [name=title]').inputValue(),'Calendar UX sample');
