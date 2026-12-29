@@ -1,15 +1,16 @@
 /* UniGrade's mobile-only adapter. The bundled GlassNav engine uses isolated mobile performance tuning. */
 #zaki-mobile-dock[hidden] { display:none!important; }
 @media screen and (max-width:900px) {
-  #main-app #apple-dock.zaki-replaced { display:none!important; }
+  #main-app .dock-container[data-dock-mode=enhanced] > #apple-dock { display:none!important; }
   #zaki-mobile-dock {
-    pointer-events:none; position:absolute; bottom:var(--glass-base); left:50%; transform:translateX(-50%); opacity:.001;
+    pointer-events:none!important; position:absolute; bottom:var(--glass-base); left:50%; transform:translateX(-50%);
+    opacity:0!important; visibility:hidden!important; transition:none!important;
     width:min(calc(100% - 28px),470px); max-width:470px; margin:0 auto;
     --lg-font:var(--body); --lg-fg:var(--ink); --lg-accent:var(--accent);
     --lg-ring:var(--accent); --lg-fill:rgba(247,249,253,.8);
   }
-  #zaki-mobile-dock[data-ready] {
-    pointer-events:auto; position:relative; bottom:auto; left:auto; transform:none; opacity:1;
+  #main-app .dock-container[data-dock-mode=enhanced] > #zaki-mobile-dock[data-ready] {
+    pointer-events:auto!important; position:relative; bottom:auto; left:auto; transform:none; opacity:1!important; visibility:visible!important;
     width:100%; max-width:470px;
   }
   [data-theme=dark] #zaki-mobile-dock { --lg-fill:rgba(22,26,33,.82); }
@@ -37,6 +38,7 @@
   }
   @media (max-width:374px) {
     #zaki-mobile-dock .unigrade-zaki-nav { font-size:10px; }
+    /* Match the 8px container gutter on compact phones. */
     #zaki-mobile-dock:not([data-ready]) { width:min(calc(100% - 16px),470px); }
   }
 }
