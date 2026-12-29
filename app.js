@@ -2048,7 +2048,7 @@ const renderDashboard = () => {
         <div class="grade-status" role="status">${gradesHidden ? '' : canUndo ?
         `<span title="${escapeHTML(undo.subject.name)}">บันทึกแล้ว · ${escapeHTML(undo.subject.name)}</span><button type="button" class="text-link" id="undo-grade">ย้อนกลับ</button>` :
         subjects.some(s=>s.quickMode || !s.categories.length) ? 'เลือกเกรดแล้วบันทึกทันที' : ''}</div>
-        ${resumeCourse ? `<button type="button" class="btn btn-outline" data-entry-subject="${resumeCourse.id}">เพิ่มคะแนนต่อ · ${escapeHTML(resumeCourse.name)}</button>` : ''}
+        ${resumeCourse ? `<button type="button" class="resume-score-card" data-entry-subject="${resumeCourse.id}" aria-label="เพิ่มคะแนนต่อ วิชา ${escapeHTML(resumeCourse.name)}"><span class="resume-score-icon" aria-hidden="true">${UI_ICONS.plus}</span><span class="resume-score-copy"><strong>เพิ่มคะแนนต่อ</strong><small>${escapeHTML(resumeCourse.name)}</small></span><span class="resume-score-chevron" aria-hidden="true">${UI_ICONS.chevron}</span></button>` : ''}
       </div>
       <div class="course-filters">
         <input type="search" id="find-course" aria-label="ค้นหารายวิชา" placeholder="ค้นหาชื่อหรือรหัสวิชา">
