@@ -734,19 +734,20 @@ const finishLaunch = () => {
   if (launchScreen.classList.contains('launch-leaving')) return;
   document.getElementById('launch-status').textContent = 'พร้อมใช้งาน';
   launchScreen.classList.add('launch-leaving');
-  setTimeout(() => { launchScreen.hidden = true; }, 520);
+  setTimeout(() => { launchScreen.hidden = true; }, 360);
 };
 function showLaunchRecovery() {
   if (isAppStarted) return;
+  document.getElementById('launch-status').classList.remove('sr-only');
   document.getElementById('launch-status').textContent = 'เชื่อมต่อเพื่อตรวจสอบบัญชีไม่ได้';
   document.getElementById('launch-actions').hidden = false;
   launchScreen.classList.add('launch-error');
 }
 const showLoginView = () => {
-  launchScreen.hidden = true;
   document.getElementById('login-view').hidden = false;
   document.getElementById('main-app').style.display = 'none';
   document.getElementById('pin-entry-view').style.display = 'none';
+  finishLaunch();
 };
 document.getElementById('launch-retry').addEventListener('click', () => location.reload());
 document.getElementById('launch-login').addEventListener('click', showLoginView);
