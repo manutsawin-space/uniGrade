@@ -33,7 +33,21 @@ test('render failure is visible and retry recovers without writing data',()=>{
   broken=false;el('workspace-retry').click();assert.equal(banner.hidden,true);assert.equal(retries,2);assert.equal(writes,0);
 });
 test('final shell uses matching versions of each changed runtime file',()=>{
-  for(const asset of ['burapha.css?v=46','interaction.css?v=5','app.js?v=pwa-studio-84']){
+  for(const asset of ['burapha.css?v=46','interaction.css?v=6','app.js?v=pwa-studio-85']){
     assert.ok(html.includes(asset));assert.ok(shell.includes('./'+asset));
   }
+});
+test('settings subpages are full-screen and do not expose underlying dock controls',()=>{
+  const settings=[...html.matchAll(/<div id="(settings-[^"]+|pwa-install-modal|pwa-install-ios|pwa-install-other|pwa-install-preview)" class="([^"]+)"/g)].filter(m=>m[2].includes('modal-overlay'));
+  assert.ok(settings.length>=16);
+  for(const [,id,classes] of settings){assert.match(classes,/\bsettings-fullscreen\b/,id);assert.doesNotMatch(classes,/\bdetail-with-dock\b/,id);}
+  assert.match(css,/\.modal-overlay\.settings-fullscreen > \.modal-box\s*\{[\s\S]*?max-width:none!important[\s\S]*?max-height:none!important/);
+});
+test('startup screens prioritize adding a course and do not fake grades',()=>{
+  assert.match(source,/dashboard\.dataset\.empty = String\(!subjects\.length\)/);
+  assert.match(source,/const adding = !!\(oldForm && !oldForm\.hidden\)/);
+  assert.match(source,/term-welcome workspace-start[\s\S]*?id="toggle-course"[\s\S]*?นำเข้าจาก BUU REG/);
+  assert.match(source,/appData\.terms\.every\(t=>!t\.subjects\.length\)/);
+  assert.match(html,/class="workspace-start analytics-start"[\s\S]*?onclick="openCourseCreate\(\)"/);
+  assert.match(css,/analytics-no-courses \.analytics-content\s*\{\s*display:none!important/);
 });
