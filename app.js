@@ -1959,9 +1959,10 @@ const renderDashboard = () => {
     document.getElementById('page-description').textContent = termDescription(term);
   }
   const owner = dataKey();
+  const isCurrent = () => currentView === 'dashboard' && dataKey() === owner && getTerm() === term;
   const resumeCourse=!gradesHidden&&lastScoreCourse?.owner===owner&&lastScoreCourse.termId===term.id?subjects.find(s=>s.id===lastScoreCourse.subjectId&&!s.quickMode&&s.categories.some(c=>c.items.length<100)):null;
   const sameTerm = dashboard.dataset.term === String(term.id) && bookOwner === owner;
-  const oldForm = sameTerm && dashboard.querySelector('#fast-course');
+  const oldForm = sameTerm ? dashboard.querySelector('#fast-course') : null;
   const adding = !subjects.length || (oldForm && !oldForm.hidden);
   const undo = lastGradeChange;
   const canUndo = !gradesHidden && undo && undo.owner === owner && undo.term === term &&
@@ -1971,7 +1972,7 @@ const renderDashboard = () => {
   const keepName = oldForm ? oldForm.elements.course.value : '';
   const keepCredits = oldForm ? oldForm.elements.credits.value : '3';
   const keepMode = oldForm ? oldForm.elements.mode.value : '';
-  const keepCode = oldForm?.elements.regCode?.value || '';
+  const keepCode = oldForm?.elements?.regCode?.value || '';
   const filter = sameTerm ? dashboard.querySelector('#find-course')?.value || '' : '';
   dashboard.dataset.term = term.id;
   bookOwner = owner;
@@ -2113,6 +2114,7 @@ const renderDashboard = () => {
 
   const form = dashboard.querySelector('#fast-course');
   dashboard.querySelector('#start-manual')?.addEventListener('click', () => {
+    form.hidden = false;
     form.scrollIntoView({block:'center'});
     form.elements.course.focus({preventScroll:true});
   });
