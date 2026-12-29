@@ -24,6 +24,19 @@ export const signInWithPopup=()=>{},signInWithCustomToken=()=>{},signOut=async()
         localStorage['st_data:guest']=JSON.stringify({terms:[{id:1,name:'เทอมตัวอย่าง',subjects:[{id:2,name:'Software Engineering',credits:3,quickMode:true,quickGrade:'A'}]}],currentTermId:1});
       },theme);
       await page.goto(process.env.TEST_URL||'http://127.0.0.1:8856');
+      await page.locator('#launch-screen').waitFor({state:'hidden'});
+      await page.evaluate(()=>{
+        window.__dockFrames={overlap:0,staged:0,enhanced:0};
+        const visible=el=>{if(!el||!el.getClientRects().length)return false;const cs=getComputedStyle(el);return cs.display!=='none'&&cs.visibility==='visible'&&Number(cs.opacity)>0};
+        function sample(){
+          const old=document.getElementById('apple-dock'),next=document.getElementById('zaki-mobile-dock');
+          if(visible(old)&&visible(next))window.__dockFrames.overlap++;
+          if(next&&!next.hidden&&!next.hasAttribute('data-ready')&&visible(old))window.__dockFrames.staged++;
+          if(visible(next)&&!visible(old))window.__dockFrames.enhanced++;
+          requestAnimationFrame(sample);
+        }
+        requestAnimationFrame(sample);
+      });
       await page.locator('#btn-login-guest').click();
       const original=page.locator('#apple-dock'),host=page.locator('#zaki-mobile-dock');
       assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
@@ -33,6 +46,8 @@ export const signInWithPopup=()=>{},signInWithCustomToken=()=>{},signOut=async()
         const tabs=host.getByRole('tab');
         assert.equal(await tabs.count(),5);
         assert.equal(await original.isVisible(),false);
+        assert.equal(await host.evaluate(el=>el.parentElement.dataset.dockMode),'enhanced');
+        assert.equal(await page.locator('[data-lg-copy] .apple-dock').count(),0,'fallback is not captured in mirror');
         assert.equal(await tabs.nth(0).getAttribute('aria-selected'),'true');
         const box=await host.boundingBox();
         assert.ok(box.x>=0&&box.x+box.width<=width+1);
@@ -85,8 +100,11 @@ export const signInWithPopup=()=>{},signInWithCustomToken=()=>{},signOut=async()
         assert.equal(await host.isVisible(),false);
         await original.locator('[data-view=subjects]').click();await page.locator('#view-subjects').waitFor();
       }
+      const frames=await page.evaluate(()=>window.__dockFrames);
+      assert.equal(frames.overlap,0,'only one visible dock per sampled frame');
+      if(mode==='enhanced')assert.ok(frames.enhanced>0);
       assert.deepEqual(errors,[]);
-      console.log('PASS',width,theme,mode);
+      console.log('PASS',width,theme,mode,frames);
       await context.close();
     }
   } finally { await browser.close(); }
