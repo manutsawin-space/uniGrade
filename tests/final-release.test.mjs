@@ -33,7 +33,7 @@ test('render failure is visible and retry recovers without writing data',()=>{
   broken=false;el('workspace-retry').click();assert.equal(banner.hidden,true);assert.equal(retries,2);assert.equal(writes,0);
 });
 test('final shell uses matching versions of each changed runtime file',()=>{
-  for(const asset of ['burapha.css?v=46','interaction.css?v=10','app.js?v=pwa-studio-89','access.css?v=5','motion.css?v=4','press-feedback.js?v=2']){
+  for(const asset of ['burapha.css?v=46','interaction.css?v=10','app.js?v=pwa-studio-89','access.css?v=5','motion.css?v=4','press-feedback.js?v=2','zaki-dock.css?v=3','zaki-dock.js?v=3']){
     assert.ok(html.includes(asset));assert.ok(shell.includes('./'+asset));
   }
 });
@@ -153,4 +153,18 @@ test('delegated motion is immediate, cancels a drag, preserves typing, and skips
   observer([{target:form,attributeName:'hidden',oldValue:''}]);assert.equal(animated,1);
   observer([{target:form,attributeName:'hidden',oldValue:null}]);assert.equal(animated,1);
   pref.matches=true;observer([{target:form,attributeName:'hidden',oldValue:''}]);assert.equal(animated,1);
+});
+
+test('mobile dock handoff has one visible navigation and no mirrored fallback',()=>{
+  const css=fs.readFileSync('zaki-dock.css','utf8'), js=fs.readFileSync('zaki-dock.js','utf8');
+  assert.match(css,/\.dock-container\[data-dock-mode=enhanced\] > #apple-dock \{ display:none!important; \}/);
+  assert.match(css,/#zaki-mobile-dock \{[\s\S]*?opacity:0!important; visibility:hidden!important; transition:none!important/);
+  assert.match(css,/\.dock-container\[data-dock-mode=enhanced\] > #zaki-mobile-dock\[data-ready\] \{[\s\S]*?opacity:1!important; visibility:visible!important/);
+  assert.match(html,/id="apple-dock" data-lg-mirror-skip/);
+  assert.match(js,/host\.setAttribute\('data-lg-mirror-skip',''\)/);
+  const container={dataset:{}}, host={dataset:{},inert:true,ariaHidden:true,setAttribute(name){if(name==='aria-hidden')this.ariaHidden=true},removeAttribute(name){if(name==='aria-hidden')this.ariaHidden=false;else if(name==='data-ready')delete this.dataset.ready}};
+  const context=vm.createContext({container,host});
+  vm.runInContext(js.slice(js.indexOf('function setDockMode'),js.indexOf('function reset()')),context);
+  vm.runInContext('setDockMode(true)',context);assert.equal(container.dataset.dockMode,'enhanced');assert.equal(host.inert,false);assert.equal(host.ariaHidden,false);assert.equal(host.dataset.ready,'');
+  vm.runInContext('setDockMode(false)',context);assert.equal(container.dataset.dockMode,undefined);assert.equal(host.inert,true);assert.equal(host.ariaHidden,true);assert.equal(host.dataset.ready,undefined);
 });
