@@ -316,6 +316,10 @@ window.openModal = (id) => {
   const modal = document.getElementById(id);
   if (!modal || activeModal === modal || modalStack.some(entry => entry.modal === modal)) return;
   const trigger = document.activeElement;
+  if (['pdf-export-modal','share-modal','backup-export-modal'].includes(id)) {
+    const back = modal.querySelector('.screen-back');
+    if (back) back.textContent = activeModal?.id==='settings-data-page' ? '← ข้อมูลการเรียน' : '← กลับ';
+  }
   if (id === 'settings-gemini-history') {
     document.getElementById('gemini-history-back').textContent = activeModal?.id === 'gemini-modal' ? 'คำแนะนำการอ่าน' : 'ช่วยเหลือ';
     renderGeminiLogs();
@@ -389,7 +393,7 @@ window.closeModal = (id) => {
 document.querySelectorAll('.modal-overlay').forEach(modal => { modal.hidden = true; modal.inert = true; modal.setAttribute('aria-hidden', 'true'); });
 document.addEventListener('keydown', event => {
   if (!activeModal) return;
-  if (event.key === 'Escape') { event.preventDefault(); activeModal.id === 'onboarding-overlay' ? dismissOnboard() : activeModal.id==='subject-score-editor' && window.cancelScoreEditor ? window.cancelScoreEditor() : closeModal(activeModal.id); return; }
+  if (event.key === 'Escape') { event.preventDefault(); activeModal.id === 'onboarding-overlay' ? dismissOnboard() : activeModal.id==='subject-score-editor' && window.cancelScoreEditor ? window.cancelScoreEditor() : ['subject-edit-modal','subject-note-editor'].includes(activeModal.id) ? window.cancelEditingModal(activeModal.id) : closeModal(activeModal.id); return; }
   if (event.key === 'Enter' && event.target.id === 'cm-input' && !event.isComposing) {
     event.preventDefault();
     document.getElementById('cm-confirm').click();
@@ -645,7 +649,7 @@ const loadData = async () => {
 };
 window.addEventListener('online',()=>{if(localDirty&&!syncConflict)flushSync();});
 window.addEventListener('pagehide',()=>{const key=dataKey();if(key&&localDirty)storageSet(key,JSON.stringify(appData));});
-window.addEventListener('beforeunload',event=>{if(localDirty||window.unsavedLocal){event.preventDefault();event.returnValue='';}});
+window.addEventListener('beforeunload',event=>{if(localDirty||window.unsavedLocal||(isAppStarted&&hasWorkspaceDraft())){event.preventDefault();event.returnValue='';}});
 
 document.getElementById('btn-resolve-sync')?.addEventListener('click',showSyncConflict);
 document.getElementById('settings-conflict-action').addEventListener('click',showSyncConflict);
@@ -690,7 +694,7 @@ const triggerWelcomeAndStart = () => {
   document.getElementById('main-app').style.display = 'flex';
   renderApp();
   if (location.hash) restoreRoute();
-  else history.replaceState(null, '', '#' + new URLSearchParams({view:'dashboard', term:String(currentTermId)}));
+  else rememberRoute('#' + new URLSearchParams({view:'dashboard', term:String(currentTermId)}));
   finishLaunch();
   if (loginRegPending) {
     loginRegPending = false;
@@ -1271,6 +1275,40 @@ const confirmDiscardSubject = proceed => {
   }, {confirmLabel:'ทิ้งแบบร่าง', cancelLabel:'แก้ไขต่อ', destructive:true});
   modalReturnFocus = draftName;
 };
+// The form lives in the workspace (not a data record) until Save succeeds.
+const draftFormState = form => JSON.stringify([...form.elements].filter(e=>e.name && !['button','submit'].includes(e.type)).map(e=>[e.name,e.value,!!e.validity?.badInput]));
+const openWorkspaceForm = () => currentView === 'calendar' ? document.querySelector('#calendar-planner form:not([hidden])') :
+  currentView === 'dashboard' ? document.querySelector('#fast-course:not([hidden])') : null;
+const workspaceFormDirty = form => !!form && !!form.dataset.baseline && draftFormState(form) !== form.dataset.baseline;
+const modalIsOpen = id => activeModal?.id===id || modalStack.some(entry=>entry.modal.id===id);
+const metadataDraftDirty = () => modalIsOpen('subject-edit-modal') && !!courseEditing &&
+  (courseEditName.value !== courseEditing.baseline.name || courseEditCode.value !== courseEditing.baseline.regCode ||
+   courseEditCredits.valueAsNumber !== courseEditing.baseline.credits);
+const noteDraftDirty = () => modalIsOpen('subject-note-editor') && !!noteEditing && noteInput.value!==noteEditing.baseline;
+const hasWorkspaceDraft = () => isDraftSubject() || scoreDraftDirty() || workspaceFormDirty(openWorkspaceForm()) || metadataDraftDirty() || noteDraftDirty();
+window.cancelEditingModal = id => {
+  const dirty = id==='subject-edit-modal' ? metadataDraftDirty() : noteDraftDirty();
+  if (!dirty) { closeModal(id); return; }
+  showConfirm('ทิ้งแบบร่างหรือไม่?', 'ข้อมูลที่แก้ไขยังไม่ได้บันทึก','warn',()=>closeModal(id),
+    {destructive:true,confirmLabel:'ทิ้งแบบร่าง',cancelLabel:'แก้ไขต่อ'});
+};
+const discardWorkspaceForm = form => { if (!form) return; form.reset(); form.dataset.baseline=draftFormState(form); form.hidden=true; };
+const confirmWorkspaceLeave = proceed => {
+  if (isDraftSubject()) { confirmDiscardSubject(proceed); return; }
+  if (scoreEditorVisible()) { confirmDiscardScore(() => confirmWorkspaceLeave(proceed)); return; }
+  if (metadataDraftDirty() || noteDraftDirty()) {
+    const id = metadataDraftDirty() ? 'subject-edit-modal' : 'subject-note-editor';
+    showConfirm('ทิ้งแบบร่างหรือไม่?', 'ข้อมูลที่แก้ไขยังไม่ได้บันทึก','warn',() => {
+      while (activeModal && activeModal.id!==id) closeModal(activeModal.id);
+      closeModal(id); confirmWorkspaceLeave(proceed);
+    },{destructive:true,confirmLabel:'ทิ้งแบบร่าง',cancelLabel:'แก้ไขต่อ'}); return;
+  }
+  const form = openWorkspaceForm();
+  if (!workspaceFormDirty(form)) { proceed(); return; }
+  showConfirm('ทิ้งแบบร่างหรือไม่?', 'ข้อมูลที่กรอกยังไม่ได้บันทึก', 'warn',
+    () => { discardWorkspaceForm(form); proceed(); },
+    {destructive:true,confirmLabel:'ทิ้งแบบร่าง',cancelLabel:'กรอกต่อ'});
+};
 const compactTermLayout = matchMedia('(max-width: 900px)');
 const termSelect = document.getElementById('term-select');
 const pageHeading = document.querySelector('#main-wrap .page-heading');
@@ -1298,27 +1336,30 @@ termSelect.addEventListener('change', () => {
   const id = Number(termSelect.value);
   termSelect.value = String(currentTermId);
   if (id === currentTermId || !appData.terms.some(term => term.id === id)) return;
-  const changeTerm = () => confirmDiscardSubject(() => {
-    currentTermId = id;
-    currentSubjId = null;
-    saveData();
-    switchView(currentView === 'subject' ? 'subjects' : currentView);
-    playTermChangeAnimation();
-  });
-  if (!isDraftSubject() && scoreEditorVisible()) confirmDiscardScore(changeTerm);
-  else changeTerm();
+  confirmWorkspaceLeave(() => changeTermSelection(id));
 });
 compactTermLayout.addEventListener('change', placeTermSelector);
 compactTermLayout.addEventListener('change', placeDashboardActions);
 
+let committedRoute = null;
+let historyReturn = null;
+let acceptedHistoryIndex = null;
+const rememberRoute = (hash, push = false) => {
+  const index = push ? (committedRoute?.index ?? Number(history.state?.unigradeIndex || 0))+1 :
+    Number.isInteger(history.state?.unigradeIndex) ? history.state.unigradeIndex : (committedRoute?.index ?? 0);
+  const state = {...history.state,unigradeIndex:index};
+  if (push) history.pushState(state,'',hash);
+  else history.replaceState(state,'',hash);
+  committedRoute = {hash,index};
+};
 const switchView = (view, subjId = null, fromHistory = false) => {
   if (isDraftSubject() && (view !== 'subject' || (subjId !== null && subjId !== currentSubjId))) {
     confirmDiscardSubject(() => switchView(view, subjId, fromHistory));
     return;
   }
   const changedView = currentView !== view || (view === 'subject' && subjId !== null && currentSubjId !== subjId);
-  if (changedView && currentView==='subject' && !isDraftSubject() && scoreEditorVisible()) {
-    confirmDiscardScore(() => switchView(view,subjId,fromHistory)); return;
+  if (changedView && (scoreEditorVisible() || workspaceFormDirty(openWorkspaceForm()))) {
+    confirmWorkspaceLeave(() => switchView(view,subjId,fromHistory)); return;
   }
   const mobile = matchMedia('(max-width:900px)').matches;
   const wrap = document.getElementById('main-wrap');
@@ -1391,7 +1432,7 @@ const switchView = (view, subjId = null, fromHistory = false) => {
   if (changedView && !(mobile && document.querySelector('#zaki-mobile-dock[data-ready]'))) playUiMotion(targetEl);
   if(!fromHistory && !subjectDraft && !location.hash.startsWith('#s=')){
     const route=new URLSearchParams({view,term:String(currentTermId)});if(view==='subject'&&currentSubjId)route.set('subject',String(currentSubjId));
-    const hash='#'+route.toString();if(location.hash!==hash)history.pushState(null,'',hash);
+    const hash='#'+route.toString(); rememberRoute(hash,location.hash!==hash);
   }
 };
 window.switchView = switchView;
@@ -1401,21 +1442,49 @@ const restoreRoute = () => {
   const view=route.get('view') || 'dashboard';if(!['dashboard','subjects','subject','targets','analytics','settings','calendar'].includes(view))return;
   const term = Number(route.get('term'));
   const subject = Number(route.get('subject'));
-  confirmDiscardSubject(() => {
-    if (appData.terms.some(entry => entry.id === term)) currentTermId = term;
-    if (view === 'subject' && !getSubjects().some(entry => entry.id === subject)) {
-      switchView('subjects', null, true);
-      return;
-    }
-    switchView(view, view === 'subject' ? subject : null, true);
-  });
+  if (appData.terms.some(entry => entry.id === term)) currentTermId = term;
+  if (view === 'subject' && !getSubjects().some(entry => entry.id === subject)) {
+    currentSubjId=null; switchView('subjects',null,true);
+    rememberRoute('#'+new URLSearchParams({view:'subjects',term:String(currentTermId)}));
+    return;
+  }
+  switchView(view, view === 'subject' ? subject : null, true);
+  rememberRoute(location.hash);
 };
-window.addEventListener('popstate', () => {
-  // A history navigation must not leave editors bound to the previous route.
-  const finderDialog = document.getElementById('finder');
-  if (finderDialog?.open) finderDialog.close();
-  while (activeModal) closeModal(activeModal.id);
-  restoreRoute();
+window.addEventListener('popstate', event => {
+  if (!isAppStarted) return;
+  const target = {hash:location.hash,index:event.state?.unigradeIndex};
+  const proceed = () => {
+    const finderDialog = document.getElementById('finder');
+    if (finderDialog?.open) finderDialog.close();
+    while (activeModal) closeModal(activeModal.id);
+    restoreRoute();
+  };
+  if (historyReturn && target.index === historyReturn.from.index) {
+    const pending = historyReturn; historyReturn = null;
+    confirmWorkspaceLeave(() => {
+      acceptedHistoryIndex = pending.to.index;
+      history.go(pending.to.index-pending.from.index);
+    });
+    return;
+  }
+  if (acceptedHistoryIndex !== null && target.index === acceptedHistoryIndex) {
+    acceptedHistoryIndex = null; proceed(); return;
+  }
+  if (hasWorkspaceDraft() && committedRoute) {
+    if (Number.isInteger(target.index) && target.index!==committedRoute.index) {
+      historyReturn={from:committedRoute,to:target};
+      history.go(committedRoute.index-target.index);
+    } else {
+      // Legacy history entries lack an index. Keep the current route while asking.
+      history.replaceState({unigradeIndex:committedRoute.index},'',committedRoute.hash);
+      confirmWorkspaceLeave(() => { history.replaceState({unigradeIndex:committedRoute.index},'',target.hash); proceed(); });
+    }
+    return;
+  }
+  // A clean score editor should close before changing its course context.
+  if (scoreEditorVisible()) closeScoreEditor();
+  proceed();
 });
 
 
@@ -1767,6 +1836,7 @@ const renderDashboard = () => {
   const canUndo = !gradesHidden && undo && undo.owner === owner && undo.term === term &&
     subjects.includes(undo.subject) && undo.subject.quickMode && undo.subject.quickGrade === undo.after;
   const pendingOnly = !gradesHidden && sameTerm && dashboard.querySelector('#pending-courses')?.getAttribute('aria-pressed') === 'true';
+  const previousFormBaseline = oldForm && oldForm.dataset.baseline;
   const keepName = oldForm ? oldForm.elements.course.value : '';
   const keepCredits = oldForm ? oldForm.elements.credits.value : '3';
   const keepMode = oldForm ? oldForm.elements.mode.value : '';
@@ -1927,8 +1997,7 @@ const renderDashboard = () => {
     document.getElementById('study-calendar-feed').scrollIntoView({block:'nearest'});
   });
   dashboard.querySelector('#plan-from-dashboard')?.addEventListener('click', () => {
-    switchView('calendar');
-    document.querySelector('#calendar-planner [data-plan="assignment"]')?.click();
+    confirmWorkspaceLeave(() => { switchView('calendar'); document.querySelector('#calendar-planner [data-plan="assignment"]')?.click(); });
   });
   const toggle = dashboard.querySelector('#toggle-course');
   const setAdding = open => {
@@ -1938,11 +2007,18 @@ const renderDashboard = () => {
     toggle.innerHTML = open ? 'ปิดฟอร์ม' : UI_ICONS.plus + ' เพิ่มวิชา';
     (open ? form.elements.course : toggle).focus();
   };
-  if (toggle) toggle.onclick = () => setAdding(form.hidden);
-  form.onkeydown = e => { if (e.key === 'Escape') setAdding(false); };
+  const closeQuickForm = () => {
+    if (!workspaceFormDirty(form)) { setAdding(false); return; }
+    showConfirm('ทิ้งแบบร่างรายวิชา?', 'ข้อมูลที่กรอกยังไม่ได้บันทึก','warn',
+      () => { form.reset(); form.dataset.baseline=draftFormState(form); setAdding(false); },
+      {destructive:true,confirmLabel:'ทิ้งแบบร่าง',cancelLabel:'กรอกต่อ'});
+  };
+  if (toggle) toggle.onclick = () => form.hidden ? setAdding(true) : closeQuickForm();
+  form.onkeydown = e => { if (e.key === 'Escape' && toggle) closeQuickForm(); };
   form.elements.course.value = keepName;
   form.elements.credits.value = keepCredits;
   if (!gradesHidden) form.elements.mode.value = keepMode;
+  form.dataset.baseline = previousFormBaseline || draftFormState(form);
   const isCurrent = () => currentView === 'dashboard' && owner === dataKey() && getTerm() === term;
   form.onsubmit = event => {
     event.preventDefault();
@@ -1968,6 +2044,7 @@ const renderDashboard = () => {
     if (search) search.value = '';
     dashboard.querySelector('#pending-courses')?.setAttribute('aria-pressed','false');
     form.hidden = true;
+    form.dataset.baseline = draftFormState(form);
     renderApp();
     dashboard.querySelector('#toggle-course')?.focus({preventScroll:true});
     toast('เพิ่มรายวิชาแล้ว');
@@ -2068,7 +2145,7 @@ compactTermLayout.addEventListener('change', () => {
   if (currentView === 'settings' && settingsSearch.value) updateSettingsSearch();
 });
 
-let plannerTerm;
+let plannerTerm, plannerOwner;
 const renderStudyCalendar = () => {
   const filters = document.getElementById('study-calendar-filters');
   const feed = document.getElementById('study-calendar-feed');
@@ -2109,9 +2186,10 @@ const renderStudyCalendar = () => {
     const visible = events.filter(e => day ? key(e)===day : e.source==='reg' || key(e)>=today);
     const selected = day || (month===today.slice(0,7) ? today : month+'-01');
     const previousForm = planner.querySelector('form:not([hidden])');
-    const draft = previousForm && plannerTerm === term ?
+    const draft = previousForm && plannerTerm === term.id && plannerOwner===owner ?
       Object.fromEntries(new FormData(previousForm)) : null;
-    plannerTerm = term;
+    const priorBaseline = draft && previousForm.dataset.baseline;
+    plannerTerm = term.id; plannerOwner = owner;
     planner.innerHTML = courses.length ? `
       <div class="planner-actions">
         <button class="btn btn-accent" type="button" data-plan="assignment">＋ เพิ่มงาน</button>
@@ -2133,16 +2211,20 @@ const renderStudyCalendar = () => {
         for (const key of ['course','title','kind','date']) fields[key].value = draft[key];
         if (day && dayChanged) fields.date.value = day;
       }
+      form.dataset.baseline = priorBaseline || draftFormState(form);
       planner.querySelectorAll('[data-plan]').forEach(button => button.onclick = () => {
+        const wasHidden = form.hidden;
         form.hidden = false;
         fields.kind.value = button.dataset.plan;
+        if (wasHidden) form.dataset.baseline=draftFormState(form);
         fields.title.placeholder = fields.kind.value==='assignment' ? 'เช่น ส่งรายงาน' : 'เช่น สอบกลางภาค';
         fields.title.focus();
       });
       form.querySelector('[data-cancel]').onclick = () => {
-        form.reset();
-        form.hidden = true;
-        planner.querySelector('button').focus();
+        const cancel = () => { discardWorkspaceForm(form); planner.querySelector('button').focus(); };
+        if (!workspaceFormDirty(form)) { cancel(); return; }
+        showConfirm('ทิ้งแบบร่างกำหนดการ?', 'ข้อมูลที่กรอกยังไม่ได้บันทึก','warn',cancel,
+          {destructive:true,confirmLabel:'ทิ้งแบบร่าง',cancelLabel:'กรอกต่อ'});
       };
       form.onsubmit = event => {
         event.preventDefault();
@@ -2541,7 +2623,7 @@ const renderSubjectDetail = () => {
   const gradeButton = document.getElementById('btn-open-grade');
   gradeButton.textContent = s.quickMode ? 'แก้ไขเกรดรวบยอด' : 'เกรดรวบยอด';
   const addScore = document.getElementById('btn-add-score-direct');
-  addScore.hidden = draftMode || s.quickMode || document.documentElement.classList.contains('hide-grades');
+  addScore.hidden = (draftMode && !s.entrySelected) || s.quickMode || document.documentElement.classList.contains('hide-grades');
   addScore.disabled = !s.categories.some(c => c.items.length < 100);
   const categories = document.getElementById('categories-container');
   categories.hidden = !!s.quickMode;
@@ -2720,7 +2802,7 @@ const renderCategories = () => {
   if (container.contains(inlineEditor)) container.before(inlineEditor);
   const expanded = new Map([...container.querySelectorAll('details')].map(section => [section.dataset.cid, section.open]));
   container.innerHTML = subject.categories.map(category => `
-    <details class="cat-box" data-cid="${category.id}" data-type="${category.type}"${expanded.get(String(category.id)) !== false ? ' open' : ''}>
+    <details class="cat-box" data-cid="${category.id}" data-type="${category.type}"${(expanded.has(String(category.id)) ? expanded.get(String(category.id)) : category.items.length > 0) ? ' open' : ''}>
       <summary class="cat-header">
         <span class="subject-list-icon">${SCORE_ICONS[category.type] || SCORE_ICONS.assignment}</span>
         <span class="cat-title"><strong>${escapeHTML(category.name)}</strong><small><span class="cat-stat-val grade-letter">${categoryPoints(category)}</span> · ${category.items.length} รายการ</small></span>
@@ -2734,7 +2816,7 @@ const renderCategories = () => {
           ${UI_ICONS.chevron}</button>
           ${scoreInput(subject, category, item)}
         </div>`).join('')}
-        <button type="button" class="btn btn-outline" data-score-id="" ${category.items.length>=100?'disabled':''}>${UI_ICONS.plus} เพิ่มรายการคะแนน</button>
+        ${!category.items.length ? '<p class="score-category-empty">ยังไม่มีรายการคะแนน</p>' : ''}
       </div>
     </details>`).join('');
   if (!inlineEditor.hidden && currentCourse(scoreEditing) === subject) placeScoreEditor();
@@ -2842,7 +2924,7 @@ const scoreCategory = document.getElementById('score-editor-categories');
 const scoreFillWeight = document.getElementById('score-fill-weight');
 const scoreDraftState = () => JSON.stringify([scoreCategory.value,...Object.entries(scoreFields).map(([key,input])=>key==='locked'?input.checked:[input.value,input.validity.badInput])]);
 let scoreDraftBaseline = null;
-const scoreEditorVisible = () => !!scoreEditing && (!inlineEditor.hidden || !document.getElementById('subject-score-editor').hidden);
+const scoreEditorVisible = () => !!scoreEditing && (!inlineEditor.hidden || !document.getElementById('subject-score-editor').hidden || modalStack.some(entry=>entry.modal.id==='subject-score-editor'));
 const scoreDraftDirty = () => scoreEditorVisible() && scoreDraftBaseline !== null && scoreDraftState() !== scoreDraftBaseline;
 const closeScoreEditor = () => {
   if (!scoreEditing) return;
@@ -2874,7 +2956,7 @@ const placeScoreEditor = () => {
   }
   const row = section.querySelector(`[data-score-id="${scoreEditing.itemId}"]`)?.closest('.score-item');
   if (row) row.after(inlineEditor);
-  else section.querySelector('[data-score-id=""]').before(inlineEditor);
+  else document.getElementById('weight-breakdown').before(inlineEditor);
 };
 // Keep blank scores pending. Reserve suffixes only within the chosen category.
 const automaticScoreName = (category, editingId) => {
@@ -2966,6 +3048,7 @@ const openScoreEditor = (categoryId, itemId = null, subject = getSubject(), orig
   previewScoreName();
   scoreOptions.open = !!item?.deadline || item?.locked===false || origin==='calendar';
   scoreDelete.hidden = !item;
+  document.getElementById('score-save-next').hidden = !!item;
   scoreFeedback.textContent = '';
   updateScorePreview();
   scoreDraftBaseline = scoreDraftState();
@@ -3035,11 +3118,17 @@ scoreForm.addEventListener('submit', event => {
     scoreFeedback.textContent = 'บันทึกไม่ได้ ข้อมูลยังอยู่ในฟอร์ม กรุณาลองอีกครั้ง';
     return;
   }
+  const addNext = !item && event.submitter?.id === 'score-save-next';
+  const nextOrigin = scoreEditing.origin;
   const saveMessage = score === '' ? 'บันทึก ' + updated.name + ' ไว้รอคะแนนแล้ว' : 'บันทึกคะแนนแล้ว';
   closeScoreEditor();
   if (scoreEditing.origin) {
     refreshEntryList(scoreEditing, updated);
     if (saved) toast(saveMessage);
+    if (addNext) {
+      const nextCategory = destination.items.length<100 ? destination : subject.categories.find(c=>c.items.length<100);
+      if (nextCategory) openScoreEditor(nextCategory.id,null,subject,nextOrigin);
+    }
     return;
   }
   renderSubjectDetail();
@@ -3050,6 +3139,10 @@ scoreForm.addEventListener('submit', event => {
   }
   if (isDraftSubject()) updateDraftFeedback('เพิ่มคะแนนในแบบร่างแล้ว กดบันทึกรายวิชาเพื่อเก็บข้อมูล');
   else if (saved) toast(saveMessage);
+  if (addNext) {
+    const nextCategory = destination.items.length<100 ? destination : subject.categories.find(c=>c.items.length<100);
+    if (nextCategory) openScoreEditor(nextCategory.id,null,subject);
+  }
 });
 scoreDelete.addEventListener('click', () => {
   const editing = scoreEditing;
@@ -3183,17 +3276,19 @@ let noteEditing, creditEditing;
 document.getElementById('btn-subject-note').addEventListener('click', () => {
   const subject = getSubject();
   if (!subject) return;
-  noteEditing = captureCourse();
-  noteInput.value = subject.note || '';
+  noteEditing = {...captureCourse(),baseline:subject.note || ''};
+  noteInput.value = noteEditing.baseline;
   document.getElementById('subject-note-editor-subtitle').textContent = subject.name || 'รายวิชาใหม่';
   openModal('subject-note-editor');
 });
 document.getElementById('note-editor-form').addEventListener('submit', event => {
   event.preventDefault();
   const subject = currentCourse(noteEditing);
-  if (!subject) { toast('รายวิชาเปลี่ยนไป กรุณาเปิดแบบฟอร์มใหม่',true); return; }
+  if (!subject || (subject.note||'') !== noteEditing.baseline) { toast('ข้อมูลโน้ตเปลี่ยนไป กรุณาคัดลอกข้อความก่อนเปิดใหม่',true); return; }
+  const previous = subject.note;
   subject.note = safeText(noteInput.value,2000);
-  const saved = saveCourseChange();
+  const saved = isDraftSubject() ? saveCourseChange() : saveData({requireLocal:true});
+  if (!saved) { subject.note = previous; bustCache(); toast('บันทึกโน้ตไม่ได้ กรุณาลองใหม่',true); return; }
   closeModal('subject-note-editor');
   if (saved && !isDraftSubject()) toast('บันทึกโน้ตแล้ว');
 });
@@ -3247,7 +3342,7 @@ courseEditForm.addEventListener('submit', event => {
   }
   Object.assign(subject, {name, regCode:courseEditCode.value, credits:courseEditCredits.valueAsNumber});
   if (!saveData({requireLocal:true})) {
-    Object.assign(subject, courseEditing.baseline);
+    Object.assign(subject, courseEditing.baseline); bustCache();
     courseEditFeedback.textContent = 'บันทึกข้อมูลไม่ได้ กรุณาลองอีกครั้ง';
     return;
   }
@@ -3340,9 +3435,13 @@ document.getElementById('btn-del-subject')?.addEventListener('click', () => {
   if (!subject) return;
   showConfirm('ลบวิชา', `ลบวิชา "${subject.name}" หรือไม่?`, 'delete', () => {
     if (!currentCourse(courseEditing)) return;
-    getTerm().subjects = getSubjects().filter(s => s.id !== subject.id);
+    const term = getTerm(), previous = term.subjects;
+    term.subjects = previous.filter(s => s.id !== subject.id);
+    if (!saveData({requireLocal:true})) {
+      term.subjects = previous; bustCache();
+      toast('ลบไม่ได้ รายวิชาเดิมยังอยู่ กรุณาลองใหม่',true); return;
+    }
     currentSubjId = null;
-    saveData();
     closeModal('subject-edit-modal');
     switchView('subjects');
     toast('ลบวิชาเรียบร้อย');
@@ -3352,13 +3451,17 @@ document.getElementById('btn-dup-subject')?.addEventListener('click', () => {
   const s = currentCourse(courseEditing); if(!s) return;
   if (getSubjects().length >= 500) { toast('เทอมหนึ่งรองรับไม่เกิน 500 วิชา', true); return; }
   const copy = JSON.parse(JSON.stringify(s));
-  copy.id = generateId(); copy.name = s.name + ' (สำเนา)'; copy.quickGrade = null;
+  copy.id = generateId(); copy.name = safeText(s.name + ' (สำเนา)',120); copy.quickGrade = null; copy.regCode = ''; copy.regStatus = '';
   copy.categories.forEach(c => { c.id = generateId(); c.items.forEach(i => { i.id = generateId(); i.score = ''; }); });
-  getTerm().subjects.push(copy); saveData(); closeModal('subject-edit-modal'); switchView('subjects'); toast('คัดลอกวิชาเรียบร้อย');
+  const subjects = getSubjects();
+  subjects.push(copy);
+  if (!saveData({requireLocal:true})) { subjects.pop(); bustCache(); toast('คัดลอกไม่ได้ กรุณาลองใหม่',true); return; }
+  closeModal('subject-edit-modal'); switchView('subject',copy.id); toast('คัดลอกวิชาเรียบร้อย');
 });
 const newCourseCategories = () => [{ id: generateId(), type: 'assignment', name: 'คะแนนเก็บ', items: [] }, { id: generateId(), type: 'midterm', name: 'สอบกลางภาค', items: [] }, { id: generateId(), type: 'final', name: 'สอบปลายภาค', items: [] }];
 window.startSubjectDraft = () => {
   if (subjectDraft) return;
+  if (scoreEditorVisible() || workspaceFormDirty(openWorkspaceForm())) { confirmWorkspaceLeave(window.startSubjectDraft); return; }
   const id = generateId();
   updateDraftFeedback();
   draftName.removeAttribute('aria-invalid');
@@ -3762,23 +3865,62 @@ const renderSettingsTerms = () => {
   document.getElementById('btn-delete-term').disabled = noOtherTerm;
   document.getElementById('settings-delete-term-detail').textContent = noOtherTerm ? 'ต้องมีอย่างน้อยหนึ่งเทอม' : 'ตรวจรายการก่อนยืนยัน';
 };
+// Apply a term change only after local storage confirms the write.
+const changeTermSelection = (id, destination = currentView) => {
+  if (!appData.terms.some(term => term.id === id)) return false;
+  const previous = currentTermId, previousSelection = appData.currentTermId, previousSubject = currentSubjId;
+  currentTermId = id; currentSubjId = null;
+  if (!saveData({requireLocal:true})) {
+    currentTermId = previous; appData.currentTermId = previousSelection; currentSubjId = previousSubject;
+    bustCache(); termSelect.value = String(previous); toast('เปลี่ยนเทอมไม่ได้ กรุณาลองใหม่',true); return false;
+  }
+  if (activeModal?.id === 'settings-term-page') closeModal('settings-term-page');
+  switchView(destination === 'subject' ? 'subjects' : destination);
+  playTermChangeAnimation(); return true;
+};
 termDirectory.addEventListener('click', event => {
   const button = event.target.closest('[data-select-term]');
   if (!button) return;
   const id = Number(button.dataset.selectTerm);
-  if (!appData.terms.some(term => term.id === id)) return;
-  currentTermId = id;
-  currentSubjId = null;
-  saveData();
-  closeModal('settings-term-page');
-  switchView('dashboard');
-  playTermChangeAnimation();
+  confirmWorkspaceLeave(() => changeTermSelection(id,'dashboard'));
 });
 
-// ─── CONTROL CENTER ACTIONS ───
-document.getElementById('btn-add-term')?.addEventListener('click', () => { showPrompt('เพิ่มเทอมใหม่', 'กรุณาตั้งชื่อเทอมใหม่', 'add', '', (val) => { if (val && val.trim()) { if(appData.terms.length>=50){toast('รองรับไม่เกิน 50 เทอม',true);return;} const id = generateId(); appData.terms.push({ id, name: val.trim(), subjects: [] }); currentTermId = id; saveData(); renderApp(); toast('เพิ่มเทอมใหม่เรียบร้อย'); } }); });
-document.getElementById('btn-rename-term')?.addEventListener('click', () => { const t = getTerm(); showPrompt('แก้ไขชื่อเทอม', 'เปลี่ยนชื่อสำหรับเทอมปัจจุบัน', 'edit', t.name, (val) => { if (val && val.trim()) { t.name = val.trim(); saveData(); renderApp(); toast('เปลี่ยนชื่อเรียบร้อย'); } }); });
-document.getElementById('btn-delete-term')?.addEventListener('click', () => { if (appData.terms.length <= 1) { toast('ไม่สามารถลบเทอมสุดท้ายได้', true); return; } showConfirm('ลบเทอม', `ลบเทอม "${getTerm().name}" และรายวิชาทั้งหมดข้างในใช่หรือไม่?`, 'delete', () => { appData.terms = appData.terms.filter(t => t.id !== currentTermId); currentTermId = appData.terms[0].id; currentSubjId = null; saveData(); closeModal('settings-term-page'); switchView('dashboard'); toast('ลบเทอมเรียบร้อย'); }); });
+document.getElementById('btn-add-term')?.addEventListener('click', () => {
+  showPrompt('เพิ่มเทอมใหม่','กรุณาตั้งชื่อเทอมใหม่','add','',val => {
+    const name = safeText(val,120).trim();
+    if (!name) return;
+    if(appData.terms.length>=50){toast('รองรับไม่เกิน 50 เทอม',true);return;}
+    confirmWorkspaceLeave(() => {
+      const id = generateId();
+      appData.terms.push({id,name,subjects:[]});
+      if (!changeTermSelection(id,'dashboard')) { appData.terms.pop(); bustCache(); return; }
+      toast('เพิ่มเทอมใหม่เรียบร้อย');
+    });
+  });
+});
+document.getElementById('btn-rename-term')?.addEventListener('click', () => {
+  const term = getTerm(), owner = dataKey();
+  showPrompt('แก้ไขชื่อเทอม','เปลี่ยนชื่อสำหรับเทอมปัจจุบัน','edit',term.name,val => {
+    const name = safeText(val,120).trim();
+    if (!name || dataKey()!==owner || !appData.terms.includes(term)) return;
+    const previous = term.name; term.name = name;
+    if (!saveData({requireLocal:true})) { term.name=previous; bustCache(); toast('เปลี่ยนชื่อไม่ได้ กรุณาลองใหม่',true); return; }
+    renderApp(); toast('เปลี่ยนชื่อเรียบร้อย');
+  });
+});
+document.getElementById('btn-delete-term')?.addEventListener('click', () => {
+  if (appData.terms.length <= 1) { toast('ไม่สามารถลบเทอมสุดท้ายได้',true); return; }
+  const term = getTerm(), owner = dataKey();
+  showConfirm('ลบเทอม', `ลบเทอม "${term.name}" และรายวิชา ${term.subjects.length} วิชาใช่หรือไม่?`, 'delete', () => {
+    if (dataKey()!==owner || !appData.terms.includes(term) || appData.terms.length<=1 || getTerm()!==term) return;
+    confirmWorkspaceLeave(() => {
+      const previous = appData.terms;
+      appData.terms = previous.filter(t=>t!==term);
+      if (!changeTermSelection(appData.terms[0].id,'dashboard')) { appData.terms=previous; bustCache(); return; }
+      toast('ลบเทอมเรียบร้อย');
+    });
+  });
+});
 
 // ─── LOCAL SAVE / RESTORE ───
 document.getElementById('btn-backup').addEventListener('click', () => {
@@ -5000,7 +5142,11 @@ window.showFinder = () => {
     ['วิเคราะห์ผลการเรียน',()=>switchView('analytics')],
     ['ตั้งค่า',()=>switchView('settings')],
     ['จัดการเทอม',()=>openModal('settings-term-page')],
-    ['นำเข้า ส่งออก PDF และสำรองข้อมูล',()=>openModal('settings-data-page')],
+    ['ส่งออก PDF รายงานผลการเรียน',()=>document.getElementById('btn-export-pdf').click()],
+    ['แชร์ผลการเรียน สร้างลิงก์',()=>document.getElementById('btn-share').click()],
+    ['นำเข้า CSV รายวิชา',()=>openModal('csv-modal')],
+    ['สำรองข้อมูล ดาวน์โหลด JSON',()=>document.getElementById('btn-backup').click()],
+    ['นำเข้า ส่งออก และกู้คืนข้อมูล',()=>openModal('settings-data-page')],
     ['เชื่อมต่อ BUU REG',()=>openModal('settings-reg-page')],
     ...getSubjects().map(s=>[[s.regCode,s.name].filter(Boolean).join(' · '),()=>switchView('subject',s.id)])
   ];

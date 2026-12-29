@@ -202,3 +202,20 @@
 @media screen {
   #main-app .inline-score input::placeholder { font-size:12px; color:var(--ink2); }
 }
+
+@media screen {
+  html body #score-editor-form .score-save-next {
+    grid-column:1/-1; min-height:44px; margin:0; justify-self:center;
+    font-size:13px; font-weight:650; padding:6px 14px;
+  }
+  html body #score-editor-form .score-save-next[hidden] { display:none; }
+  #main-app .score-category-empty { margin:0; padding:8px 0; color:var(--ink2); font-size:13px; }
+}
+
+@media screen {
+  #main-app .analytics-report-actions { grid-column:1/-1; display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
+  #main-app .analytics-report-actions .btn { min-height:44px; min-width:44px; }
+  @media (max-width:900px) {
+    #main-app .analytics-report-actions .btn { flex:1 1 0; padding-inline:8px; white-space:normal; }
+  }
+}
