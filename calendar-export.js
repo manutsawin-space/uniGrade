@@ -24,6 +24,7 @@ export function collectCalendarEvents({calendar,term},{includeReg=true,includeCo
   if(includeCourse && term){
     for(const subject of term.subjects || [])for(const category of subject.categories || [])for(const item of category.items || []){
       if(!isCalendarDate(item.deadline))continue;
+      if(!includePast && item.completed===true)continue;
       if(!includePast && Date.parse(item.deadline+'T23:59:59+07:00')<now.getTime())continue;
       events.push({key:`course:${term.id}:${subject.id}:${category.id}:${item.id}`,title:`${item.name || 'กำหนดส่งงาน'} · ${subject.name}`,
         start:item.deadline,end:nextDay(item.deadline),allDay:true,description:`UniGrade · ${term.name} · ${category.name || 'งานและสอบ'}`});

@@ -17,7 +17,7 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
  const size=async (selector,minWidth=44)=>{if(width>900)return;const b=await p.locator(selector).first().boundingBox();assert.ok(b&&b.height>=43.5&&b.width>=minWidth-.5,selector+' touch target '+JSON.stringify(b));};
  const navigate=async v=>{await tap(v==='settings'&&width<=900?'.mobile-settings':'.dock-item[data-view='+v+']');await fit('#view-'+v);};
  await tap('#btn-login-guest');await size('#term-select');
- await navigate('subjects');await tap('#btn-add-subject');await p.locator('#subj-name-input').fill('Draft UX sample');
+ await navigate('subjects');await tap('#btn-add-subject');await p.locator('#directory-course-form [name=course]').fill('Draft UX sample');await tap('#directory-course-form [data-course-advanced]');assert.equal(await p.locator('#subj-name-input').inputValue(),'Draft UX sample');
  await tap('#subj-credits-container button:nth-child(2)');assert.equal(await p.locator('#subj-name-input').inputValue(),'Draft UX sample');
  await tap('#btn-cancel-subject');await tap('#cm-cancel');assert.equal(await p.locator('#subj-name-input').inputValue(),'Draft UX sample');await tap('#btn-cancel-subject');await tap('#cm-confirm');await tap('#subjects-grid [data-id="2"]');await size('#btn-edit-subject');await size('#btn-add-score-direct');
  await tap('#btn-add-score-direct');await p.locator('#inline-score-editor').waitFor();
@@ -42,9 +42,22 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
  await tap('[data-plan=midterm]');assert.equal(await p.locator('#calendar-planner [name=date]').inputValue(),'2027-07-06');
  assert.equal(await p.locator('#calendar-planner [name=title]').inputValue(),'Calendar UX sample');
  await tap('#calendar-planner form button[type=submit],#calendar-planner form button:not([type])');await p.getByText('Calendar UX sample',{exact:true}).first().waitFor();
- assert.equal(await p.locator('#study-month').getAttribute('data-day'),'2027-07-06');await size('#view-calendar .entry-action');
+ assert.equal(await p.locator('#study-month').getAttribute('data-day'),'2027-07-06');await size('#view-calendar .calendar-complete');
  if(width===390&&theme==='light'){await p.locator('#study-month').scrollIntoViewIfNeeded();await p.screenshot({path:'tests/evidence/mobile-ux-calendar.png',animations:'disabled'});}
- await tap('#view-calendar .entry-action');await p.locator('#subject-score-editor').waitFor();await tap('#subject-score-editor .screen-back');await tap('[data-clear-day]');assert.equal(await p.locator('#study-month').getAttribute('data-day'),'');
+ const task=p.locator('.calendar-task').filter({hasText:'Calendar UX sample'});
+ await task.locator('[data-task-action="edit"]').click();
+ await p.locator('#calendar-planner [name=title]').fill('Edited calendar UX sample');
+ await tap('#calendar-planner form button:not([type])');
+ const edited=p.locator('.calendar-task').filter({hasText:'Edited calendar UX sample'});
+ await edited.locator('[data-task-action="toggle"]').click();
+ assert.equal(await edited.count(),0);
+ await p.locator('#calendar-task-status').selectOption('done');
+ await edited.waitFor();
+ await edited.locator('[data-task-action="toggle"]').click();
+ await p.locator('#calendar-task-status').selectOption('pending');
+ await edited.waitFor();
+ await tap('#calendar-month-toggle');assert.equal(await p.locator('#study-month').isVisible(),false);await tap('#calendar-month-toggle');
+ await tap('#view-calendar .calendar-task-menu summary');await tap('#view-calendar .calendar-task-menu[open] [data-item]');await p.locator('#subject-score-editor').waitFor();await tap('#subject-score-editor .screen-back');if(await p.locator('[data-clear-day]').count())await tap('[data-clear-day]');assert.equal(await p.locator('#study-month').getAttribute('data-day'),'');
  await navigate('analytics');await navigate('settings');await navigate('dashboard');
  assert.deepEqual(errors,[]);console.log('PASS',width,theme,'draft, score, target, lock, date, task, edit and navigation');await ctx.close();
  }

@@ -33,7 +33,7 @@ Students review current term performance, enter scores as assessments arrive, in
 
 ## Evidence on Hand
 
-- Working implementation: `index.html` and `redesign.css`.
+- Working implementation: `index.html`, `legacy-base.css`, and the current design-system/view styles.
 - Local icon assets: `app-icon.svg` and PNG variants.
 - No verified university partnership or institutional branding claim is available.
 

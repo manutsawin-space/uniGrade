@@ -16,22 +16,6 @@
     if (!phone) {
       root.classList.add('wide-device');
     } else {
-      const orientation = screen.orientation;
-      if (orientation?.type) {
-        const updateOrientation = () => root.classList.toggle('phone-landscape', orientation.type.startsWith('landscape'));
-        orientation.addEventListener('change', updateOrientation);
-        updateOrientation();
-      } else if (typeof window.orientation === 'number') {
-        const updateOrientation = () => root.classList.toggle('phone-landscape', Math.abs(window.orientation) === 90);
-        window.addEventListener('orientationchange', updateOrientation);
-        updateOrientation();
-      } else {
-        const landscape = matchMedia('(orientation: landscape)');
-        const updateOrientation = () => root.classList.toggle('phone-landscape', landscape.matches);
-        landscape.addEventListener('change', updateOrientation);
-        updateOrientation();
-      }
-
       if (navigator.standalone === true) root.classList.add('ios-standalone');
     }
     try {
@@ -68,37 +52,29 @@
 
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=7">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=7">
-<link rel="manifest" href="manifest.webmanifest?v=10">
+<link rel="manifest" href="manifest.webmanifest?v=11">
 <link rel="modulepreload" href="vendor/firebase-11.6.1.js">
 
 <link rel="preload" as="font" href="assets/noto-sans-thai.woff2" type="font/woff2" crossorigin>
 <!-- Core libraries. Feature-only libraries are loaded on demand. -->
 <script src="vendor/chart.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js" integrity="sha384-0d+Gr7vM4Drod8E3hXKgciWJSWbjD/opKLLygI9ktiWbuvlDwQLzU46wJ9s5gsp7" crossorigin="anonymous" defer></script>
-<link rel="stylesheet" href="redesign.css?v=4">
-<link rel="stylesheet" href="studio.css?v=3">
-<link rel="stylesheet" href="buu-import.css?v=2">
-<link rel="stylesheet" href="gemini-coach.css?v=2">
-<link rel="stylesheet" href="pin.css?v=3">
-<link rel="stylesheet" href="mobile-layout.css?v=2">
-<link rel="stylesheet" href="workspace.css?v=4">
-<link rel="stylesheet" href="unigrade-pwa.css?v=54">
+<!-- Legacy foundation, features, and layout retain the original cascade order. -->
+<link rel="stylesheet" href="legacy-base.css?v=1">
+<link rel="stylesheet" href="legacy-features.css?v=1">
+<link rel="stylesheet" href="legacy-layout.css?v=1">
 <!-- Shared theme and controls precede screen-specific rules. -->
 <link rel="stylesheet" href="design-system.css?v=1">
-<link rel="stylesheet" href="burapha.css?v=42">
-<link rel="stylesheet" href="access.css?v=3">
+<link rel="stylesheet" href="burapha.css?v=45">
+<link rel="stylesheet" href="access.css?v=4">
 <link rel="stylesheet" href="pdf-report.css?v=1">
-<link rel="stylesheet" href="motion.css?v=2">
+<link rel="stylesheet" href="motion.css?v=3">
 <link rel="stylesheet" href="zaki-dock.css?v=2">
-<link rel="stylesheet" href="interaction.css?v=1">
+<link rel="stylesheet" href="interaction.css?v=3">
 </head>
 <body>
 
-<section id="portrait-notice" aria-labelledby="portrait-notice-title" role="status">
-  <img src="assets/shore-mark.svg" width="68" height="68" alt="">
-  <h1 id="portrait-notice-title">กรุณาหมุนโทรศัพท์กลับเป็นแนวตั้ง</h1>
-  <p>UniGrade ใช้งานในแนวตั้ง</p>
-</section>
+
 
 <div id="launch-screen">
   <div class="launch-mark" aria-hidden="true">
@@ -293,6 +269,27 @@
  </div>
 </div>
 
+<div id="draft-recovery-modal" class="modal-overlay detail-screen settings-screen" hidden aria-hidden="true">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="draft-recovery-title">
+    <button type="button" class="screen-back" onclick="closeModal('draft-recovery-modal')">← กลับ</button>
+    <h2 class="modal-title" id="draft-recovery-title">แบบร่างที่เก็บไว้</h2>
+    <p>เลือกกู้เฉพาะรายการที่ต้องการ แบบร่างอยู่ในเบราว์เซอร์นี้และยังไม่ใช่ผลการเรียนที่บันทึกแล้ว</p>
+    <div id="draft-recovery-list"></div>
+  </div>
+</div>
+<div id="sync-choice-modal" class="modal-overlay detail-screen settings-screen" hidden aria-hidden="true">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="sync-choice-title">
+    <button type="button" class="screen-back" onclick="closeModal('sync-choice-modal')">← กลับ</button>
+    <h2 class="modal-title" id="sync-choice-title">เลือกข้อมูลที่จะเก็บ</h2>
+    <p id="sync-difference" role="status"></p>
+    <div class="sync-choice-grid">
+      <section><h3>ข้อมูลในเครื่องนี้</h3><p id="sync-local-summary"></p><button type="button" id="sync-use-local" class="btn btn-outline">ใช้ข้อมูลในเครื่อง</button></section>
+      <section><h3>ข้อมูลบนคลาวด์</h3><p id="sync-remote-summary"></p><button type="button" id="sync-use-remote" class="btn btn-outline">ใช้ข้อมูลบนคลาวด์</button></section>
+    </div>
+    <p>ระบบเก็บข้อมูลอีกฝั่งเป็นสำเนากู้คืนก่อนเปลี่ยนชุดข้อมูล</p>
+  </div>
+</div>
+
 <div id="calendar-export-modal" class="modal-overlay detail-screen settings-screen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="calendar-export-title">
     <button type="button" class="screen-back" onclick="closeModal('calendar-export-modal')">← กลับ</button>
@@ -305,7 +302,7 @@
       <label class="file-option"><span><strong>งานและสอบ</strong><small id="calendar-export-term"></small></span><input type="checkbox" id="calendar-export-course" checked></label>
     </div>
     <label class="file-period" for="calendar-export-range">ช่วงวันที่
-      <select class="w-input app-select" id="calendar-export-range"><option value="upcoming">กำลังดำเนินการและที่กำลังจะถึง</option><option value="all">ทุกช่วงเวลา</option></select>
+      <select class="w-input app-select" id="calendar-export-range"><option value="upcoming">กำลังดำเนินการและที่กำลังจะถึง (ไม่รวมงานเสร็จ)</option><option value="all">ทุกช่วงเวลา</option></select>
     </label>
     <button type="button" class="btn btn-accent detail-primary" id="calendar-export-download">ดาวน์โหลดไฟล์ .ics</button>
     <p class="detail-feedback file-status" id="calendar-export-feedback" role="status"></p>
@@ -414,7 +411,7 @@
 <!-- Grade Scale Settings Modal -->
 <div id="subject-edit-modal" class="modal-overlay detail-screen settings-screen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="subject-edit-title">
-    <button class="screen-back" type="button" onclick="closeModal('subject-edit-modal')"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> รายวิชา</button>
+    <button class="screen-back" type="button" onclick="cancelEditingModal('subject-edit-modal')"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> รายวิชา</button>
     <h2 class="modal-title" id="subject-edit-title">แก้ไขรายวิชา</h2>
     <p class="screen-subtitle" id="subject-edit-term"></p>
     <form class="detail-form" id="subject-edit-form">
@@ -481,7 +478,7 @@
           <div class="access-choice">
             <button type="button" id="btn-login-google" aria-describedby="cloud-note">
               <img src="assets/login-google.svg" width="20" height="20" alt="">
-              <span>เข้าสู่ระบบด้วย Google</span><span class="access-spinner" aria-hidden="true"></span>
+              <span id="login-google-label">เข้าสู่ระบบด้วย Google</span><span class="access-spinner" aria-hidden="true"></span>
             </button>
             <small id="cloud-note">ซิงก์ข้อมูลข้ามอุปกรณ์</small>
           </div>
@@ -561,6 +558,7 @@
       <button type="button" class="text-link" id="btn-cancel-subject" hidden>ยกเลิก</button>
     </div>
     <button type="button" class="screen-back calendar-back" onclick="switchView('dashboard')"><span aria-hidden="true">←</span> ภาพรวม</button>
+    <aside id="draft-recovery-banner" class="draft-recovery-banner no-print" hidden><span>มีแบบร่างที่ยังไม่ได้บันทึก</span><button type="button" class="btn btn-outline" id="btn-draft-recovery">กู้แบบร่าง</button></aside>
     <div class="page-heading no-print">
       <div>
         <h1 id="page-title" tabindex="-1">ภาพรวมการเรียน</h1>
@@ -594,6 +592,7 @@
             </button>
           </div>
         </div>
+        <div id="directory-create-mount"></div>
         <div class="directory-tools">
           <input type="search" id="directory-search" aria-controls="subjects-grid" aria-label="ค้นหาด้วยชื่อหรือรหัสวิชา" placeholder="ค้นหาชื่อหรือรหัสวิชา" autocomplete="off">
           <div class="subject-sort">
@@ -685,9 +684,7 @@
           </div>
         </header>
         <div class="grade-reaction" id="grade-reaction" aria-live="polite" hidden></div>
-        <div id="inline-score-editor" hidden data-grade-sensitive>
-          <button type="button" class="text-link" id="cancel-inline-score">ยกเลิก</button>
-        </div>
+        <div id="inline-score-editor" hidden data-grade-sensitive></div>
         <section id="weight-breakdown" aria-label="สัดส่วนคะแนนทั้งวิชา" data-grade-sensitive hidden></section>
         <div id="categories-container"></div>
       </section>
@@ -725,6 +722,10 @@
             <p id="analytics-term-credits"></p>
           </div>
         </section>
+        <div class="analytics-report-actions" role="group" aria-label="รายงานผลการเรียน">
+          <button type="button" class="btn btn-outline" onclick="document.getElementById('btn-export-pdf').click()">ส่งออก PDF</button>
+          <button type="button" class="btn btn-outline" onclick="document.getElementById('btn-share').click()">แชร์ผลการเรียน</button>
+        </div>
         <section id="analytics-next" aria-label="สถานะผลการเรียน"></section>
         <section class="analytics-panel analytics-gpa-panel" aria-labelledby="analytics-trend-title">
           <header><h2 id="analytics-trend-title">แนวโน้ม GPA</h2><p>ดูผลจริงตามลำดับเทอม</p></header>
@@ -763,12 +764,14 @@
 
     <section id="view-calendar" class="calendar-view hide-on-print" style="display:none;" aria-hidden="true">
     <section id="calendar-planner" aria-label="เพิ่มกำหนดการ"></section>
+    <button type="button" id="calendar-month-toggle" class="btn btn-outline" aria-controls="study-month" aria-expanded="true">ซ่อนปฏิทินเดือน</button>
     <section id="study-month" aria-label="ปฏิทินรายเดือน"></section>
     <div id="study-calendar-filters" class="study-calendar-filters" role="group" aria-label="กรองกำหนดการ">
       <button type="button" class="btn btn-outline" data-calendar-source="all" aria-pressed="true">ทั้งหมด</button>
       <button type="button" class="btn btn-outline" data-calendar-source="course" aria-pressed="false">งานและสอบ</button>
       <button type="button" class="btn btn-outline" data-calendar-source="reg" aria-pressed="false">ปฏิทิน REG</button>
     </div>
+    <label class="calendar-status-label" for="calendar-task-status">สถานะ <select id="calendar-task-status" class="w-input app-select"><option value="pending">ที่ต้องทำ</option><option value="done">เสร็จแล้ว</option><option value="all">ทั้งหมด</option></select></label>
     <div class="study-calendar-feed dashboard-deadlines" id="study-calendar-feed" aria-live="polite"></div>
     <div class="buu-actions">
       <button type="button" class="btn btn-accent" onclick="openCalendarExport()">ส่งออกปฏิทิน</button>
@@ -937,6 +940,7 @@
         <span class="settings-row-label">นำเข้าข้อมูล Guest เข้าบัญชีนี้</span>
         <svg class="settings-row-chevron" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
       </button>
+      <button type="button" class="settings-row" id="btn-recover-draft-settings" hidden><span class="settings-row-label">กู้แบบร่างที่ยังไม่ได้บันทึก<small>เก็บในเบราว์เซอร์นี้ แยกตามบัญชี</small></span></button>
       <button type="button" class="settings-row" id="btn-recovery">
         <span class="settings-row-icon icon-neutral"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg></span>
         <span class="settings-row-label">สำเนาก่อนนำเข้าล่าสุด<small id="settings-recovery-detail"></small></span>
@@ -1030,27 +1034,37 @@
 </div>
 <div id="subject-score-editor" class="modal-overlay detail-screen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="subject-score-editor-title">
-    <button type="button" class="screen-back" onclick="closeModal('subject-score-editor')"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> กลับ</button>
+    <button type="button" class="screen-back" onclick="cancelScoreEditor()"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> กลับ</button>
     <h2 class="modal-title" id="subject-score-editor-title">บันทึกคะแนน</h2>
     <p class="screen-subtitle" id="subject-score-editor-subtitle"></p>
     <form id="score-editor-form" class="detail-form">
-      <fieldset class="score-category-tabs" id="score-editor-categories"><legend class="sr-only">หมวดคะแนน</legend></fieldset>
-      <label for="score-item-name">ชื่อรายการ (เว้นว่างเพื่อตั้งชื่ออัตโนมัติ)<input id="score-item-name" class="w-input" type="text" maxlength="120" placeholder="ตั้งชื่ออัตโนมัติตามหมวด"></label>
-      <div class="detail-form-pair">
-        <label for="score-item-earned">คะแนนที่ได้<input id="score-item-earned" placeholder="รอคะแนน" aria-label="คะแนนที่ได้ (ไม่บังคับ)" class="w-input" type="number" inputmode="decimal" min="0" step="any"></label>
+      <h3 id="score-inline-heading" class="score-inline-heading" tabindex="-1">เพิ่มคะแนน</h3>
+      <label for="score-editor-categories">หมวดคะแนน<select id="score-editor-categories" class="w-input" name="category" required></select></label>
+      <div class="score-entry-pair">
+        <label for="score-item-earned">คะแนนที่ได้<input id="score-item-earned" placeholder="รอคะแนน" aria-describedby="score-pending-hint" aria-label="คะแนนที่ได้ (ไม่บังคับ)" class="w-input" type="number" inputmode="decimal" min="0" step="any"></label>
         <label for="score-item-max">คะแนนเต็ม<input id="score-item-max" class="w-input" type="number" inputmode="decimal" min="0.01" max="100000" step="any" required></label>
       </div>
-      <label for="score-item-weight">น้ำหนัก (%)<input id="score-item-weight" aria-describedby="weight-help" class="w-input" type="number" inputmode="decimal" min="0" max="100" step="any" required></label>
+      <small id="score-pending-hint" class="score-field-hint">ยังไม่ทราบคะแนน? เว้นช่องคะแนนที่ได้ไว้</small>
+      <div class="score-weight-field">
+        <label for="score-item-weight">น้ำหนักต่อวิชา (%)<input id="score-item-weight" aria-describedby="weight-help" class="w-input" type="number" inputmode="decimal" min="0" max="100" step="any" required></label>
+        <button type="button" class="btn btn-outline" id="score-fill-weight">ใช้ที่เหลือ</button>
+      </div>
       <div id="weight-help" role="status" aria-atomic="true"></div>
-      <label for="score-item-deadline">กำหนดส่งหรือวันสอบ<input id="score-item-deadline" class="w-input" type="date" min="1900-01-01" max="9999-12-31"></label>
-      <p class="surface-callout"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg><span>กำหนดส่งและวันสอบจะแสดงในปฏิทิน</span></p>
-      <details class="score-more-options"><summary>เพิ่มเติม</summary>
-        <label class="detail-toggle" for="score-item-locked"><span><strong>นับคะแนนรายการนี้</strong><small>ใช้คะแนนนี้คำนวณเกรด</small></span><input id="score-item-locked" type="checkbox" role="switch"></label>
-        <button type="button" class="text-link danger-color" id="score-item-delete" hidden>ลบรายการ</button>
+      <label for="score-item-name"><span>ชื่อรายการ <small class="score-optional">· ไม่บังคับ</small></span><input id="score-item-name" class="w-input" type="text" maxlength="120" placeholder="ตั้งชื่ออัตโนมัติตามหมวด"></label>
+      <details class="score-more-options"><summary><span>กำหนดส่งและตัวเลือกอื่น</span><small id="score-options-status"></small></summary>
+        <div class="score-options-body">
+          <label for="score-item-deadline">กำหนดส่งหรือวันสอบ<input id="score-item-deadline" class="w-input" type="date" min="1900-01-01" max="9999-12-31"></label>
+          <small class="score-field-hint">วันที่นี้จะแสดงในปฏิทิน</small>
+          <label class="detail-toggle" for="score-item-locked"><span><strong>นับคะแนนรายการนี้</strong><small>ใช้คะแนนนี้คำนวณเกรด</small></span><input id="score-item-locked" type="checkbox" role="switch"></label>
+          <button type="button" class="text-link danger-color" id="score-item-delete" hidden>ลบรายการ</button>
+        </div>
       </details>
+      <label class="score-repeat-option" id="score-repeat-option"><input id="score-repeat-values" type="checkbox"> ใช้คะแนนเต็มและน้ำหนักเดิมเมื่อเพิ่มต่อ</label>
       <div class="score-editor-actions">
         <p class="detail-feedback" id="score-editor-feedback" role="status"></p>
+        <button type="button" class="btn btn-outline" id="cancel-inline-score">ยกเลิก</button>
         <button type="submit" class="btn btn-accent detail-primary score-commit">บันทึกคะแนน</button>
+        <button type="submit" class="text-link score-save-next" id="score-save-next">บันทึกแล้วเพิ่มต่อ</button>
       </div>
     </form>
   </div>
@@ -1081,7 +1095,7 @@
 </div>
 <div id="subject-note-editor" class="modal-overlay detail-screen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="subject-note-editor-title">
-    <button type="button" class="screen-back" onclick="closeModal('subject-note-editor')"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> รายวิชา</button>
+    <button type="button" class="screen-back" onclick="cancelEditingModal('subject-note-editor')"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> รายวิชา</button>
     <h2 class="modal-title" id="subject-note-editor-title">โน้ตรายวิชา</h2>
     <p class="screen-subtitle" id="subject-note-editor-subtitle"></p>
     <form id="note-editor-form" class="detail-form">
@@ -1187,10 +1201,11 @@
 <!-- Hidden PDF Exporter Container -->
 <div id="pdf-export-wrap" aria-hidden="true"></div>
 
+<script type="module" src="press-feedback.js?v=1"></script>
 <script type="module" src="liquid-glass.js?v=9"></script>
 <script type="module" src="zaki-dock.js?v=2"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-75');
+  import('./app.js?v=pwa-studio-81');
 </script>
 </body>
 </html>
