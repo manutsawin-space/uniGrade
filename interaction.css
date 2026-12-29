@@ -344,3 +344,80 @@
   #main-app #view-targets .goal-plans .planner-list-heading .btn { padding-inline:8px; }
   #main-app #view-targets .goal-controls .target-exact-form { gap:5px; }
 }
+
+/* Settings detail routes occupy the viewport while retaining their dialog focus and back stack. */
+@media screen {
+  html body .modal-overlay.settings-fullscreen {
+    position:fixed; inset:0!important; padding:0!important; background:var(--canvas)!important;
+    align-items:stretch; justify-content:stretch;
+  }
+  html body .modal-overlay.settings-fullscreen > .modal-box {
+    position:absolute; inset:0; width:100%; min-width:0; max-width:none!important;
+    height:100%; max-height:none!important; margin:0; box-sizing:border-box;
+    padding: max(20px,env(safe-area-inset-top)) max(clamp(16px,4vw,32px),calc((100% - 820px)/2)) max(28px,env(safe-area-inset-bottom));
+    border:0!important; border-radius:0!important; box-shadow:none!important;
+    background:var(--canvas)!important; transform:none!important; overflow:hidden auto;
+    overscroll-behavior:contain; scroll-padding-block:20px 32px;
+    align-items:stretch;
+  }
+  html body .modal-overlay.settings-fullscreen > .modal-box > * { flex-shrink:0; min-width:0; }
+  html body .settings-fullscreen .screen-back { min-height:44px; margin-bottom:12px; }
+  html body .settings-fullscreen .modal-title { font-size:clamp(24px,4vw,34px); line-height:1.32; }
+  html body .settings-fullscreen .detail-settings-list { width:100%; background:var(--paper); }
+  html body .settings-fullscreen .detail-settings-list .settings-row { min-height:60px; }
+  html body .settings-fullscreen .detail-form .detail-primary { min-height:48px; }
+  html body.ios-standalone .modal-overlay.settings-fullscreen > .modal-box { padding-top:max(20px,var(--ios-content-top),env(safe-area-inset-top)); }
+
+  /* Empty workspaces focus on a useful next action, rather than incomplete widgets. */
+  #main-app .workspace-start {
+    display:flex; align-items:center; gap:22px; padding:clamp(22px,5vw,44px);
+    background:var(--paper); color:var(--ink); border:1px solid var(--border);
+    border-radius:var(--panel-radius); min-width:0; grid-column:1/-1;
+  }
+  #main-app .workspace-start-icon {
+    display:grid; place-items:center; flex:0 0 76px; width:76px; height:76px;
+    border-radius:22px; background:var(--accent-light); color:var(--accent); font-size:36px;
+  }
+  #main-app .workspace-start-icon svg { width:36px; height:36px; }
+  #main-app .workspace-start-copy { flex:1; min-width:0; }
+  #main-app .workspace-start h2 { color:var(--ink)!important; margin:0; font-size:clamp(21px,3vw,28px); line-height:1.35; font-weight:750; }
+  #main-app .workspace-start p { color:var(--ink2)!important; font-size:14px; line-height:1.65; margin:6px 0 0; }
+  #main-app .workspace-start-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  #main-app .workspace-start-actions .btn { min-height:46px; justify-content:center; white-space:normal; }
+  #main-app .workspace-start .welcome-offline { display:block; color:var(--ink2); margin-top:8px; }
+  #main-app .workspace-start .welcome-offline[hidden] { display:none!important; }
+  html #main-app #main-wrap #view-dashboard[data-empty="true"]:not([aria-hidden="true"]):not([style*="display: none"]) {
+    grid-template-columns:minmax(0,1fr)!important; grid-template-areas:"sheet" "ledger" "rail" "info"!important;
+  }
+  #main-app #view-dashboard[data-empty="true"] .record-sheet {
+    display:block!important; background:var(--paper)!important; border:0!important; padding:0!important; box-shadow:none!important;
+  }
+  #main-app #view-dashboard[data-empty="true"] .term-welcome.workspace-start { padding:clamp(22px,5vw,40px)!important; }
+  #main-app #view-dashboard[data-empty="true"] .ledger-main:has(#fast-course[hidden]),
+  #main-app #view-dashboard[data-empty="true"] .dash-rail[hidden],
+  #main-app #view-dashboard[data-empty="true"] .reg-advisor[hidden],
+  #main-app #main-wrap:has(#view-dashboard[data-empty="true"]:not([aria-hidden="true"])) .dashboard-actions { display:none!important; }
+  #main-app #view-dashboard[data-empty="true"] .ledger-main .reg-panel-head { background:var(--paper); }
+  #main-app #view-subjects .subject-directory:has(#subjects-grid[data-empty="true"]) :is(#btn-toggle-reorder,.subject-list-note,#directory-count) { display:none!important; }
+  #main-app #subjects-grid[data-empty="true"] { display:block!important; margin-top:12px; }
+  #main-app #subjects-grid[data-empty="true"] .directory-start { border:0; background:var(--surface-subtle); justify-content:center; min-height:210px; }
+  #main-app #subjects-grid[data-empty="true"] .directory-start .workspace-start-copy { flex:0 1 auto; }
+  #main-app #view-targets .goal-start { width:100%; }
+  #main-app #view-targets .empty-scope { max-width:350px; margin-top:16px; }
+  #main-app #view-analytics .analytics-start { display:none; }
+  html:not(.hide-grades) #main-app #view-analytics.analytics-no-courses .analytics-start { display:flex; }
+  #main-app #view-analytics.analytics-no-courses .analytics-content { display:none!important; }
+  #main-app .calendar-start-action { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+  #main-app .calendar-start-action small { color:var(--ink2); font-size:12px; }
+  #main-app .calendar-empty-copy { padding:22px 12px; text-align:center; color:var(--ink); }
+  #main-app .calendar-empty-copy p { margin:4px 0 0; color:var(--ink2); font-size:13px; }
+}
+@media screen and (max-width:600px) {
+  #main-app .workspace-start { flex-direction:column; align-items:flex-start; gap:16px; }
+  #main-app .workspace-start-icon { width:58px; height:58px; flex-basis:58px; border-radius:17px; }
+  #main-app .workspace-start-icon svg { width:29px; height:29px; }
+  #main-app .workspace-start-copy { width:100%; }
+  #main-app .workspace-start-actions { display:grid; grid-template-columns:minmax(0,1fr); }
+  #main-app #subjects-grid[data-empty="true"] .directory-start { align-items:center; text-align:center; min-height:200px; }
+  #main-app #view-targets .empty-scope { max-width:none; }
+}
