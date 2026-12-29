@@ -12,8 +12,8 @@ export const signInWithPopup=()=>{},signInWithCustomToken=()=>{},signOut=async()
     args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']
   });
   try {
-    for(const [width,theme,mode] of [[320,'light','enhanced'],[390,'light','enhanced'],[390,'dark','enhanced'],[820,'dark','enhanced'],[390,'light','reduced'],[390,'light','blocked'],[1366,'light','desktop']]){
-      const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:mode==='reduced'?'reduce':'no-preference'});
+    for(const [width,theme,mode] of [[320,'light','enhanced'],[390,'light','enhanced'],[390,'dark','enhanced'],[390,'light','ios-standalone'],[820,'dark','enhanced'],[390,'light','reduced'],[390,'light','blocked'],[1366,'light','desktop']]){
+      const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:mode==='reduced'?'reduce':'no-preference',...(mode==='ios-standalone'?{isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'}:{})});
       const page=await context.newPage(),errors=[];
       page.on('pageerror',error=>errors.push(error.message));
       await page.route('https://**',r=>r.abort());
@@ -23,6 +23,7 @@ export const signInWithPopup=()=>{},signInWithCustomToken=()=>{},signOut=async()
         localStorage.st_theme=theme;localStorage['st_data:guest:reg-intro-dismissed']='true';
         localStorage['st_data:guest']=JSON.stringify({terms:[{id:1,name:'เทอมตัวอย่าง',subjects:[{id:2,name:'Software Engineering',credits:3,quickMode:true,quickGrade:'A'}]}],currentTermId:1});
       },theme);
+      if(mode==='ios-standalone')await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true,configurable:true}));
       await page.goto(process.env.TEST_URL||'http://127.0.0.1:8856');
       await page.locator('#launch-screen').waitFor({state:'hidden'});
       await page.evaluate(()=>{
@@ -40,13 +41,18 @@ export const signInWithPopup=()=>{},signInWithCustomToken=()=>{},signOut=async()
       await page.locator('#btn-login-guest').click();
       const original=page.locator('#apple-dock'),host=page.locator('#zaki-mobile-dock');
       assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
-      if(mode==='enhanced'){
+      if(mode==='enhanced'||mode==='ios-standalone'){
         await host.locator('[role="tablist"]').waitFor({state:'attached'});
         await page.locator('#zaki-mobile-dock[data-ready]').waitFor({timeout:12000});
         const tabs=host.getByRole('tab');
         assert.equal(await tabs.count(),5);
         assert.equal(await original.isVisible(),false);
         assert.equal(await host.evaluate(el=>el.parentElement.dataset.dockMode),'enhanced');
+        if(mode==='ios-standalone'){
+          const top=await page.locator('#top-nav .top-bar').evaluate(el=>({y:el.getBoundingClientRect().top,filter:getComputedStyle(el).backdropFilter,webkit:getComputedStyle(el).webkitBackdropFilter,standalone:document.documentElement.classList.contains('ios-standalone'),contentTop:parseFloat(getComputedStyle(document.getElementById('main-wrap')).paddingTop),bottom:el.getBoundingClientRect().bottom}));
+          assert.ok(top.standalone&&top.y>=18,'top bar below status bar');
+          assert.equal(top.filter,'none');assert.ok(!top.webkit||top.webkit==='none');assert.ok(top.contentTop>=top.bottom,'content clears top bar');
+        }
         assert.equal(await page.locator('[data-lg-copy] .apple-dock').count(),0,'fallback is not captured in mirror');
         assert.equal(await tabs.nth(0).getAttribute('aria-selected'),'true');
         const box=await host.boundingBox();
@@ -102,7 +108,7 @@ export const signInWithPopup=()=>{},signInWithCustomToken=()=>{},signOut=async()
       }
       const frames=await page.evaluate(()=>window.__dockFrames);
       assert.equal(frames.overlap,0,'only one visible dock per sampled frame');
-      if(mode==='enhanced')assert.ok(frames.enhanced>0);
+      if(mode==='enhanced'||mode==='ios-standalone')assert.ok(frames.enhanced>0);
       assert.deepEqual(errors,[]);
       console.log('PASS',width,theme,mode,frames);
       await context.close();
