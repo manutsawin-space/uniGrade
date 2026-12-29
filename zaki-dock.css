@@ -33,8 +33,21 @@
   #zaki-mobile-dock .lg-nav__label { white-space:nowrap; }
   #zaki-mobile-dock .lg-bar__list--lit { color:var(--accent); font-weight:700; }
   /* A stable selected state even if the engine cannot create a WebGL context. */
-  #zaki-mobile-dock .glass-surface:not([data-glass-ready]) .lg-bar__item[aria-selected=true] {
-    color:var(--accent);
+  /* UniGrade owns the one-time handoff; do not wait for the upstream intro
+     to draw while the parent is hidden. The optical lens still runs normally. */
+  #zaki-mobile-dock .glass-surface__content { opacity:1!important; }
+  /* Before the lens has a measured canvas, use the actual Zaki tab list with
+     a readable frosted pill. Once its lens is laid out, upstream owns drawing. */
+  #zaki-mobile-dock .lg-bar__glass:not(:has(.glass-surface__loupe[style*="width"])) {
+    background:var(--lg-fill); border-radius:999px;
+    box-shadow:var(--glass-shadow); outline:1px solid var(--glass-rim);
+    -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
+  }
+  #zaki-mobile-dock .glass-surface__content:not(:has(.glass-surface__loupe[style*="width"])) > .lg-bar__list > button[aria-selected=true] {
+    color:var(--accent); background:var(--selection-fill);
+  }
+  #zaki-mobile-dock .glass-surface__content:not(:has(.glass-surface__loupe[style*="width"])) > .lg-bar__list > button[aria-selected=true] > .lg-nav__icon {
+    visibility:visible!important;
   }
   @media (max-width:374px) {
     #zaki-mobile-dock .unigrade-zaki-nav { font-size:10px; }
