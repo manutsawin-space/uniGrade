@@ -33,7 +33,7 @@ test('render failure is visible and retry recovers without writing data',()=>{
   broken=false;el('workspace-retry').click();assert.equal(banner.hidden,true);assert.equal(retries,2);assert.equal(writes,0);
 });
 test('final shell uses matching versions of each changed runtime file',()=>{
-  for(const asset of ['burapha.css?v=46','interaction.css?v=10','app.js?v=pwa-studio-89','access.css?v=5']){
+  for(const asset of ['burapha.css?v=46','interaction.css?v=10','app.js?v=pwa-studio-89','access.css?v=5','motion.css?v=4','press-feedback.js?v=2']){
     assert.ok(html.includes(asset));assert.ok(shell.includes('./'+asset));
   }
 });
@@ -96,4 +96,61 @@ test('login preserves authentication IDs and keeps legal links outside the card'
   const login=html.slice(html.indexOf('<div id="login-view"'),html.indexOf('<!-- ════ MAIN APP'));
   for(const id of ['login-title','btn-login-google','btn-login-guest','btn-login-reg','login-feedback','access-offline'])assert.equal((login.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
   assert.match(login,/access-wordmark[\s\S]*?เข้าสู่ระบบ[\s\S]*?<\/section>[\s\S]*?access-footer/);
+});
+
+test('motion covers semantic controls, native fields, switches and dynamic forms without touching the glass dock',()=>{
+  const motion=fs.readFileSync('motion.css','utf8'), press=fs.readFileSync('press-feedback.js','utf8');
+  assert.ok(html.indexOf('motion.css?v=4')>html.indexOf('interaction.css?v=10'));
+  for(const name of ['button','a[href]','summary','select','textarea','input:not([type=hidden])','[contenteditable=true]','[role=tab]','[role=switch]','[role=checkbox]','[role=radio]','[role=menuitem]','[role=option]'])assert.ok(motion.includes(name),name);
+  assert.match(motion,/input\[role=switch\]::after\s*\{\s*transition:left/);
+  assert.match(motion,/prefers-reduced-motion:reduce[\s\S]*?transition:none!important; scale:none!important/);
+  assert.match(press,/surface = '[^']*dialog'/);
+  assert.match(press,/label\?\.control\?\.matches\(selector\)/);
+  assert.match(press,/attributeFilter:\['hidden','open'\]/);
+  assert.doesNotMatch(press,/preventDefault\(|stopPropagation\(|\.click\(\)/);
+});
+test('delegated motion is immediate, cancels a drag, preserves typing, and skips reduced-motion reveals',()=>{
+  const code=fs.readFileSync('press-feedback.js','utf8');
+  const events={}, timers=[], windows={}, attrs=new Map();let observer,animated=0;
+  const pref={matches:false,addEventListener(){}};
+  class Element {
+    constructor(tag){this.tag=tag;this.isConnected=true;this.children=[];this.hidden=false;}
+    closest(q){
+      if(q==='label')return this.label||null;
+      if(q==='[hidden],[inert],#zaki-mobile-dock,#pdf-export-wrap'||q.includes('[inert],[hidden]')||q.startsWith('.modal-overlay'))return null;
+      if(q.includes('#main-app'))return this;
+      if(q.includes('button,a[href]'))return ['button','input','checkbox','select'].includes(this.tag)?this:null;
+      return null;
+    }
+    matches(q){
+      if(q===':disabled,[aria-disabled="true"]')return false;
+      if(q.includes('button,a[href],summary,input:is'))return ['button','checkbox'].includes(this.tag);
+      if(q.includes('button,a[href],summary,select'))return ['button','checkbox','input','select'].includes(this.tag);
+      if(q.startsWith('form,fieldset'))return this.tag==='form';
+      return false;
+    }
+    setAttribute(name){attrs.set(this,name)}
+    removeAttribute(){attrs.delete(this)}
+    getClientRects(){return [1]}
+    animate(){animated++;return {cancel(){}}}
+    contains(other){return other===this}
+  }
+  const doc={body:{},hidden:false,addEventListener(type,fn){(events[type]??=[]).push(fn)}};
+  const ctx=vm.createContext({Element,document:doc,window:{addEventListener(type,fn){windows[type]=fn}},matchMedia:()=>pref,MutationObserver:class{constructor(fn){observer=fn}observe(){}},performance:{now:()=>0},setTimeout:fn=>{timers.push(fn);return timers.length},clearTimeout(){}});
+  vm.runInContext(code,ctx);
+  const emit=(type,data)=>{for(const fn of events[type]||[])fn(data)};
+  const control=new Element('button'), textField=new Element('input'), checkbox=new Element('checkbox'), labelChild=new Element('span');
+  labelChild.label={control:checkbox};
+  const down=(target,pointerId=1)=>emit('pointerdown',{target,pointerId,isPrimary:true,button:0,clientX:0,clientY:0});
+  down(control);assert.equal(attrs.has(control),true);
+  emit('pointerup',{target:control,pointerId:1,type:'pointerup'});assert.equal(attrs.has(control),true);timers.shift()();assert.equal(attrs.has(control),false);
+  down(labelChild,2);assert.equal(attrs.has(checkbox),true);
+  emit('pointermove',{pointerId:2,clientX:20,clientY:0});assert.equal(attrs.has(checkbox),false);
+  emit('keydown',{target:textField,key:' ',repeat:false});assert.equal(attrs.has(textField),false);
+  emit('keydown',{target:checkbox,key:' ',repeat:false});assert.equal(attrs.has(checkbox),true);
+  windows.blur();assert.equal(attrs.has(checkbox),false);
+  const form=new Element('form');
+  observer([{target:form,attributeName:'hidden',oldValue:''}]);assert.equal(animated,1);
+  observer([{target:form,attributeName:'hidden',oldValue:null}]);assert.equal(animated,1);
+  pref.matches=true;observer([{target:form,attributeName:'hidden',oldValue:''}]);assert.equal(animated,1);
 });
