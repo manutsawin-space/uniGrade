@@ -1,58 +1,84 @@
-/* Short interaction feedback; keep layout stable and focus immediate. */
+/* Shared interaction motion. Native events, focus and layout stay synchronous.
+   The Liquid Glass dock owns its own animation; never animate its lens twice. */
 :root {
   --motion-press:100ms;
   --motion-state:160ms;
   --motion-surface:180ms;
   --motion-ease:cubic-bezier(.2,.75,.25,1);
 }
-@media (prefers-reduced-motion:no-preference) {
-  :is(#main-app,.modal-box,#login-view) :is(button:not(.dock-item),.file-option,.settings-row,.w-input,select,input[type="checkbox"],input[type="radio"]) {
-    transition:background-color var(--motion-state) var(--motion-ease),border-color var(--motion-state) var(--motion-ease),color var(--motion-state) var(--motion-ease),box-shadow var(--motion-state) var(--motion-ease),filter var(--motion-press) var(--motion-ease),scale var(--motion-press) var(--motion-ease);
-  }
-  :is(#main-app,.modal-box,#login-view) button:not(:disabled):not(.dock-item):active { scale:.98; }
-  :is(#main-app,.modal-box) :is(.file-option,.settings-row):active { scale:.99; }
-  /* Mobile dock motion belongs to the moving glass lens, not a second button scale. */
-  @media (min-width:901px) {
-    #main-app .dock-item { transition:background-color var(--motion-state) var(--motion-ease),color var(--motion-state) var(--motion-ease),scale var(--motion-press) var(--motion-ease); }
-    #main-app .dock-item:active { scale:.96; }
-  }
-  .main-wrap.term-changing :is(.page-heading,.bento-grid), #term-select.term-changing { animation-duration:var(--motion-surface); }
-  /* JS runs the opening animation once for each modal, not on every render. */
-  html body .modal-overlay.open:not(.detail-screen,#custom-modal) > .modal-box { animation:none; }
-}
-@media (prefers-reduced-motion:reduce) {
-  :is(#main-app,.modal-box,#login-view) :is(button,.file-option,.settings-row,.w-input,select,input) { transition:none!important; scale:none!important; }
-}
-
-/* A touch can complete before :active gets painted on mobile Safari. Keep a
-   short, immediate visual state after release; never delay the action itself. */
 @media screen {
-  :is(#main-app,#login-view,.modal-box,#launch-screen,#pin-entry-view)
-    :is(button,a[href],summary,[role="button"]):not(:disabled,[aria-disabled="true"]):not(#zaki-mobile-dock *,.dock-item) {
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
+  /* Semantic controls cover static HTML and every dynamically rendered route,
+     including the standalone finder, login, PIN and nested dialogs. */
+  html body :is(button,a[href],summary,select,textarea,input:not([type=hidden]),[contenteditable=true],[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio]):not(#zaki-mobile-dock,#zaki-mobile-dock *,.dock-item) {
+    transition-property:background-color,border-color,color,box-shadow,outline-color,outline-offset,filter,opacity,scale,accent-color!important;
+    transition-duration:var(--motion-state)!important;
+    transition-timing-function:var(--motion-ease)!important;
   }
-  html body :is(#main-app,#login-view,.modal-box,#launch-screen,#pin-entry-view)
-    :is(button,a[href],summary,[role="button"]):not(:disabled,[aria-disabled="true"]):not(#zaki-mobile-dock *):is([data-ui-pressed],:active) {
+  html body :is(button,a[href],summary,input:is([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio]),[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio]):not(:disabled,[aria-disabled=true],#zaki-mobile-dock,#zaki-mobile-dock *,.dock-item) {
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+  }
+  /* Focus feedback for keyboard and mobile form controls. No layout shift;
+     preserve existing focus styling and never suppress the browser outline. */
+  html body :is(input:not([type=hidden],[type=button],[type=submit],[type=reset]),textarea,select,[contenteditable=true]):focus-visible:not(:disabled) {
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+  }
+  html body :is(button,a[href],summary,input:is([type=button],[type=submit],[type=reset]),[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio]):focus-visible:not(:disabled,[aria-disabled=true],#zaki-mobile-dock,#zaki-mobile-dock *) {
+    outline:2px solid var(--accent);
+    outline-offset:3px;
+  }
+  /* Native field activation changes color/focus only, not the keyboard or
+     picker geometry. Disabled and busy states are driven by actual handlers. */
+  html body :is(button,a[href],summary,select,input:not([type=hidden],[type=range]),textarea,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio]):not(:disabled,[aria-disabled=true],#zaki-mobile-dock,#zaki-mobile-dock *,.dock-item):is([data-ui-pressed],:active) {
     filter:brightness(.88);
-    transition:none !important;
+    transition-duration:0s!important;
   }
+  html body :is(button,input,[role=button])[aria-busy=true] { cursor:progress; }
+  html body :is(input,textarea,select)[aria-invalid=true] { outline-color:var(--red); border-color:var(--red); }
+  @supports selector(:user-invalid) {
+    html body :is(input,textarea,select):user-invalid { border-color:var(--red); }
+  }
+  html body :is(input[type=checkbox],input[type=radio]) { accent-color:var(--accent); }
   @media (prefers-reduced-motion:no-preference) {
-    html body :is(#main-app,#login-view,.modal-box,#launch-screen,#pin-entry-view)
-      :is(button,summary,[role="button"]):not(:disabled,[aria-disabled="true"],.dock-item):not(#zaki-mobile-dock *):is([data-ui-pressed],:active) {
+    html body :is(button,summary,input:is([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio]),[role=button],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio]):not(:disabled,[aria-disabled=true],#zaki-mobile-dock,#zaki-mobile-dock *,.dock-item):is([data-ui-pressed],:active) {
       scale:.97;
     }
+    /* The thumb follows the pointer directly. Never interpolate its position. */
+    html body input[type=range]::-webkit-slider-thumb {
+      transition:box-shadow var(--motion-state) var(--motion-ease),scale var(--motion-press) var(--motion-ease);
+    }
+    html body input[type=range]:active::-webkit-slider-thumb { scale:1.08; }
+    html body input[type=range]::-moz-range-thumb {
+      transition:box-shadow var(--motion-state) var(--motion-ease),scale var(--motion-press) var(--motion-ease);
+    }
+    html body input[type=range]:active::-moz-range-thumb { scale:1.08; }
+    html body :is(.detail-toggle,.buu-options,.score-repeat-option) {
+      transition:background-color var(--motion-state),border-color var(--motion-state),box-shadow var(--motion-state);
+    }
+    html body input[role=switch]::after {
+      transition:left var(--motion-state) var(--motion-ease),transform var(--motion-state) var(--motion-ease),background-color var(--motion-state);
+    }
+    /* Desktop dock feedback; mobile glass lens remains in exclusive control. */
+    @media (min-width:901px) {
+      #main-app .dock-item { transition:background-color var(--motion-state) var(--motion-ease),color var(--motion-state) var(--motion-ease),scale var(--motion-press) var(--motion-ease); }
+      #main-app .dock-item:active { scale:.97; }
+    }
+    .main-wrap.term-changing :is(.page-heading,.bento-grid),#term-select.term-changing { animation-duration:var(--motion-surface); }
+    /* Existing JS animates modal opening exactly once. */
+    html body .modal-overlay.open:not(.detail-screen,#custom-modal) > .modal-box { animation:none; }
   }
   @media (prefers-reduced-motion:reduce) {
-    html body :is(#main-app,#login-view,.modal-box,#launch-screen,#pin-entry-view)
-      :is(button,summary,[role="button"]):not(#zaki-mobile-dock *):is([data-ui-pressed],:active) {
-      scale:none !important; transform:none !important;
+    html body :is(button,a[href],summary,input,select,textarea,[contenteditable=true],[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio],.detail-toggle,.buu-options,.score-repeat-option):not(#zaki-mobile-dock,#zaki-mobile-dock *) {
+      transition:none!important; scale:none!important;
     }
+    html body input[role=switch]::after { transition:none!important; }
+    html body input[type=range]::-webkit-slider-thumb { transition:none!important; scale:none!important; }
+    html body input[type=range]::-moz-range-thumb { transition:none!important; scale:none!important; }
   }
   @media (forced-colors:active) {
-    :is(#main-app,#login-view,.modal-box,#launch-screen,#pin-entry-view)
-      :is(button,a[href],summary,[role="button"]):not(:disabled,[aria-disabled="true"]):not(#zaki-mobile-dock *):is([data-ui-pressed],:active) {
-      filter:none !important; outline:2px solid Highlight; outline-offset:-3px;
+    html body :is(button,a[href],summary,input,textarea,select,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio]):not(:disabled,[aria-disabled=true],#zaki-mobile-dock,#zaki-mobile-dock *):is([data-ui-pressed],:active) {
+      filter:none!important; outline:2px solid Highlight; outline-offset:-3px;
     }
   }
 }
