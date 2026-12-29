@@ -33,7 +33,7 @@ test('render failure is visible and retry recovers without writing data',()=>{
   broken=false;el('workspace-retry').click();assert.equal(banner.hidden,true);assert.equal(retries,2);assert.equal(writes,0);
 });
 test('final shell uses matching versions of each changed runtime file',()=>{
-  for(const asset of ['burapha.css?v=46','interaction.css?v=10','app.js?v=pwa-studio-88']){
+  for(const asset of ['burapha.css?v=46','interaction.css?v=10','app.js?v=pwa-studio-89','access.css?v=5']){
     assert.ok(html.includes(asset));assert.ok(shell.includes('./'+asset));
   }
 });
@@ -77,4 +77,23 @@ test('calendar and score date inputs fit constrained grids and native iOS contro
   assert.match(css,/#calendar-planner form:not\(\[hidden\]\),[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
   assert.match(css,/#calendar-planner input\[type="date"\],[\s\S]*?#score-item-deadline\s*\{[\s\S]*?inline-size:100%; min-inline-size:0; max-inline-size:100%/);
   assert.match(css,/@supports \(-webkit-touch-callout:none\)[\s\S]*?#calendar-jump-date,[\s\S]*?-webkit-appearance:none; appearance:none/);
+});
+
+test('launch uses theme-aware isolated brand geometry and accessible recovery',()=>{
+  const access=fs.readFileSync('access.css','utf8');
+  assert.match(html,/root\.dataset\.theme = \['light','dark'\]\.includes\(theme\)/);
+  assert.match(html,/<svg viewBox="235 255 790 790"[\s\S]*?class="launch-u"[\s\S]*?clip-path="url\(#launch-wave-clip\)"/);
+  assert.match(html,/id="launch-status" role="status" class="sr-only"/);
+  assert.doesNotMatch(html,/กำลังเปิดระบบ UniGrade/);
+  assert.match(access,/html body #launch-screen\s*\{\s*background:#fff!important/);
+  assert.match(access,/html\[data-theme="dark"\] body #launch-screen\s*\{\s*background:#000!important/);
+  assert.match(access,/\.launch-wave-flow\s*\{[^}]*animation:launch-wave-flow/);
+  assert.match(access,/@media \(prefers-reduced-motion:reduce\)\s*\{[\s\S]*?\.launch-wave-flow\s*\{ animation:none!important/);
+  assert.match(source,/launch-status'\)\.classList\.remove\('sr-only'\)/);
+  assert.match(source,/launchScreen\.hidden = true; \}, 360\)/);
+});
+test('login preserves authentication IDs and keeps legal links outside the card',()=>{
+  const login=html.slice(html.indexOf('<div id="login-view"'),html.indexOf('<!-- ════ MAIN APP'));
+  for(const id of ['login-title','btn-login-google','btn-login-guest','btn-login-reg','login-feedback','access-offline'])assert.equal((login.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+  assert.match(login,/access-wordmark[\s\S]*?เข้าสู่ระบบ[\s\S]*?<\/section>[\s\S]*?access-footer/);
 });
