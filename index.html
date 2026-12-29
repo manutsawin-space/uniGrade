@@ -59,17 +59,13 @@
 <!-- Core libraries. Feature-only libraries are loaded on demand. -->
 <script src="vendor/chart.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js" integrity="sha384-0d+Gr7vM4Drod8E3hXKgciWJSWbjD/opKLLygI9ktiWbuvlDwQLzU46wJ9s5gsp7" crossorigin="anonymous" defer></script>
-<link rel="stylesheet" href="redesign.css?v=4">
-<link rel="stylesheet" href="studio.css?v=3">
-<link rel="stylesheet" href="buu-import.css?v=2">
-<link rel="stylesheet" href="gemini-coach.css?v=2">
-<link rel="stylesheet" href="pin.css?v=3">
-<link rel="stylesheet" href="mobile-layout.css?v=2">
-<link rel="stylesheet" href="workspace.css?v=4">
-<link rel="stylesheet" href="unigrade-pwa.css?v=54">
+<!-- Legacy foundation, features, and layout retain the original cascade order. -->
+<link rel="stylesheet" href="legacy-base.css?v=1">
+<link rel="stylesheet" href="legacy-features.css?v=1">
+<link rel="stylesheet" href="legacy-layout.css?v=1">
 <!-- Shared theme and controls precede screen-specific rules. -->
 <link rel="stylesheet" href="design-system.css?v=1">
-<link rel="stylesheet" href="burapha.css?v=44">
+<link rel="stylesheet" href="burapha.css?v=45">
 <link rel="stylesheet" href="access.css?v=4">
 <link rel="stylesheet" href="pdf-report.css?v=1">
 <link rel="stylesheet" href="motion.css?v=3">
@@ -273,6 +269,14 @@
  </div>
 </div>
 
+<div id="draft-recovery-modal" class="modal-overlay detail-screen settings-screen" hidden aria-hidden="true">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="draft-recovery-title">
+    <button type="button" class="screen-back" onclick="closeModal('draft-recovery-modal')">← กลับ</button>
+    <h2 class="modal-title" id="draft-recovery-title">แบบร่างที่เก็บไว้</h2>
+    <p>เลือกกู้เฉพาะรายการที่ต้องการ แบบร่างอยู่ในเบราว์เซอร์นี้และยังไม่ใช่ผลการเรียนที่บันทึกแล้ว</p>
+    <div id="draft-recovery-list"></div>
+  </div>
+</div>
 <div id="sync-choice-modal" class="modal-overlay detail-screen settings-screen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="sync-choice-title">
     <button type="button" class="screen-back" onclick="closeModal('sync-choice-modal')">← กลับ</button>
@@ -554,6 +558,7 @@
       <button type="button" class="text-link" id="btn-cancel-subject" hidden>ยกเลิก</button>
     </div>
     <button type="button" class="screen-back calendar-back" onclick="switchView('dashboard')"><span aria-hidden="true">←</span> ภาพรวม</button>
+    <aside id="draft-recovery-banner" class="draft-recovery-banner no-print" hidden><span>มีแบบร่างที่ยังไม่ได้บันทึก</span><button type="button" class="btn btn-outline" id="btn-draft-recovery">กู้แบบร่าง</button></aside>
     <div class="page-heading no-print">
       <div>
         <h1 id="page-title" tabindex="-1">ภาพรวมการเรียน</h1>
@@ -587,6 +592,7 @@
             </button>
           </div>
         </div>
+        <div id="directory-create-mount"></div>
         <div class="directory-tools">
           <input type="search" id="directory-search" aria-controls="subjects-grid" aria-label="ค้นหาด้วยชื่อหรือรหัสวิชา" placeholder="ค้นหาชื่อหรือรหัสวิชา" autocomplete="off">
           <div class="subject-sort">
@@ -934,6 +940,7 @@
         <span class="settings-row-label">นำเข้าข้อมูล Guest เข้าบัญชีนี้</span>
         <svg class="settings-row-chevron" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
       </button>
+      <button type="button" class="settings-row" id="btn-recover-draft-settings" hidden><span class="settings-row-label">กู้แบบร่างที่ยังไม่ได้บันทึก<small>เก็บในเบราว์เซอร์นี้ แยกตามบัญชี</small></span></button>
       <button type="button" class="settings-row" id="btn-recovery">
         <span class="settings-row-icon icon-neutral"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg></span>
         <span class="settings-row-label">สำเนาก่อนนำเข้าล่าสุด<small id="settings-recovery-detail"></small></span>
@@ -1198,7 +1205,7 @@
 <script type="module" src="liquid-glass.js?v=9"></script>
 <script type="module" src="zaki-dock.js?v=2"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-80');
+  import('./app.js?v=pwa-studio-81');
 </script>
 </body>
 </html>

@@ -40,7 +40,7 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
    });assert.equal((await state(guest)).pressed,false);assert.ok(await p.locator('#login-view').isVisible());
    await p.keyboard.press('Tab');await guest.focus();await p.keyboard.down(' ');assert.equal((await state(guest)).pressed,true);await p.keyboard.up(' ');await p.locator('#main-app').waitFor();
    await p.locator('.dock-item[data-view=subjects]').click();await p.locator('#view-subjects').waitFor();
-   const add=p.locator('#btn-add-subject');await press(add);assert.equal((await state(add)).pressed,true);await release();await p.locator('#subj-name-input').waitFor();
+   const add=p.locator('#btn-add-subject');await press(add);assert.equal((await state(add)).pressed,true);await release();await p.locator('#directory-course-form [name=course]').waitFor();
    await p.locator('#btn-cancel-subject').click();await p.locator('#custom-modal').waitFor();const cancel=p.locator('#cm-cancel');await press(cancel);assert.equal((await state(cancel)).pressed,true);await release();await p.locator('#custom-modal').waitFor({state:'hidden'});assert.ok(await p.locator('#view-subject').isVisible());
    assert.deepEqual(errors,[]);console.log('PASS',width,theme,reducedMotion,'touch/mouse down, quick tap, drag cancel, keyboard, loading, route, dialog');await ctx.close();
   }

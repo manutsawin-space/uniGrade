@@ -1,0 +1,30 @@
+.pin-entry-card {
+  width: min(100%, 360px); margin: auto; padding: 14px 8px; text-align: center;
+}
+.pin-entry-card > img { display: block; margin: 0 auto 8px; object-fit: contain; }
+.pin-entry-card h1 { margin: 0; font: 750 clamp(24px, 7vw, 32px)/1.3 var(--body); }
+.pin-entry-card .screen-subtitle { margin-block: 6px 0; }
+#pin-entry-view { background: var(--canvas); overflow: auto; justify-content: flex-start; }
+.pin-panel { width: min(100%, 326px); margin-inline: auto; padding: 5px 1px; border-radius: 15px; }
+.pin-panel:focus:not(:focus-visible) { outline: none; }
+/* The lock screen focuses this container for number keys. Tab focuses the individual controls. */
+#pin-entry-form:focus { outline: none !important; }
+.pin-dots { display: flex; justify-content: center; gap: 11px; min-height: 11px; margin: 11px 0 19px; }
+.pin-dots span { width: 11px; height: 11px; border: 1px solid var(--ink3); border-radius: 50%; }
+.pin-dots .filled { background: var(--accent); border-color: var(--accent); }
+.pin-keypad { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.pin-keypad button {
+  min-width: 0; min-height: clamp(44px, 7.5dvh, 63px); border: 1px solid var(--glass-border);
+  border-radius: 15px; background: var(--paper); color: var(--ink);
+  font: 650 22px/1 var(--mono); cursor: pointer; touch-action: manipulation;
+}
+.pin-keypad button:active { background: var(--accent-light); }
+.pin-keypad button[data-pin-key="Backspace"] { font-size: 20px; }
+.pin-panel .pin-feedback { margin: 9px 0 0; text-align: center; }
+
+#pin-entry-view { scrollbar-width: none; padding-inline: var(--settings-mobile-inset); }
+#pin-entry-view::-webkit-scrollbar { display: none; }
+.ios-standalone #pin-entry-view { padding-top: max(24px, var(--ios-content-top)); }
+.pin-keypad { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.pin-panel .pin-feedback { min-height: 1.5em; }
+.pin-keypad button:disabled { opacity: .58; cursor: default; }

@@ -2139,3 +2139,20 @@
 #inline-score-editor .score-repeat-option { grid-column:1/-1; }
 .planner-course-link { display:block; padding:4px 0; min-height:44px; border:0; background:transparent; color:var(--ink); text-align:start; font:inherit; font-weight:650; overflow-wrap:anywhere; cursor:pointer; }
 .planner-course-link:focus-visible, .calendar-task-title:focus-visible, .calendar-complete:focus-visible, .calendar-task-menu summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+/* Shared course creation and local-draft recovery. */
+#main-app .course-create-form[hidden], #main-app .draft-recovery-banner[hidden] { display:none !important; }
+#directory-create-mount:empty, #directory-create-mount:has(form[hidden]) { display:none; }
+#directory-create-mount .course-create-form { background:var(--paper); border:1px solid var(--border); border-radius:var(--panel-radius); padding:12px; margin-block:0 12px; }
+#main-app .course-create-form .quick-course-optional, .course-create-feedback, .course-create-actions { grid-column:1/-1; }
+.course-create-feedback { margin:0; color:var(--red); font-size:13px; }
+.course-create-feedback:empty { display:none; }
+.course-create-actions, .draft-recovery-actions { display:flex; flex-wrap:wrap; gap:8px; }
+#main-app .course-create-actions :is(.btn,.text-link), .draft-recovery-actions .btn { min-height:var(--control-height); white-space:normal; }
+.course-create-actions .btn { flex:1; }
+.course-create-actions .text-link { flex:1; padding:8px; text-align:center; }
+.draft-recovery-banner { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:10px 12px; border:1px solid var(--border); border-radius:var(--control-radius); background:var(--paper); margin-block:8px; color:var(--ink); }
+.draft-recovery-banner .btn { min-height:var(--control-height); }
+.draft-recovery-item { display:grid; gap:8px; padding:14px; margin-block:10px; border:1px solid var(--border); border-radius:var(--control-radius); }
+.draft-recovery-item small { color:var(--ink2); }
+@media (max-width:360px) { #main-app .course-create-actions .btn { flex-basis:100%; } }

@@ -216,11 +216,11 @@ openssl rand -hex 32
 ├── design-system.css          # tokens, theme, typography และ controls
 ├── access.css                 # login และ GPA planner UI
 ├── gpa-planner.js             # คำนวณแผนเกรดแบบถ่วงหน่วยกิต
-├── unigrade-pwa.css           # รูปแบบ PWA และ legacy compatibility
-├── redesign.css               # รูปแบบพื้นที่ทำงานและหน้าแอป
-├── workspace.css
-├── studio.css
-├── mobile-layout.css
+├── legacy-base.css            # โครงสร้างเดิมและ print compatibility
+├── legacy-features.css        # REG, AI และ PIN รุ่นเดิม
+├── legacy-layout.css          # layout เดิม, responsive และ PWA
+├── draft-recovery.js          # แบบร่างในเครื่อง แยกตามบัญชี/แท็บ
+├── archive/template/legacy-css/ # สำเนา CSS ต้นฉบับ
 ├── buu-import.js              # นำเข้าและตรวจข้อมูลจาก REG
 ├── buu-sync.js                # จัดการข้อมูลซิงก์จาก REG
 ├── buu-calendar.js            # ปรับรูปแบบกำหนดการ

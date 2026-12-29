@@ -18,8 +18,9 @@ A practical, responsive Thai academic workspace. The interface emphasizes the cu
 | `burapha.css` | View-specific workspace and responsive rules |
 | `access.css` | Authentication and grade-planner presentation |
 | `interaction.css` | Task-first controls, mobile target sizes and comparison table; loaded last |
-| `redesign.css`, `unigrade-pwa.css` | Existing base, print and compatibility layouts |
-| `studio.css`, `workspace.css`, feature styles | Existing compatibility and feature-specific rules |
+| `legacy-base.css` | Original base and print/compatibility rules |
+| `legacy-features.css` | Original REG, AI and PIN feature rules |
+| `legacy-layout.css` | Original mobile, workspace and PWA layout rules |
 
 Keep shared control rules in the design system; avoid adding identical overrides in multiple files. The shell preserves the existing cascade while legacy views are migrated incrementally. Update the matching version in index.html and precache list in unigrade-sw.js together when a stylesheet changes.
 
@@ -45,3 +46,5 @@ One editor is shared by course details, Dashboard and Calendar. Keep the categor
 - Course copy/delete, note writes and term mutations must check local persistence before announcing success. A course copy receives new IDs and does not reuse the REG course identity or the original earned grades.
 - Use one add-score entry point per course. Empty categories are collapsed by default, without duplicate add buttons. New scores can be saved and followed by the next entry without reopening from the list.
 - PDF and share reports are reachable from Analytics as well as Settings and global command search.
+
+The eight original legacy sheets are preserved in `archive/template/legacy-css/` and, temporarily, at their old root URLs for previously installed clients. The active shell uses three ordered bundles; sections retain byte-for-byte original declarations and order. New shared tokens/controls belong in `design-system.css`; view-specific adjustments in `burapha.css`. Do not edit archived copies as runtime CSS. Remove the compatibility aliases only after browser and old-PWA migration qualification.

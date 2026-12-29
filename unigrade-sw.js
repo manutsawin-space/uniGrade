@@ -1,12 +1,10 @@
 // The cache contains public app files only. API requests always go to the network.
-const CACHE = 'unigrade-shell-2026-12-29-pwa123';
+const CACHE = 'unigrade-shell-2026-12-29-pwa124';
 const CORE = [
-  './access.css?v=4', './interaction.css?v=3', './pdf-report.css?v=1', './motion.css?v=3', './gpa-planner.js', './design-system.css?v=1', './burapha.css?v=44', './assets/bangsaen-aerial.webp', './assets/shore-mark.svg',
+  './access.css?v=4', './interaction.css?v=3', './pdf-report.css?v=1', './motion.css?v=3', './gpa-planner.js', './design-system.css?v=1', './burapha.css?v=45', './assets/bangsaen-aerial.webp', './assets/shore-mark.svg',
   './assets/noto-sans-thai.woff2', './assets/plus-jakarta-sans.woff2',
-  './', './index.html', './app.js?v=pwa-studio-80', './unigrade-pwa.css?v=54',
-  './redesign.css?v=4', './studio.css?v=3', './buu-import.css?v=2', './gemini-coach.css?v=2',
+  './', './index.html', './app.js?v=pwa-studio-81', './legacy-base.css?v=1', './legacy-features.css?v=1', './legacy-layout.css?v=1', './draft-recovery.js',
   './press-feedback.js?v=1', './liquid-glass.js?v=9', './zaki-dock.js?v=2', './zaki-dock.css?v=2',
-  './pin.css?v=3', './mobile-layout.css?v=2', './workspace.css?v=4',
   './buu-import.js?v=2', './buu-sync.js?v=2', './buu-calendar.js', './calendar-export.js?v=3',
   './vendor/firebase-11.6.1.js', './ai-context.js', './grade-share.js', './ai-history.js?v=2',
   './manifest.webmanifest?v=11', './icon-192.png?v=7', './icon-512.png?v=7',

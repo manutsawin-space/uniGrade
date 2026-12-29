@@ -17,7 +17,7 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
  const size=async (selector,minWidth=44)=>{if(width>900)return;const b=await p.locator(selector).first().boundingBox();assert.ok(b&&b.height>=43.5&&b.width>=minWidth-.5,selector+' touch target '+JSON.stringify(b));};
  const navigate=async v=>{await tap(v==='settings'&&width<=900?'.mobile-settings':'.dock-item[data-view='+v+']');await fit('#view-'+v);};
  await tap('#btn-login-guest');await size('#term-select');
- await navigate('subjects');await tap('#btn-add-subject');await p.locator('#subj-name-input').fill('Draft UX sample');
+ await navigate('subjects');await tap('#btn-add-subject');await p.locator('#directory-course-form [name=course]').fill('Draft UX sample');await tap('#directory-course-form [data-course-advanced]');assert.equal(await p.locator('#subj-name-input').inputValue(),'Draft UX sample');
  await tap('#subj-credits-container button:nth-child(2)');assert.equal(await p.locator('#subj-name-input').inputValue(),'Draft UX sample');
  await tap('#btn-cancel-subject');await tap('#cm-cancel');assert.equal(await p.locator('#subj-name-input').inputValue(),'Draft UX sample');await tap('#btn-cancel-subject');await tap('#cm-confirm');await tap('#subjects-grid [data-id="2"]');await size('#btn-edit-subject');await size('#btn-add-score-direct');
  await tap('#btn-add-score-direct');await p.locator('#inline-score-editor').waitFor();

@@ -1,3 +1,4 @@
+import { createDraftStore } from './draft-recovery.js';
 import { buildGpaPlans } from './gpa-planner.js';
 import { SHARE_ID, SHARE_COLLECTION, SHARE_LIFETIME_MS, createGradeShareId, normalizeGradeReport } from './grade-share.js';
 import { buildCoachContext } from './ai-context.js';
@@ -1347,6 +1348,7 @@ const confirmDiscardSubject = proceed => {
 const draftFormState = form => JSON.stringify([...form.elements].filter(e=>e.name && !['button','submit'].includes(e.type)).map(e=>[e.name,e.value,!!e.validity?.badInput]));
 const openWorkspaceForm = () => currentView === 'calendar' ? document.querySelector('#calendar-planner form:not([hidden])') :
   currentView === 'dashboard' ? document.querySelector('#fast-course:not([hidden])') :
+  currentView === 'subjects' ? document.querySelector('#directory-course-form:not([hidden])') :
   currentView === 'targets' ? document.querySelector('#target-exact-form') : null;
 const workspaceFormDirty = form => !!form && !!form.dataset.baseline && draftFormState(form) !== form.dataset.baseline;
 const modalIsOpen = id => activeModal?.id===id || modalStack.some(entry=>entry.modal.id===id);
@@ -1772,6 +1774,7 @@ const renderApp = () => {
   document.getElementById('settings-conflict-action').hidden = !syncConflict && tabConflictKey!==dataKey();
   renderSettingsTerms();
   placeDashboardActions();
+  refreshDraftRecoveryBanner();
 };
 
 const dateLabel = (value, includeYear = false) => new Date(value).toLocaleDateString('th-TH', {
@@ -1825,6 +1828,63 @@ const scoreInput = (subject, category, item) => `
 const privacyNotice = `<div class="privacy-note"><strong>ซ่อนผลการเรียนอยู่</strong>
   <button class="text-link" type="button" onclick="document.getElementById('btn-hide-grades-settings').click()">จัดการการแสดงเกรด</button></div>`;
 let lastGradeChange, lastScoreCourse;
+// The same form and save transaction are used in both course entry surfaces.
+const courseCreateForm = (id,open,gradesHidden,code='')=>`<form id="${id}" ${open?'':'hidden'} class="reg-quick-add course-create-form" aria-label="เพิ่มรายวิชา" novalidate>
+  <label><span class="field-name">ชื่อรายวิชา</span><input name="course" autocomplete="off" maxlength="120" placeholder="เช่น แคลคูลัส" required></label>
+  <label><span class="field-name">หน่วยกิต</span><input name="credits" type="number" inputmode="decimal" min="0" max="20" step="any" required value="3"></label>
+  <label class="fast-mode"><span class="field-name">การประเมิน</span><select name="mode"><option value="">คะแนนย่อย</option><option value="pending">รอเกรด</option>${gradesHidden?'':ENTRY_GRADES.map(g=>`<option value="${g}">${g}</option>`).join('')}</select></label>
+  <details class="quick-course-optional" ${code?'open':''}><summary>รหัสวิชา (ถ้ามี)</summary><label><span class="sr-only">รหัสวิชา</span><input name="regCode" inputmode="numeric" pattern="[0-9]{6,12}" maxlength="12" placeholder="กรอกรหัสวิชา"></label></details>
+  <p class="course-create-feedback" role="status"></p>
+  <div class="course-create-actions"><button type="submit" class="btn btn-accent">บันทึกวิชา</button><button type="submit" class="btn btn-outline" data-add-next>บันทึกและเพิ่มต่อ</button><button type="button" class="text-link" data-course-advanced>ตั้งค่าคะแนนก่อนบันทึก</button><button type="button" class="text-link" data-course-cancel>ยกเลิก</button></div>
+</form>`;
+const courseCodeExists=(term,code)=>!!code&&term.subjects.some(s=>s.regCode===code);
+const bindCourseCreate = ({form,toggle,view,term,owner,values={},baseline,onSaved})=>{
+  const f=form.elements, feedback=form.querySelector('.course-create-feedback');
+  const active=()=>currentView===view&&dataKey()===owner&&getTerm()===term&&form.isConnected;
+  const setOpen=(open,focus=true)=>{
+    form.hidden=!open;
+    if(toggle){toggle.setAttribute('aria-controls',form.id);toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'ปิดฟอร์ม':'＋ เพิ่มวิชา';}
+    if(focus)(open?f.course:toggle)?.focus({preventScroll:true});
+  };
+  for(const key of ['course','credits','mode','regCode'])if(values[key]!=null)f[key].value=values[key];
+  form.dataset.baseline=baseline||draftFormState(form);
+  setOpen(!form.hidden,false);
+  const close=()=>{
+    const finish=()=>{discardWorkspaceForm(form);setOpen(false);};
+    if(workspaceFormDirty(form))showConfirm('ทิ้งแบบร่างรายวิชา?', 'ข้อมูลที่กรอกยังไม่ได้บันทึก','warn',finish,{destructive:true,confirmLabel:'ทิ้งแบบร่าง',cancelLabel:'กรอกต่อ'});else finish();
+  };
+  if(toggle)toggle.onclick=()=>form.hidden?setOpen(true):close();
+  form.querySelector('[data-course-cancel]').onclick=close;
+  form.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close();}};
+  const read=()=>{
+    if(!active())return null;
+    if(!f.regCode.validity.valid)f.regCode.closest('details').open=true;
+    if(!form.reportValidity())return null;
+    const name=safeText(f.course.value),code=f.regCode.value,mode=f.mode.value;
+    if(!name){feedback.textContent='กรุณากรอกชื่อวิชา';f.course.focus();return null;}
+    if(courseCodeExists(term,code)){feedback.textContent='รหัสวิชานี้มีอยู่ในเทอมแล้ว';f.regCode.closest('details').open=true;f.regCode.focus();return null;}
+    if(term.subjects.length>=500){feedback.textContent='เทอมหนึ่งรองรับไม่เกิน 500 วิชา';return null;}
+    if(ENTRY_GRADES.includes(mode)&&document.documentElement.classList.contains('hide-grades'))return null;
+    return {name,regCode:code,credits:f.credits.valueAsNumber,quickMode:!!mode,quickGrade:ENTRY_GRADES.includes(mode)?mode:null};
+  };
+  form.querySelector('[data-course-advanced]').onclick=()=>{
+    const seed=read();if(!seed)return;
+    discardWorkspaceForm(form);window.startSubjectDraft(seed);
+  };
+  form.onsubmit=event=>{
+    event.preventDefault();const seed=read();if(!seed)return;
+    const subject=normalizeSubject({...seed,categories:newCourseCategories()});
+    term.subjects.push(subject);
+    if(!saveData({requireLocal:true})){term.subjects.pop();bustCache();feedback.textContent='บันทึกไม่ได้ ข้อมูลยังอยู่ในฟอร์ม';return;}
+    const again=event.submitter?.hasAttribute('data-add-next');
+    discardWorkspaceForm(form);
+    onSaved?.();
+    renderApp();
+    if(again){const next=document.getElementById(form.id);const nextToggle=view==='dashboard'?document.getElementById('toggle-course'):document.getElementById('btn-add-subject');if(next?.hidden&&nextToggle)nextToggle.click();next?.elements.course.focus();}
+    else document.getElementById(view==='dashboard'?'toggle-course':'btn-add-subject')?.focus({preventScroll:true});
+    toast('เพิ่มรายวิชาแล้ว');
+  };
+};
 const renderDashboard = () => {
   const subjects = getSubjects(), termR = calcTermGPA(getTerm()), cum = calcCumGPA();
   const priorHowTo = document.getElementById('howto-details');
@@ -1968,13 +2028,7 @@ const renderDashboard = () => {
         </div>
       </div>
 
-      <form id="fast-course" ${adding ? "" : "hidden"} class="reg-quick-add" aria-label="เพิ่มรายวิชาด่วน">
-        <label><span class="field-name">ชื่อรายวิชา</span><input name="course" autocomplete="off" maxlength="120" placeholder="เช่น แคลคูลัส" required></label>
-        <label><span class="field-name">หน่วยกิต</span><input name="credits" type="number" inputmode="decimal" min="0" max="20" step="any" required value="3" title="หน่วยกิต"></label>
-        <label class="fast-mode"><span class="field-name">การประเมิน</span><select name="mode" title="รูปแบบการประเมิน"><option value="">คะแนนย่อย</option><option value="pending">รอเกรด</option>${gradesHidden ? '' : gradeOptions}</select></label>
-        <button class="btn btn-accent" type="submit">${UI_ICONS.plus} เพิ่มวิชา</button>
-        <details class="quick-course-optional" ${keepCode?'open':''}><summary>รหัสวิชา (ถ้ามี)</summary><label><span class="sr-only">รหัสวิชา</span><input name="regCode" inputmode="numeric" pattern="[0-9]{6,12}" maxlength="12" placeholder="กรอกรหัสวิชา"></label></details>
-      </form>
+      ${courseCreateForm('fast-course',adding,gradesHidden,keepCode)}
 
       ${subjects.length ? `
       <div class="ledger-shortcuts">
@@ -2045,7 +2099,7 @@ const renderDashboard = () => {
       <div class="howto-body" id="howto-content">
         <div class="howto-steps">
           <button type="button" class="howto-step" onclick="openBuuImport()" data-reg-update><span class="howto-step-icon">${UI_ICONS.sync}</span><span><strong>นำเข้าจาก BUU REG</strong><small>ดึงรายวิชา เกรด และปฏิทินการศึกษา</small></span>${UI_ICONS.chevron}</button>
-          <button type="button" class="howto-step" onclick="startSubjectDraft()"><span class="howto-step-icon">${UI_ICONS.book}</span><span><strong>เพิ่มวิชาและบันทึกคะแนน</strong><small>รองรับทั้งเกรดรวบยอดและคะแนนย่อย</small></span>${UI_ICONS.chevron}</button>
+          <button type="button" class="howto-step" onclick="openCourseCreate()"><span class="howto-step-icon">${UI_ICONS.book}</span><span><strong>เพิ่มวิชาและบันทึกคะแนน</strong><small>รองรับทั้งเกรดรวบยอดและคะแนนย่อย</small></span>${UI_ICONS.chevron}</button>
           <button type="button" class="howto-step" onclick="switchView('targets')"><span class="howto-step-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><span><strong>จำลองเป้าหมาย GPA</strong><small>คำนวณเกรดขั้นต่ำในวิชาที่เหลือ</small></span>${UI_ICONS.chevron}</button>
           <button type="button" class="howto-step" onclick="switchView('calendar')"><span class="howto-step-icon">${UI_ICONS.calendar}</span><span><strong>ปฏิทินการศึกษา</strong><small>ตรวจกำหนดส่งงาน สอบ และปฏิทิน REG</small></span>${UI_ICONS.chevron}</button>
         </div>
@@ -2081,57 +2135,10 @@ const renderDashboard = () => {
   dashboard.querySelector('#plan-from-dashboard')?.addEventListener('click', () => {
     confirmWorkspaceLeave(() => { switchView('calendar'); document.querySelector('#calendar-planner [data-plan="assignment"]')?.click(); });
   });
-  const toggle = dashboard.querySelector('#toggle-course');
-  const setAdding = open => {
-    if (!toggle) return;
-    form.hidden = !open;
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.innerHTML = open ? 'ปิดฟอร์ม' : UI_ICONS.plus + ' เพิ่มวิชา';
-    (open ? form.elements.course : toggle).focus();
-  };
-  const closeQuickForm = () => {
-    if (!workspaceFormDirty(form)) { setAdding(false); return; }
-    showConfirm('ทิ้งแบบร่างรายวิชา?', 'ข้อมูลที่กรอกยังไม่ได้บันทึก','warn',
-      () => { form.reset(); form.dataset.baseline=draftFormState(form); setAdding(false); },
-      {destructive:true,confirmLabel:'ทิ้งแบบร่าง',cancelLabel:'กรอกต่อ'});
-  };
-  if (toggle) toggle.onclick = () => form.hidden ? setAdding(true) : closeQuickForm();
-  form.onkeydown = e => { if (e.key === 'Escape' && toggle) closeQuickForm(); };
-  form.elements.course.value = keepName;
-  form.elements.credits.value = keepCredits;
-  form.elements.regCode.value = keepCode;
-  if (!gradesHidden) form.elements.mode.value = keepMode;
-  form.dataset.baseline = previousFormBaseline || draftFormState(form);
-  const isCurrent = () => currentView === 'dashboard' && owner === dataKey() && getTerm() === term;
-  form.onsubmit = event => {
-    event.preventDefault();
-    if (!isCurrent()) return;
-    const name = safeText(form.elements.course.value);
-    if (!name) { form.elements.course.focus(); toast('กรุณาระบุชื่อวิชา', true); return; }
-    if (subjects.length >= 500) { toast('เทอมหนึ่งรองรับไม่เกิน 500 วิชา', true); return; }
-    const mode = form.elements.mode.value;
-    if (ENTRY_GRADES.includes(mode) && document.documentElement.classList.contains('hide-grades')) return;
-    const subject = normalizeSubject({
-      name, regCode:form.elements.regCode.value, credits:form.elements.credits.valueAsNumber, quickMode:!!mode,
-      quickGrade:ENTRY_GRADES.includes(mode) ? mode : null, categories:newCourseCategories()
-    });
-    term.subjects.push(subject);
-    if (!saveData({requireLocal:true})) {
-      term.subjects.pop();
-      bustCache();
-      toast('บันทึกไม่ได้ กรุณาลองอีกครั้ง',true);
-      return;
-    }
-    form.elements.course.value = '';form.elements.regCode.value='';
-    if (ENTRY_GRADES.includes(mode)) form.elements.mode.value = 'pending';
-    if (search) search.value = '';
-    dashboard.querySelector('#pending-courses')?.setAttribute('aria-pressed','false');
-    form.hidden = true;
-    form.dataset.baseline = draftFormState(form);
-    renderApp();
-    dashboard.querySelector('#toggle-course')?.focus({preventScroll:true});
-    toast('เพิ่มรายวิชาแล้ว');
-  };
+  bindCourseCreate({form,toggle:dashboard.querySelector('#toggle-course'),view:'dashboard',term,owner,
+    values:{course:keepName,credits:keepCredits,mode:gradesHidden?'':keepMode,regCode:keepCode},baseline:previousFormBaseline,
+    onSaved:()=>{const search=dashboard.querySelector('#find-course');if(search)search.value='';dashboard.querySelector('#pending-courses')?.setAttribute('aria-pressed','false');}
+  });
   const search = dashboard.querySelector('#find-course');
   if (search) {
     const pending = dashboard.querySelector('#pending-courses');
@@ -2304,7 +2311,7 @@ const renderStudyCalendar = () => {
         <label>วันที่<input type="date" required name="date" min="1900-01-01" max="9999-12-31" value="${selected}"></label>
         <small data-task-form-help>เพิ่มเป็นรายการรอคะแนน น้ำหนัก 0% แก้ไขภายหลังได้</small>
         <div class="planner-actions"><button class="btn btn-outline" type="button" data-cancel>ยกเลิก</button><button class="btn btn-accent">บันทึก</button></div>
-      </form>` : '<button class="btn btn-accent" type="button" onclick="startSubjectDraft()">เพิ่มวิชาแรกเพื่อนัดงานหรือสอบ</button>';
+      </form>` : '<button class="btn btn-accent" type="button" onclick="openCourseCreate()">เพิ่มวิชาแรกเพื่อนัดงานหรือสอบ</button>';
     const form = planner.querySelector('form');
     if (form) {
       const fields = form.elements;
@@ -2321,6 +2328,17 @@ const renderStudyCalendar = () => {
       };
       updateFormMode();
       form.dataset.baseline = priorBaseline || draftFormState(form);
+      form.restoreCalendarDraft = (values,baseline)=>{
+        const editing=values.editing?findTask(values.editing):null;
+        if(values.editing&&(!editing||JSON.stringify(editing.item)!==baseline))return false;
+        if(!courses.some(course=>String(course.id)===String(values.course)))return false;
+        form.reset();form.hidden=false;
+        if(editing){fields.editing.value=String(editing.item.id);fields.course.value=String(editing.subject.id);fields.kind.value=editing.category.type;fields.title.value=editing.item.name;fields.date.value=editing.item.deadline;}
+        else fields.kind.value=values.kind;
+        updateFormMode();form.dataset.baseline=draftFormState(form);
+        for(const name of ['course','title','kind','date','editing'])fields[name].value=String(values[name]??'');
+        fields.title.focus();return true;
+      };
       feed.onclick=event=>{
         const action=event.target.closest('[data-task-action]');if(!action)return;
         const record=findTask(action.dataset.taskId);
@@ -2538,7 +2556,7 @@ const setSubjectSort = order => {
 const directorySearch = document.getElementById('directory-search');
 const directoryFilters = document.getElementById('directory-filters');
 const directoryEmpty = document.getElementById('directory-empty');
-let directoryTerm, reorderError = false, directorySize = 0, directoryFilter = 'all';
+let directoryTerm, reorderError = false, directorySize = 0, directoryFilter = 'all',directoryFormOwner, directoryFormTerm;
 
 const renderSubjectsList = () => {
   const term = getTerm();
@@ -2552,6 +2570,13 @@ const renderSubjectsList = () => {
   directorySize = subjects.length;
   const isReorderMode = window.subjectsReorderMode || false;
   const gradesHidden = document.documentElement.classList.contains('hide-grades');
+  const mount=document.getElementById('directory-create-mount'),owner=dataKey();
+  const oldForm=directoryFormOwner===owner&&directoryFormTerm===term.id?mount.querySelector('form'):null;
+  const values=oldForm?Object.fromEntries(new FormData(oldForm)):{};
+  mount.innerHTML=courseCreateForm('directory-course-form',!isReorderMode&&!!oldForm&&!oldForm.hidden,gradesHidden,values.regCode);
+  directoryFormOwner=owner;directoryFormTerm=term.id;
+  bindCourseCreate({form:mount.querySelector('form'),toggle:document.getElementById('btn-add-subject'),view:'subjects',term,owner,
+    values:{...values,mode:gradesHidden?'':values.mode},baseline:oldForm?.dataset.baseline,onSaved:()=>{directoryFilter='all';directorySearch.value='';}});
   for (const option of subjectSortSelect.querySelectorAll('[data-grade-sort]')) {
     option.disabled = gradesHidden;
     option.hidden = gradesHidden;
@@ -3567,6 +3592,7 @@ saveSubjectButton.addEventListener('click', () => {
     updateDraftFeedback(term ? 'เทอมหนึ่งรองรับไม่เกิน 500 วิชา' : 'เทอมของแบบร่างถูกลบแล้ว กรุณาคัดลอกข้อมูลก่อนออกจากหน้านี้', true);
     return;
   }
+  if(courseCodeExists(term,draftCode.value)){updateDraftFeedback('รหัสวิชานี้มีอยู่ในเทอมแล้ว',true);draftCode.focus();return;}
   const saved = normalizeSubject({...subjectDraft, name, regCode:draftCode.value});
   const priorTerm = currentTermId;
   const priorSelection = appData.currentTermId;
@@ -3617,25 +3643,34 @@ document.getElementById('btn-dup-subject')?.addEventListener('click', () => {
   closeModal('subject-edit-modal'); switchView('subject',copy.id); toast('คัดลอกวิชาเรียบร้อย');
 });
 const newCourseCategories = () => [{ id: generateId(), type: 'assignment', name: 'คะแนนเก็บ', items: [] }, { id: generateId(), type: 'midterm', name: 'สอบกลางภาค', items: [] }, { id: generateId(), type: 'final', name: 'สอบปลายภาค', items: [] }];
-window.startSubjectDraft = () => {
+window.startSubjectDraft = (seed = {}) => {
   if (subjectDraft) return;
-  if (scoreEditorVisible() || workspaceFormDirty(openWorkspaceForm())) { confirmWorkspaceLeave(window.startSubjectDraft); return; }
+  if (scoreEditorVisible() || workspaceFormDirty(openWorkspaceForm())) { confirmWorkspaceLeave(()=>window.startSubjectDraft(seed)); return; }
   const id = generateId();
   updateDraftFeedback();
   draftName.removeAttribute('aria-invalid');
   draftCode.removeAttribute('aria-invalid');
-  subjectDraft = { id, termId: getTerm().id, name: '', credits: 3, status: 'draft', categories: newCourseCategories(), note: '', quickMode: false, quickGrade: null };
+  subjectDraft = { id, termId: getTerm().id, name: '', credits: 3, status: 'draft', categories: newCourseCategories(), note: '', quickMode: false, quickGrade: null,...seed,entrySelected:!!seed.quickMode };
   switchView('subject', id);
   requestAnimationFrame(() => { if (subjectDraft?.id === id && currentView === 'subject') draftName.focus(); });
 };
-document.getElementById('btn-add-subject')?.addEventListener('click', window.startSubjectDraft);
+window.openCourseCreate = () => {
+  const proceed=()=>{
+    if(currentView!=='dashboard'&&currentView!=='subjects')switchView('subjects');
+    const form=document.getElementById(currentView==='dashboard'?'fast-course':'directory-course-form');
+    if(form?.hidden)document.getElementById(currentView==='dashboard'?'toggle-course':'btn-add-subject')?.click();
+    form?.elements.course.focus();
+  };
+  if(['dashboard','subjects'].includes(currentView)&&openWorkspaceForm()?.classList.contains('course-create-form')){openWorkspaceForm().elements.course.focus();return;}
+  if(hasWorkspaceDraft())confirmWorkspaceLeave(proceed);else proceed();
+};
 
 subjectSortSelect.addEventListener('change', () => {
   setSubjectSort(subjectSortSelect.value);
   renderSubjectsList();
 });
 
-document.getElementById('btn-toggle-reorder')?.addEventListener('click', async () => {
+document.getElementById('btn-toggle-reorder')?.addEventListener('click', () => confirmWorkspaceLeave(async () => {
   setSubjectSort('manual');
   reorderError = false;
   window.subjectsReorderMode = true;
@@ -3647,7 +3682,7 @@ document.getElementById('btn-toggle-reorder')?.addEventListener('click', async (
   } catch {
     // The up/down controls remain available offline and with a keyboard.
   }
-});
+}));
 
 document.getElementById('btn-reorder-subjects')?.addEventListener('click', () => {
   window.subjectsReorderMode = false;
@@ -3706,7 +3741,7 @@ const renderTargetView = () => {
     <p role="status" class="target-hero-explanation grade-letter ${result.feasible?'':'target-unreachable'}">${goalCopy}</p>
     <div class="planner-metrics grade-letter"><div><small>ผลที่บันทึกครบ</small><strong>${fixedCredits} หน่วยกิต</strong></div><div><small>สูงสุดตามเงื่อนไข</small><strong>${format(result.max)}</strong></div><div><small>ส่วนต่างสูงสุดจากเป้า</small><strong>${result.max===null?'–':delta(result.max)}</strong></div></div>
     <p class="planner-note">${goalScope==='cum'?'รวมผลจริงจากทุกเทอมและจำลองเฉพาะวิชาที่ยังรอผลในเทอมที่เลือก':'จำลองเฉพาะวิชาที่รอผลในเทอมนี้'} · ไม่รวมวิชาที่ไม่คิด GPA</p>
-    ${!hasSubjects ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="startSubjectDraft()">เพิ่มวิชาแรก</button><button class="btn btn-outline" type="button" onclick="openBuuImport()">เชื่อมต่อ BUU REG</button></div>` : !rem.length ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="switchView('analytics')">ดูผลวิเคราะห์</button><button class="btn btn-outline" type="button" onclick="document.getElementById('term-select').focus()">เปลี่ยนเทอม</button></div>` : ''}
+    ${!hasSubjects ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="openCourseCreate()">เพิ่มวิชาแรก</button><button class="btn btn-outline" type="button" onclick="openBuuImport()">เชื่อมต่อ BUU REG</button></div>` : !rem.length ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="switchView('analytics')">ดูผลวิเคราะห์</button><button class="btn btn-outline" type="button" onclick="document.getElementById('term-select').focus()">เปลี่ยนเทอม</button></div>` : ''}
   </div>`;
   const goalForm=document.getElementById('target-exact-form');
   if(goalForm?.elements)goalForm.dataset.baseline=draftFormState(goalForm);
@@ -5299,7 +5334,7 @@ updatePwaButton.addEventListener('click', async () => {
 });
 document.getElementById('btn-pwa-apply-update').addEventListener('click', async event => {
   const button = event.currentTarget;
-  if (subjectDraft || window.unsavedLocal || (localDirty && !await flushSync())) {
+  if (hasWorkspaceDraft() || window.unsavedLocal || (localDirty && !await flushSync())) {
     toast('บันทึกงานที่ค้างอยู่ก่อนอัปเดต', true);
     return;
   }
@@ -5336,6 +5371,156 @@ if ('serviceWorker' in navigator) {
     refreshInstallState();
   }).catch(error => console.warn('Offline shell unavailable', error));
 }
+
+// Local-only recovery: retain the active workspace as a draft, never as an awarded grade.
+const draftBanner=document.getElementById('draft-recovery-banner');
+const draftWriter=(()=>{try{return crypto.randomUUID();}catch{return String(generateId());}})();
+let trackedDraft=null, recoveryWarned=false;
+const activeDraftStore=()=>{try{return createDraftStore(localStorage,dataKey(),draftWriter);}catch{return null;}};
+const captureWorkspaceRecovery=()=>{
+  if(!isAppStarted||!hasAppInitialized||dataOwner!==dataKey()||!dataKey())return;
+  const store=activeDraftStore();if(!store)return;
+  const create=isDraftSubject()?{...subjectDraft,name:draftName.value,regCode:draftCode.value}:null;
+  let kind,payload;
+  if(scoreDraftDirty()){
+    const {subjectId,categoryId,itemId,origin,baseline}=scoreEditing;
+    kind='score';payload={subjectId,categoryId,itemId,origin,baseline,courseDraft:create,values:Object.fromEntries(Object.entries(scoreFields).map(([name,input])=>[name,name==='locked'?input.checked:input.value])),destination:scoreCategory.value};
+  }else if(noteDraftDirty()){
+    kind='note';payload={subjectId:noteEditing.subjectId,baseline:noteEditing.baseline,value:noteInput.value,courseDraft:create};
+  }else if(metadataDraftDirty()){
+    kind='metadata';payload={subjectId:courseEditing.subjectId,baseline:courseEditing.baseline,values:{name:courseEditName.value,regCode:courseEditCode.value,credits:courseEditCredits.value}};
+  }else if(create){
+    kind='course-detail';payload={courseDraft:create};
+  }else{
+    const form=openWorkspaceForm();
+    if(workspaceFormDirty(form)){
+      const values=Object.fromEntries(new FormData(form));
+      if(currentView==='calendar'){
+        const item=values.editing?getSubjects().flatMap(s=>s.categories).flatMap(c=>c.items).find(i=>i.id===Number(values.editing)):null;
+        kind='calendar';payload={values,baseline:item?JSON.stringify(item):null};
+      }else if(currentView==='targets'){
+        kind='goal';payload={values,scope:goalScope,baseline:goalScope==='cum'?appData.gpaxTarget??appData.gpaTarget??3:termGoal(getTerm())};
+      }else{kind='course';payload={values};}
+    }
+  }
+  if(kind){
+    const record={kind,termId:currentTermId,view:currentView,payload};
+    // No stable score or backup record is modified by this write.
+    const signature=JSON.stringify(record);
+    if(trackedDraft?.key===store.key&&trackedDraft.signature===signature)return;
+    if(store.save(record)){trackedDraft={owner:dataKey(),key:store.key,signature};recoveryWarned=false;}
+    else if(!recoveryWarned){recoveryWarned=true;toast('เก็บแบบร่างอัตโนมัติไม่ได้ กรุณาบันทึกก่อนปิดแอป',true);}
+  }else if(trackedDraft?.owner===dataKey()){
+    const entry=store.list().find(x=>x.key===trackedDraft.key);
+    if(entry)store.remove(entry);
+    trackedDraft=null;
+  }
+  refreshDraftRecoveryBanner();
+};
+const refreshDraftRecoveryBanner=()=>{
+  if(!draftBanner||!isAppStarted||!hasAppInitialized)return;
+  const entries=activeDraftStore()?.list()||[];
+  // Hide content, including draft existence while an actual editor is active.
+  draftBanner.hidden=!entries.length||hasWorkspaceDraft();
+  document.getElementById('btn-recover-draft-settings').hidden=!entries.length;
+};
+const restoreCourseDraftRecord = (record,term)=>{
+  const raw=record.payload.courseDraft;
+  if(!raw||term.subjects.some(s=>s.id===raw.id))return false;
+  const normalized=normalizeSubject(raw);
+  if(normalized.id!==raw.id)return false;
+  subjectDraft={...normalized,name:String(raw.name||'').slice(0,120),regCode:String(raw.regCode||'').slice(0,12),termId:term.id,status:'draft',entrySelected:raw.entrySelected===true};
+  currentSubjId=subjectDraft.id;
+  switchView('subject',subjectDraft.id);return true;
+};
+const restoreWorkspaceRecovery=(entry)=>{
+  const {record}=entry,{kind,payload,termId}=record;
+  if(record.owner!==dataKey()||dataOwner!==dataKey()||hasWorkspaceDraft()||!activeDraftStore()?.list().some(x=>x.key===entry.key&&JSON.stringify(x.record)===JSON.stringify(record)))return false;
+  const term=appData.terms.find(t=>t.id===termId);if(!term)return false;
+  const allowedView=['dashboard','subjects','subject','calendar','targets'].includes(record.view)?record.view:'subjects';
+  // Verify identity/baseline before replacing editor contents.
+  const course=payload.courseDraft||term.subjects.find(s=>s.id===payload.subjectId);
+  if(['score','metadata','note'].includes(kind)&&!course)return false;
+  if(kind==='score'){
+    const category=course.categories?.find(c=>c.id===payload.categoryId);
+    const item=category?.items.find(i=>i.id===payload.itemId);
+    if(!category||payload.itemId&&(!item||JSON.stringify(item)!==payload.baseline)||!course.categories.some(c=>String(c.id)===String(payload.destination)))return false;
+  }
+  if(kind==='metadata'&&JSON.stringify(courseMetadata(course))!==JSON.stringify(payload.baseline))return false;
+  if(kind==='note'&&(course.note||'')!==payload.baseline)return false;
+  if(kind==='goal'&&(payload.scope==='cum'?appData.gpaxTarget??appData.gpaTarget??3:termGoal(term))!==payload.baseline)return false;
+  if(document.documentElement.classList.contains('hide-grades')&&['score','goal','course-detail'].includes(kind)){toast('เปิดการแสดงเกรดก่อนกู้แบบร่างนี้',true);return false;}
+  if(kind==='course'&&ENTRY_GRADES.includes(payload.values?.mode)&&document.documentElement.classList.contains('hide-grades'))return false;
+  if(kind==='calendar'){
+    const v=payload.values||{},sub=term.subjects.find(s=>String(s.id)===String(v.course));
+    if(!sub)return false;
+    if(v.editing){const item=sub.categories.flatMap(c=>c.items).find(i=>i.id===Number(v.editing));if(!item||JSON.stringify(item)!==payload.baseline)return false;}
+  }
+  currentTermId=termId;
+  if(payload.courseDraft){if(!restoreCourseDraftRecord(record,term))return false;}
+  else if(kind==='course-detail')return false;
+  else if(kind==='course'){
+    switchView(allowedView==='dashboard'?'dashboard':'subjects');
+    const form=document.getElementById(currentView==='dashboard'?'fast-course':'directory-course-form');
+    if(!form)return false;if(form.hidden)document.getElementById(currentView==='dashboard'?'toggle-course':'btn-add-subject')?.click();
+    for(const name of ['course','credits','mode','regCode'])form.elements[name].value=String(payload.values?.[name]??'');
+    if(form.elements.regCode.value)form.elements.regCode.closest('details').open=true;
+    form.elements.course.focus();
+  }else if(kind==='calendar'){
+    switchView('calendar');const form=document.querySelector('#calendar-planner form');
+    if(!form?.restoreCalendarDraft?.(payload.values,payload.baseline))return false;
+  }else if(kind==='goal'){
+    goalScope=payload.scope==='cum'?'cum':'term';goalOwner=dataKey();switchView('targets');
+    const exact=document.getElementById('target-gpa-exact');if(!exact)return false;exact.value=String(payload.values?.goal??'');exact.focus();
+  }else{
+    switchView(kind==='score'&&['dashboard','calendar'].includes(payload.origin)?payload.origin:'subject',kind==='score'&&payload.origin?null:payload.subjectId);
+  }
+  if(kind==='score'){
+    const subject=payload.courseDraft?getSubject():getSubjects().find(s=>s.id===payload.subjectId);
+    openScoreEditor(payload.categoryId,payload.itemId??null,subject,payload.courseDraft?null:payload.origin);
+    if(!scoreEditorVisible())return false;
+    scoreCategory.value=String(payload.destination);
+    for(const [name,input] of Object.entries(scoreFields)){if(name==='locked')input.checked=payload.values?.locked===true;else input.value=String(payload.values?.[name]??'');}
+    updateScorePreview();
+  }else if(kind==='metadata'){
+    document.getElementById('btn-edit-subject').click();
+    courseEditName.value=payload.values.name;courseEditCode.value=payload.values.regCode;courseEditCredits.value=payload.values.credits;
+  }else if(kind==='note'){
+    document.getElementById('btn-subject-note').click();noteInput.value=String(payload.value??'');
+  }
+  captureWorkspaceRecovery();
+  // Only clear the recovered source if the new active draft was durably saved and the source did not change.
+  const store=activeDraftStore();if(!recoveryWarned&&trackedDraft?.key===store?.key&&entry.key!==store.key)store.remove(entry);
+  return true;
+};
+const showDraftRecovery=()=>{
+  const entries=activeDraftStore()?.list()||[];
+  if(!entries.length){toast('ไม่มีแบบร่างที่เก็บไว้');return;}
+  const names={course:'เพิ่มรายวิชา','course-detail':'ตั้งค่ารายวิชา',score:'คะแนน',calendar:'กำหนดการ',goal:'เป้าหมาย GPA',metadata:'รายละเอียดวิชา',note:'โน้ต'};
+  const list=document.getElementById('draft-recovery-list');list.replaceChildren();
+  entries.forEach(entry=>{
+    const row=document.createElement('section');row.className='draft-recovery-item';
+    const title=document.createElement('strong');title.textContent=names[entry.record.kind]||'แบบร่าง';
+    const meta=document.createElement('small');meta.textContent=(appData.terms.find(t=>t.id===entry.record.termId)?.name||'เทอมไม่มีอยู่แล้ว')+' · '+new Date(entry.record.savedAt).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'});
+    const restore=document.createElement('button');restore.type='button';restore.className='btn btn-accent';restore.textContent='กู้แบบร่าง';
+    const remove=document.createElement('button');remove.type='button';remove.className='btn btn-outline';remove.textContent='ทิ้งแบบร่าง';
+    restore.onclick=()=>{closeModal('draft-recovery-modal');if(activeModal?.id==='settings-data-page')closeModal('settings-data-page');confirmWorkspaceLeave(()=>{
+      try{if(!restoreWorkspaceRecovery(entry))toast('กู้คืนไม่ได้: ข้อมูลเปลี่ยนหรือไม่พบรายการเดิม แบบร่างยังถูกเก็บไว้',true);else toast('กู้แบบร่างแล้ว ยังไม่ได้บันทึกผลการเรียน');}catch{toast('แบบร่างอ่านไม่ได้หรือข้อมูลเดิมเปลี่ยน',true);}
+    });};
+    remove.onclick=()=>showConfirm('ทิ้งแบบร่างที่เก็บไว้?','จะลบเฉพาะแบบร่าง ไม่เปลี่ยนผลการเรียนที่บันทึกแล้ว','warn',()=>{if(activeDraftStore()?.remove(entry)){refreshDraftRecoveryBanner();closeModal('draft-recovery-modal');}else toast('แบบร่างมีการเปลี่ยนแปลง กรุณาเปิดใหม่',true);},{destructive:true,confirmLabel:'ทิ้งแบบร่าง'});
+    const actions=document.createElement('div');actions.className='draft-recovery-actions';actions.append(restore,remove);row.append(title,meta,actions);list.append(row);
+  });
+  openModal('draft-recovery-modal');
+};
+document.getElementById('btn-draft-recovery').addEventListener('click',showDraftRecovery);
+document.getElementById('btn-recover-draft-settings').addEventListener('click',showDraftRecovery);
+// Synchronous capture for typed fields; deferred capture follows application click/submit handlers.
+document.addEventListener('input',captureWorkspaceRecovery);
+document.addEventListener('change',captureWorkspaceRecovery);
+for(const event of ['click','submit'])document.addEventListener(event,()=>queueMicrotask(captureWorkspaceRecovery));
+window.addEventListener('pagehide',captureWorkspaceRecovery);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)captureWorkspaceRecovery();});
+window.addEventListener('storage',event=>{if(event.key?.startsWith('st_draft:v1:'))refreshDraftRecoveryBanner();});
 
 if (!checkShareLink()) restoreAppSession();
 
