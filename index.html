@@ -16,22 +16,6 @@
     if (!phone) {
       root.classList.add('wide-device');
     } else {
-      const orientation = screen.orientation;
-      if (orientation?.type) {
-        const updateOrientation = () => root.classList.toggle('phone-landscape', orientation.type.startsWith('landscape'));
-        orientation.addEventListener('change', updateOrientation);
-        updateOrientation();
-      } else if (typeof window.orientation === 'number') {
-        const updateOrientation = () => root.classList.toggle('phone-landscape', Math.abs(window.orientation) === 90);
-        window.addEventListener('orientationchange', updateOrientation);
-        updateOrientation();
-      } else {
-        const landscape = matchMedia('(orientation: landscape)');
-        const updateOrientation = () => root.classList.toggle('phone-landscape', landscape.matches);
-        landscape.addEventListener('change', updateOrientation);
-        updateOrientation();
-      }
-
       if (navigator.standalone === true) root.classList.add('ios-standalone');
     }
     try {
@@ -68,7 +52,7 @@
 
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=7">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=7">
-<link rel="manifest" href="manifest.webmanifest?v=10">
+<link rel="manifest" href="manifest.webmanifest?v=11">
 <link rel="modulepreload" href="vendor/firebase-11.6.1.js">
 
 <link rel="preload" as="font" href="assets/noto-sans-thai.woff2" type="font/woff2" crossorigin>
@@ -85,7 +69,7 @@
 <link rel="stylesheet" href="unigrade-pwa.css?v=54">
 <!-- Shared theme and controls precede screen-specific rules. -->
 <link rel="stylesheet" href="design-system.css?v=1">
-<link rel="stylesheet" href="burapha.css?v=42">
+<link rel="stylesheet" href="burapha.css?v=43">
 <link rel="stylesheet" href="access.css?v=4">
 <link rel="stylesheet" href="pdf-report.css?v=1">
 <link rel="stylesheet" href="motion.css?v=3">
@@ -94,11 +78,7 @@
 </head>
 <body>
 
-<section id="portrait-notice" aria-labelledby="portrait-notice-title" role="status">
-  <img src="assets/shore-mark.svg" width="68" height="68" alt="">
-  <h1 id="portrait-notice-title">กรุณาหมุนโทรศัพท์กลับเป็นแนวตั้ง</h1>
-  <p>UniGrade ใช้งานในแนวตั้ง</p>
-</section>
+
 
 <div id="launch-screen">
   <div class="launch-mark" aria-hidden="true">
@@ -305,7 +285,7 @@
       <label class="file-option"><span><strong>งานและสอบ</strong><small id="calendar-export-term"></small></span><input type="checkbox" id="calendar-export-course" checked></label>
     </div>
     <label class="file-period" for="calendar-export-range">ช่วงวันที่
-      <select class="w-input app-select" id="calendar-export-range"><option value="upcoming">กำลังดำเนินการและที่กำลังจะถึง</option><option value="all">ทุกช่วงเวลา</option></select>
+      <select class="w-input app-select" id="calendar-export-range"><option value="upcoming">กำลังดำเนินการและที่กำลังจะถึง (ไม่รวมงานเสร็จ)</option><option value="all">ทุกช่วงเวลา</option></select>
     </label>
     <button type="button" class="btn btn-accent detail-primary" id="calendar-export-download">ดาวน์โหลดไฟล์ .ics</button>
     <p class="detail-feedback file-status" id="calendar-export-feedback" role="status"></p>
@@ -765,12 +745,14 @@
 
     <section id="view-calendar" class="calendar-view hide-on-print" style="display:none;" aria-hidden="true">
     <section id="calendar-planner" aria-label="เพิ่มกำหนดการ"></section>
+    <button type="button" id="calendar-month-toggle" class="btn btn-outline" aria-controls="study-month" aria-expanded="true">ซ่อนปฏิทินเดือน</button>
     <section id="study-month" aria-label="ปฏิทินรายเดือน"></section>
     <div id="study-calendar-filters" class="study-calendar-filters" role="group" aria-label="กรองกำหนดการ">
       <button type="button" class="btn btn-outline" data-calendar-source="all" aria-pressed="true">ทั้งหมด</button>
       <button type="button" class="btn btn-outline" data-calendar-source="course" aria-pressed="false">งานและสอบ</button>
       <button type="button" class="btn btn-outline" data-calendar-source="reg" aria-pressed="false">ปฏิทิน REG</button>
     </div>
+    <label class="calendar-status-label" for="calendar-task-status">สถานะ <select id="calendar-task-status" class="w-input app-select"><option value="pending">ที่ต้องทำ</option><option value="done">เสร็จแล้ว</option><option value="all">ทั้งหมด</option></select></label>
     <div class="study-calendar-feed dashboard-deadlines" id="study-calendar-feed" aria-live="polite"></div>
     <div class="buu-actions">
       <button type="button" class="btn btn-accent" onclick="openCalendarExport()">ส่งออกปฏิทิน</button>
@@ -1202,7 +1184,7 @@
 <script type="module" src="liquid-glass.js?v=9"></script>
 <script type="module" src="zaki-dock.js?v=2"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-78');
+  import('./app.js?v=pwa-studio-79');
 </script>
 </body>
 </html>

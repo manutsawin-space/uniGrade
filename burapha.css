@@ -1,25 +1,4 @@
 /* Device orientation and wide workspace */
-#portrait-notice { display: none; }
-  .phone-landscape body > :not(#portrait-notice) { visibility: hidden !important; }
-  .phone-landscape #portrait-notice {
-    position: fixed;
-    inset: 0;
-    z-index: 10000;
-    display: grid;
-    justify-items: center;
-    align-content: safe center;
-    gap: 8px;
-    overflow: auto;
-    padding: max(16px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
-      max(16px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
-    background: var(--canvas);
-    color: var(--ink);
-    text-align: center;
-  }
-  #portrait-notice img { width: 76px; height: 76px; }
-  #portrait-notice h1 { margin: 0; font-size: 23px; line-height: 1.4; }
-  #portrait-notice p { margin: 0; color: var(--ink2); font-size: 14px; }
-  /* The phone layout and portrait notice keep their existing rules. */
   @media screen {
     .wide-device #main-app {
       --workspace-measure: 1440px;
@@ -332,10 +311,10 @@
   }
 
   /* ─── Launch / Portrait / PIN ─── */
-  #launch-screen, #portrait-notice, #pin-entry-view {
+  #launch-screen, #pin-entry-view {
     background: var(--canvas) !important; color: var(--ink) !important;
   }
-  #launch-screen .launch-mark img, #portrait-notice img, .pin-entry-card img {
+  #launch-screen .launch-mark img img, .pin-entry-card img {
     border-radius: 6px;
   }
   .pin-entry-card {
@@ -1901,7 +1880,7 @@
     border:1px solid var(--border); font-variant-numeric:tabular-nums;
   }
   #main-app .gpa-presets button[aria-pressed=true] { background:#075cb6; color:white; }
-  #main-app .gpa-presets :is(:first-child,:last-child) { font-size:21px; }
+  #main-app .gpa-presets button { font-size:14px; }
   #calendar-planner { min-width:0; }
   #calendar-planner .planner-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   #calendar-planner .btn { min-height:var(--control-height); padding-inline:8px !important; }
@@ -2114,3 +2093,25 @@
   #main-app .welcome-actions #start-manual { justify-content:center; text-align:center; }
   #main-app .welcome-actions button:disabled { opacity:.6; }
 }
+
+/* Follow-up workspace: task state and direct editing, orientation independent. */
+#main-app .target-gpa-slider[hidden], #calendar-planner label[hidden] { display:none !important; }
+#main-app .gpa-presets { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.calendar-status-label { display:flex; align-items:center; gap:12px; margin:12px 0; font-weight:600; }
+.calendar-status-label select { flex:1; min-width:0; min-height:44px; }
+.calendar-task { padding:12px 0; border-bottom:1px solid var(--border); }
+.calendar-task-summary { display:flex; align-items:center; gap:12px; min-width:0; }
+.calendar-task-summary .deadline-detail { overflow-wrap:anywhere; min-width:0; }
+.calendar-task-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.calendar-task-actions button { min-height:44px; font-size:13px; }
+#calendar-planner [data-task-form-title] { font-size:16px; margin:0; }
+@media (orientation:landscape) and (max-height:500px) {
+  #main-app .calendar-task-actions { gap:8px; }
+  #main-app .modal-overlay { padding-block:8px; }
+}
+
+#study-month[hidden] { display:none !important; }
+#calendar-month-toggle { min-height:44px; }
+#calendar-month-toggle[aria-expanded=false] ~ #study-calendar-feed { grid-column:1/-1; }
+.quick-course-optional { grid-column:1/-1; }
+.quick-course-optional summary { cursor:pointer; min-height:44px; padding:12px 0; color:var(--ink2); }

@@ -2,7 +2,7 @@ import { buildGpaPlans } from './gpa-planner.js';
 import { SHARE_ID, SHARE_COLLECTION, SHARE_LIFETIME_MS, createGradeShareId, normalizeGradeReport } from './grade-share.js';
 import { buildCoachContext } from './ai-context.js';
 import { createAiHistoryEntry, normalizeAiHistory, addAiHistoryEntry, createAiHistoryStore } from './ai-history.js?v=2';
-import { collectCalendarEvents, buildCalendarIcs, isCalendarDate } from './calendar-export.js?v=2';
+import { collectCalendarEvents, buildCalendarIcs, isCalendarDate } from './calendar-export.js?v=3';
 import { normalizeRegSync, applyRegUpdate } from './buu-sync.js?v=2';
 import { normalizeCalendar, upcomingCalendar } from './buu-calendar.js';
 import { mergeBuuTerms } from './buu-import.js?v=2';
@@ -148,7 +148,7 @@ const normalizeSubject = (subject = {}, ids = new Set(), { strictDeadlines = fal
             throw Object.assign(new Error('พบวันกำหนดส่งที่ไม่ถูกต้องในไฟล์สำรอง ข้อมูลเดิมไม่เปลี่ยนแปลง'), { code:'INVALID_DEADLINE' });
           }
           return { id:takeId(item.id), name:safeText(item.name,120), score:item.score === '' || item.score == null ? '' : safeNumber(item.score,0,maxScore), maxScore,
-            weight:safeNumber(item.weight,0,100), locked:!!item.locked, deadline };
+            weight:safeNumber(item.weight,0,100), locked:!!item.locked, deadline, ...(item.completed === true ? {completed:true} : {}) };
         }) };
     }) : []
   };
@@ -159,7 +159,11 @@ const normalizeAppData = (data, { strictDeadlines = false } = {}) => {
   const terms = data.terms.map(term => {
     if (!term || !Array.isArray(term.subjects) || term.subjects.length > 500) throw new Error('รูปแบบเทอมหรือจำนวนวิชาไม่ถูกต้อง');
     let id = Number(term.id); if (!Number.isSafeInteger(id) || id <= 0 || ids.has(id)) {do{id=generateId();}while(ids.has(id));} ids.add(id);
-    return {id, name:safeText(term.name || 'เทอม',80), regTermKey:/^\d+\/\d{4}$/.test(term.regTermKey || '') ? term.regTermKey : '', regAccountKey:/^[a-f0-9]{64}$/.test(term.regAccountKey || '') ? term.regAccountKey : '', subjects:term.subjects.map(subject => normalizeSubject(subject, ids, { strictDeadlines }))};
+    const subjects = term.subjects.map(subject => normalizeSubject(subject, ids, { strictDeadlines }));
+    const forecasts = Object.fromEntries(subjects.filter(subject=>GRADES.includes(term.forecastGrades?.[subject.id]) &&
+      term.subjects.some(original=>Number(original.id)===subject.id)).map(subject=>[subject.id,term.forecastGrades[subject.id]]));
+    return {...(term.gpaTarget != null && Number.isFinite(Number(term.gpaTarget)) ? {gpaTarget:safeNumber(term.gpaTarget,0,4)} : {}),
+      ...(Object.keys(forecasts).length ? {forecastGrades:forecasts} : {}), id, name:safeText(term.name || 'เทอม',80), regTermKey:/^\d+\/\d{4}$/.test(term.regTermKey || '') ? term.regTermKey : '', regAccountKey:/^[a-f0-9]{64}$/.test(term.regAccountKey || '') ? term.regAccountKey : '', subjects};
   });
   if (!terms.length) terms.push({id:generateId(),name:'เทอม 1',subjects:[]});
   return { schemaVersion:2, regSync:normalizeRegSync(data.regSync), calendar:normalizeCalendar(data.calendar), terms, currentTermId:terms.some(t=>t.id===Number(data.currentTermId)) ? Number(data.currentTermId) : terms[0].id,
@@ -167,6 +171,7 @@ const normalizeAppData = (data, { strictDeadlines = false } = {}) => {
     userProfilePic:typeof data.userProfilePic === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(data.userProfilePic) && data.userProfilePic.length <= 160000 ? data.userProfilePic : null,
     gpaTarget:safeNumber(data.gpaTarget ?? 3,0,4), gpaxTarget:safeNumber(data.gpaxTarget ?? data.gpaTarget ?? 3,0,4) };
 };
+const termGoal = term => term?.gpaTarget ?? appData.gpaTarget ?? 3;
 const emptyAppData = () => ({schemaVersion:2,terms:[{id:1,name:'เทอม 1',subjects:[]}],currentTermId:1,userProfilePic:null,gpaTarget:3,gpaxTarget:3});
 const isFinalized = s => {
   if (s.quickMode) return Number.isFinite(GP[s.quickGrade]);
@@ -562,7 +567,8 @@ const showSyncConflict = () => {
   if(!conflictRemote)return;
   showConfirm('พบข้อมูลต่างเวอร์ชัน','ใช้ข้อมูลล่าสุดจากอีกเครื่องหรือไม่? ก่อนแทนที่ แอปจะเก็บสำเนาข้อมูลในเครื่องให้ ข้อมูลที่ยังไม่ซิงก์จะไม่ถูกเขียนทับอัตโนมัติ','warn',()=>{
     const key=dataKey();if(!key || !storageSet(key+':recovery',JSON.stringify(appData))){downloadBackup();return;}
-    applyData(conflictRemote);remotePayload=JSON.stringify(conflictRemote);localDirty=false;syncConflict=false;setLocalPending(false);storageSet(key,JSON.stringify(appData));renderApp();loadData();
+    const applyRemote=()=>{applyData(conflictRemote);remotePayload=JSON.stringify(conflictRemote);localDirty=false;syncConflict=false;setLocalPending(false);storageSet(key,JSON.stringify(appData));renderApp();loadData();};
+    if(typeof confirmWorkspaceLeave==='function')confirmWorkspaceLeave(applyRemote);else applyRemote();
   });
 };
 const flagConflict = remote => {
@@ -636,6 +642,11 @@ const loadData = async () => {
       const payload=snap.exists()?snap.data().payload??null:null;
       const next=payload?normalizeAppData(JSON.parse(payload)):emptyAppData();
       const previousBase=remotePayload;remotePayload=payload;
+      if(isAppStarted && typeof hasWorkspaceDraft==='function' && hasWorkspaceDraft()){
+        if(payload!==JSON.stringify(appData) && payload!==previousBase && payload!==writingPayload)flagConflict(next);
+        return; // Even equivalent snapshots must not rebuild an open editor.
+      }
+      if(syncConflict){if(!conflictRemote || payload!==previousBase)flagConflict(next);return;}
       if(localDirty && payload!==JSON.stringify(appData) && payload!==writingPayload){
         // Existing cloud data wins only after an explicit recovery choice.
         if(payload!==null && payload!==previousBase){flagConflict(next);return;}
@@ -1711,7 +1722,7 @@ const dateLabel = (value, includeYear = false) => new Date(value).toLocaleDateSt
 const timeLabel = value => value.includes('T00:00:00') ? '' : new Date(value).toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'}) + ' น.';
 const getStudySchedule = () => {
   const now = new Date();
-  const deadlines = getAllDeadlines().map(d=>({...d,sortAt:Date.parse(d.dl+'T23:59:59+07:00'),source:'course'})).filter(d=>d.sortAt>=now.getTime());
+  const deadlines = getAllDeadlines().map(d=>({...d,sortAt:Date.parse(d.dl+'T23:59:59+07:00'),source:'course'})).filter(d=>!d.completed && d.sortAt>=now.getTime());
   return [...deadlines, ...upcomingCalendar(appData.calendar, now)].sort((a, b) => a.sortAt - b.sortAt);
 };
 const dateBadge = value => {
@@ -1760,7 +1771,7 @@ const renderDashboard = () => {
   const subjects = getSubjects(), termR = calcTermGPA(getTerm()), cum = calcCumGPA();
   const priorHowTo = document.getElementById('howto-details');
   const howToExpanded = priorHowTo ? priorHowTo.open : false;
-  const goal = appData.gpaTarget ?? 3.0;
+  const goal = termGoal(getTerm());
 
   // Match the existing target planner's locked-score and remaining-credit rules.
   let completedCredits = 0, completedPoints = 0, remainingCredits = 0, remainingCount = 0, remainingMaxPoints = 0;
@@ -1821,6 +1832,7 @@ const renderDashboard = () => {
     </div>`;
   }).join('');
   const schedules = getStudySchedule();
+  const overdueCount=getAllDeadlines().filter(e=>!e.completed && Date.parse(e.dl+'T23:59:59+07:00')<Date.now()).length;
   const showTrend = appData.terms.filter(t => calcTermGPA(t).gpa !== null).length > 1;
   const pct = termR.gpa === null || !goal ? 0 : Math.min(100, termR.gpa / goal * 100);
   const creditTotal = subjects.reduce((sum,s) => sum + Number(s.credits),0);
@@ -1840,6 +1852,7 @@ const renderDashboard = () => {
   const keepName = oldForm ? oldForm.elements.course.value : '';
   const keepCredits = oldForm ? oldForm.elements.credits.value : '3';
   const keepMode = oldForm ? oldForm.elements.mode.value : '';
+  const keepCode = oldForm?.elements.regCode?.value || '';
   const filter = sameTerm ? dashboard.querySelector('#find-course')?.value || '' : '';
   dashboard.dataset.term = term.id;
   bookOwner = owner;
@@ -1901,6 +1914,7 @@ const renderDashboard = () => {
         <label><span class="field-name">หน่วยกิต</span><input name="credits" type="number" inputmode="decimal" min="0" max="20" step="any" required value="3" title="หน่วยกิต"></label>
         <label class="fast-mode"><span class="field-name">การประเมิน</span><select name="mode" title="รูปแบบการประเมิน"><option value="">คะแนนย่อย</option><option value="pending">รอเกรด</option>${gradesHidden ? '' : gradeOptions}</select></label>
         <button class="btn btn-accent" type="submit">${UI_ICONS.plus} เพิ่มวิชา</button>
+        <details class="quick-course-optional" ${keepCode?'open':''}><summary>รหัสวิชา (ถ้ามี)</summary><label><span class="sr-only">รหัสวิชา</span><input name="regCode" inputmode="numeric" pattern="[0-9]{6,12}" maxlength="12" placeholder="กรอกรหัสวิชา"></label></details>
       </form>
 
       ${subjects.length ? `
@@ -1936,6 +1950,7 @@ const renderDashboard = () => {
           <button type="button" class="text-link" id="btn-open-study-calendar" onclick="switchView('calendar')">ทั้งหมด ${UI_ICONS.chevron}</button>
         </div>
         <div class="reg-agenda-body">
+          ${overdueCount ? `<button class="btn btn-outline" type="button" id="show-overdue" >มีงานเลยกำหนด ${overdueCount} รายการ</button>` : ''}
           ${schedules.length ? schedules.slice(0,3).map(renderSchedule).join('') : '<p class="ledger-none">ยังไม่มีกำหนดการเร็ว ๆ นี้</p>'}
         </div>
         <div class="reg-panel-foot">
@@ -1987,8 +2002,15 @@ const renderDashboard = () => {
     form.scrollIntoView({block:'center'});
     form.elements.course.focus({preventScroll:true});
   });
+  dashboard.querySelector('#show-overdue')?.addEventListener('click',()=>confirmWorkspaceLeave(()=>{
+    document.getElementById('study-month').dataset.day='';
+    document.getElementById('calendar-task-status').value='pending';
+    document.querySelectorAll('[data-calendar-source]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.calendarSource==='course')));
+    switchView('calendar');
+  }));
   dashboard.querySelector('#next-deadline')?.addEventListener('click', () => {
     const entry = schedules[0];
+    document.getElementById('calendar-task-status').value='pending';
     const board = document.getElementById('study-month');
     board.dataset.day = entry.dl || new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(new Date(entry.start));
     board.dataset.month = board.dataset.day.slice(0,7);
@@ -2017,6 +2039,7 @@ const renderDashboard = () => {
   form.onkeydown = e => { if (e.key === 'Escape' && toggle) closeQuickForm(); };
   form.elements.course.value = keepName;
   form.elements.credits.value = keepCredits;
+  form.elements.regCode.value = keepCode;
   if (!gradesHidden) form.elements.mode.value = keepMode;
   form.dataset.baseline = previousFormBaseline || draftFormState(form);
   const isCurrent = () => currentView === 'dashboard' && owner === dataKey() && getTerm() === term;
@@ -2029,7 +2052,7 @@ const renderDashboard = () => {
     const mode = form.elements.mode.value;
     if (ENTRY_GRADES.includes(mode) && document.documentElement.classList.contains('hide-grades')) return;
     const subject = normalizeSubject({
-      name, credits:form.elements.credits.valueAsNumber, quickMode:!!mode,
+      name, regCode:form.elements.regCode.value, credits:form.elements.credits.valueAsNumber, quickMode:!!mode,
       quickGrade:ENTRY_GRADES.includes(mode) ? mode : null, categories:newCourseCategories()
     });
     term.subjects.push(subject);
@@ -2039,7 +2062,7 @@ const renderDashboard = () => {
       toast('บันทึกไม่ได้ กรุณาลองอีกครั้ง',true);
       return;
     }
-    form.elements.course.value = '';
+    form.elements.course.value = '';form.elements.regCode.value='';
     if (ENTRY_GRADES.includes(mode)) form.elements.mode.value = 'pending';
     if (search) search.value = '';
     dashboard.querySelector('#pending-courses')?.setAttribute('aria-pressed','false');
@@ -2150,21 +2173,37 @@ const renderStudyCalendar = () => {
   const filters = document.getElementById('study-calendar-filters');
   const feed = document.getElementById('study-calendar-feed');
   const board = document.getElementById('study-month');
-  const schedules = getStudySchedule();
+  const schedules = getStudySchedule().filter(e=>e.source==='reg');
   const owner = dataKey(), term = getTerm();
   const planner = document.getElementById('calendar-planner');
   const courses = getSubjects();
   const dateKey = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'});
   const today = dateKey.format(new Date());
+  if(plannerTerm!==undefined && (plannerTerm!==term.id || plannerOwner!==owner)){delete board.dataset.day;delete board.dataset.month;document.getElementById('calendar-task-status').value='pending';}
   let month = board.dataset.month || today.slice(0,7);
   let day = board.dataset.day || '';
   let source = filters.querySelector('[aria-pressed="true"]')?.dataset.calendarSource || 'all';
-  const past = getAllDeadlines().filter(e => e.dl < today).map(e=>({...e,source:'course'}));
+  const statusControl=document.getElementById('calendar-task-status');
+  const monthToggle=document.getElementById('calendar-month-toggle');
+  monthToggle.onclick=()=>{board.hidden=!board.hidden;monthToggle.setAttribute('aria-expanded',String(!board.hidden));monthToggle.textContent=board.hidden?'แสดงปฏิทินเดือน':'ซ่อนปฏิทินเดือน';};
+  const courseEvents=()=>getAllDeadlines().map(e=>({...e,source:'course'}));
+  const findTask=id=>{for(const subject of courses)for(const category of subject.categories) {
+    const item=category.items.find(item=>item.id===Number(id));if(item)return {subject,category,item};
+  }};
+  const saveTaskChange=(item, patch)=>{
+    const previous={...item};Object.assign(item,patch);
+    if(saveData({requireLocal:true}))return true;
+    for(const key of Object.keys(item))if(!(key in previous))delete item[key];
+    Object.assign(item,previous);bustCache();toast('บันทึกไม่ได้ กรุณาลองอีกครั้ง',true);return false;
+  };
   const render = () => {
     const dayChanged = day !== board.dataset.day;
     board.dataset.month = month;
     board.dataset.day = day;
-    const events = [...past,...schedules].filter(e => source === 'all' || e.source === source);
+    const status=statusControl.value;
+    const events = [...courseEvents(),...schedules].filter(e => (source === 'all' || e.source === source) &&
+      (status==='all' || (status==='done' ? e.source==='course' && e.completed : e.source==='reg' || !e.completed)));
+    events.sort((a,b)=>(a.dl||a.start).localeCompare(b.dl||b.start));
     const key = e => e.dl || dateKey.format(new Date(e.start));
     const dates = new Set(events.map(key));
     const selectedEvents = day ? events.filter(e => key(e) === day) : [];
@@ -2181,9 +2220,9 @@ const renderStudyCalendar = () => {
         <button type="button" class="text-link" data-reset>วันนี้</button>
         <label for="calendar-jump-date" class="calendar-jump-label">ไปวันที่ <input type="date" id="calendar-jump-date" min="1900-01-01" max="9999-12-31" value="${day || ''}" aria-label="เลือกวันที่โดยตรง"></label>
       </div>
-      <div class="calendar-day-status" aria-live="polite">${day ? `<span>${dateLabel(day+'T00:00:00+07:00',true)} · ${selectedEvents.length} รายการ</span><button type="button" class="text-link" data-clear-day>ดูทั้งหมด</button>` : '<span>แสดงกำหนดการทั้งหมดที่กำลังจะถึง</span>'}</div>`;
+      <div class="calendar-day-status" aria-live="polite">${day ? `<span>${dateLabel(day+'T00:00:00+07:00',true)} · ${selectedEvents.length} รายการ</span><button type="button" class="text-link" data-clear-day>ดูทั้งหมด</button>` : '<span>แสดงรายการตามตัวกรอง</span>'}</div>`;
     filters.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.calendarSource===source)));
-    const visible = events.filter(e => day ? key(e)===day : e.source==='reg' || key(e)>=today);
+    const visible = events.filter(e => !day || key(e)===day);
     const selected = day || (month===today.slice(0,7) ? today : month+'-01');
     const previousForm = planner.querySelector('form:not([hidden])');
     const draft = previousForm && plannerTerm === term.id && plannerOwner===owner ?
@@ -2196,11 +2235,13 @@ const renderStudyCalendar = () => {
         <button class="btn btn-outline" type="button" data-plan="midterm">＋ เพิ่มวันสอบ</button>
       </div>
       <form hidden>
+        <input type="hidden" name="editing" value="">
+        <h2 data-task-form-title>เพิ่มกำหนดการ</h2>
         <label>รายวิชา<select required name="course">${courses.map(s=>`<option value="${s.id}">${escapeHTML(s.name)}</option>`).join('')}</select></label>
         <label>ประเภท<select name="kind"><option value="assignment">งาน</option><option value="midterm">สอบกลางภาค</option><option value="final">สอบปลายภาค</option></select></label>
         <label>ชื่อรายการ<input name="title" required maxlength="120" placeholder="เช่น ส่งรายงาน"></label>
         <label>วันที่<input type="date" required name="date" min="1900-01-01" max="9999-12-31" value="${selected}"></label>
-        <small>เพิ่มเป็นรายการรอคะแนน น้ำหนัก 0% แก้ไขภายหลังได้</small>
+        <small data-task-form-help>เพิ่มเป็นรายการรอคะแนน น้ำหนัก 0% แก้ไขภายหลังได้</small>
         <div class="planner-actions"><button class="btn btn-outline" type="button" data-cancel>ยกเลิก</button><button class="btn btn-accent">บันทึก</button></div>
       </form>` : '<button class="btn btn-accent" type="button" onclick="startSubjectDraft()">เพิ่มวิชาแรกเพื่อนัดงานหรือสอบ</button>';
     const form = planner.querySelector('form');
@@ -2208,11 +2249,43 @@ const renderStudyCalendar = () => {
       const fields = form.elements;
       if (draft) {
         form.hidden = false;
-        for (const key of ['course','title','kind','date']) fields[key].value = draft[key];
-        if (day && dayChanged) fields.date.value = day;
+        for (const key of ['course','title','kind','date','editing']) fields[key].value = draft[key] || '';
+        if (day && dayChanged && !fields.editing.value) fields.date.value = day;
       }
+      const updateFormMode=()=>{
+        const editing=!!fields.editing.value;
+        fields.course.closest('label').hidden=editing;fields.kind.closest('label').hidden=editing;
+        form.querySelector('[data-task-form-title]').textContent=editing?'แก้กำหนดการ':'เพิ่มกำหนดการ';
+        form.querySelector('[data-task-form-help]').textContent=editing?'แก้ชื่อและวันที่เท่านั้น คะแนนเดิมไม่เปลี่ยน':'เพิ่มเป็นรายการรอคะแนน น้ำหนัก 0% แก้ไขภายหลังได้';
+      };
+      updateFormMode();
       form.dataset.baseline = priorBaseline || draftFormState(form);
+      feed.onclick=event=>{
+        const action=event.target.closest('[data-task-action]');if(!action)return;
+        const record=findTask(action.dataset.taskId);
+        if(!record||owner!==dataKey()||term!==getTerm())return;
+        const {item,subject,category}=record;
+        if(action.dataset.taskAction==='toggle'){
+          if(saveTaskChange(item,{completed:!item.completed})){render();(feed.querySelector('[data-task-id="'+item.id+'"]')||statusControl).focus({preventScroll:true});}
+        }else if(action.dataset.taskAction==='remove'){
+          showConfirm('นำออกจากปฏิทิน?', 'กำหนดส่งจะถูกลบ แต่รายการคะแนนและคะแนนเดิมยังอยู่','warn',()=>{
+            if(owner!==dataKey()||term!==getTerm())return;
+            if(saveTaskChange(item,{deadline:'',completed:false})){if(fields.editing.value===String(item.id))discardWorkspaceForm(form);render();statusControl.focus({preventScroll:true});}
+          },{destructive:true,confirmLabel:'นำออก',cancelLabel:'ยกเลิก'});
+        }else{
+          const begin=()=>{
+            form.reset();form.hidden=false;fields.editing.value=String(item.id);fields.course.value=String(subject.id);
+            fields.kind.value=category.type;fields.title.value=item.name;fields.date.value=item.deadline;
+            updateFormMode();form.dataset.baseline=draftFormState(form);fields.title.focus();
+          };
+          if(workspaceFormDirty(form))showConfirm('ทิ้งแบบร่างกำหนดการ?', 'ข้อมูลที่กรอกยังไม่ได้บันทึก','warn',begin,{destructive:true,confirmLabel:'ทิ้งแบบร่าง',cancelLabel:'กรอกต่อ'});else begin();
+        }
+      };
       planner.querySelectorAll('[data-plan]').forEach(button => button.onclick = () => {
+        if(fields.editing.value && !form.hidden){
+          const begin=()=>{discardWorkspaceForm(form);fields.editing.value='';updateFormMode();button.click();};
+          if(workspaceFormDirty(form))showConfirm('ทิ้งแบบร่างกำหนดการ?', 'ข้อมูลที่กรอกยังไม่ได้บันทึก','warn',begin,{destructive:true,confirmLabel:'ทิ้งแบบร่าง',cancelLabel:'กรอกต่อ'});else begin();return;
+        }
         const wasHidden = form.hidden;
         form.hidden = false;
         fields.kind.value = button.dataset.plan;
@@ -2233,6 +2306,12 @@ const renderStudyCalendar = () => {
         const name = fields.title.value.trim(), deadline = fields.date.value;
         if (!name) { fields.title.focus(); return; }
         if (!subject || !isCalendarDate(deadline)) return;
+        if(fields.editing.value){
+          const record=findTask(fields.editing.value);
+          if(!record||!saveTaskChange(record.item,{name,deadline}))return;
+          form.hidden=true;board.dataset.day=deadline;board.dataset.month=deadline.slice(0,7);
+          renderStudyCalendar();toast('แก้กำหนดการแล้ว');return;
+        }
         const type = fields.kind.value;
         const existing = subject.categories.find(c=>c.type===type);
         const category = existing || {id:generateId(),type,name:fields.kind.selectedOptions[0].text,items:[]};
@@ -2252,6 +2331,7 @@ const renderStudyCalendar = () => {
           return;
         }
         form.hidden = true;
+        statusControl.value='pending';
         board.dataset.day = deadline;
         board.dataset.month = deadline.slice(0,7);
         filters.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.calendarSource==='all')));
@@ -2265,8 +2345,14 @@ const renderStudyCalendar = () => {
         planner.querySelector('button')?.focus({preventScroll:true});
       };
     }
-    feed.innerHTML = '<h2>'+(day ? dateLabel(day+'T00:00:00+07:00',true) : 'กำหนดการที่กำลังจะถึง')+'</h2>' +
-      (visible.map(renderSchedule).join('') || '<p class="dashboard-empty">'+(day ? 'ไม่มีกำหนดการในวันที่เลือก' : 'ไม่มีกำหนดการที่กำลังจะถึงในรายการนี้')+'</p>');
+    const taskRow=e=>e.source==='reg'?renderSchedule(e):`<article class="calendar-task">
+      <div class="calendar-task-summary">${dateBadge(e.dl+'T00:00:00+07:00')}<div class="deadline-detail"><strong>${escapeHTML(e.item)}</strong><small>${escapeHTML(e.subj)} · ${e.completed?'เสร็จแล้ว':e.dl<today?'เลยกำหนด':e.dl===today?'วันนี้':'รอทำ'}</small></div></div>
+      <div class="calendar-task-actions"><button class="btn btn-outline" type="button" data-task-action="toggle" data-task-id="${e.itemId}" aria-label="${e.completed?'ยกเลิกเสร็จแล้ว':'ทำเสร็จ'} ${escapeHTML(e.item)}">${e.completed?'ยังไม่เสร็จ':'ทำเสร็จ'}</button>
+      <button class="btn btn-outline" type="button" data-task-action="edit" data-task-id="${e.itemId}">แก้กำหนด</button>
+      <button class="entry-action" type="button" data-entry-subject="${e.sId}" data-category="${e.categoryId}" data-item="${e.itemId}">คะแนน</button>
+      <button class="entry-action" type="button" data-task-action="remove" data-task-id="${e.itemId}" aria-label="นำ ${escapeHTML(e.item)} ออกจากปฏิทิน">นำออก</button></div></article>`;
+    feed.innerHTML = '<h2>'+(day ? dateLabel(day+'T00:00:00+07:00',true) : status==='done'?'เสร็จแล้ว':'กำหนดการ')+'</h2>' +
+      (visible.map(taskRow).join('') || '<p class="dashboard-empty">ไม่มีรายการที่ตรงกับตัวกรอง</p>');
   };
   board.onclick = event => {
     const b = event.target.closest('button');
@@ -2293,6 +2379,7 @@ const renderStudyCalendar = () => {
     const b = event.target.closest('[data-calendar-source]');
     if (b) { source=b.dataset.calendarSource; render(); }
   };
+  statusControl.onchange=()=>render();
   render();
 };
 
@@ -3100,7 +3187,7 @@ scoreForm.addEventListener('submit', event => {
   if (rest + weight > 100.001) { scoreFeedback.textContent = 'น้ำหนักคะแนนรวมต้องไม่เกิน 100%'; scoreFields.weight.focus(); return; }
   const previousItems = subject.categories.map(c=>c.items.slice());
   const previousItem = item && {...item};
-  const updated = {id:item?.id || generateId(), name: name || automaticScoreName(destination, item?.id), score, maxScore, weight, locked:scoreFields.locked.checked, deadline:scoreFields.deadline.value};
+  const updated = {id:item?.id || generateId(), name: name || automaticScoreName(destination, item?.id), score, maxScore, weight, locked:scoreFields.locked.checked, deadline:scoreFields.deadline.value, ...(item?.completed===true ? {completed:true} : {})};
   if (item && origin === destination) Object.assign(item, updated);
   else {
     if (item) origin.items = origin.items.filter(entry => entry !== item);
@@ -3452,7 +3539,7 @@ document.getElementById('btn-dup-subject')?.addEventListener('click', () => {
   if (getSubjects().length >= 500) { toast('เทอมหนึ่งรองรับไม่เกิน 500 วิชา', true); return; }
   const copy = JSON.parse(JSON.stringify(s));
   copy.id = generateId(); copy.name = safeText(s.name + ' (สำเนา)',120); copy.quickGrade = null; copy.regCode = ''; copy.regStatus = '';
-  copy.categories.forEach(c => { c.id = generateId(); c.items.forEach(i => { i.id = generateId(); i.score = ''; }); });
+  copy.categories.forEach(c => { c.id = generateId(); c.items.forEach(i => { i.id = generateId(); i.score = ''; delete i.completed; }); });
   const subjects = getSubjects();
   subjects.push(copy);
   if (!saveData({requireLocal:true})) { subjects.pop(); bustCache(); toast('คัดลอกไม่ได้ กรุณาลองใหม่',true); return; }
@@ -3500,9 +3587,9 @@ document.getElementById('btn-reorder-subjects')?.addEventListener('click', () =>
 
 let targetRangeOwner = null, targetRangeTerm = null;
 const mapGPtoLetter = gp => [...GRADES].reverse().find(g => GP[g] + 1e-9 >= gp) || 'A';
-// Locks are session-only hypothetical inputs, separate from actual grades and account sync.
+// Forecast locks persist with their term, separate from actual grades.
 let goalScope = 'term', goalOwner = null;
-const scenarioLocks = new Map();
+
 const excludedFromGpa = s => s.quickMode && s.quickGrade && !Number.isFinite(GP[s.quickGrade]) && !['I','IP'].includes(s.quickGrade);
 const availableScenarioGrades = s => {
   if (s.quickMode) return GRADES;
@@ -3515,16 +3602,15 @@ const availableScenarioGrades = s => {
 const renderTargetView = () => {
   const subjects = getSubjects();
   const targetSummary = document.getElementById('target-summary-box');
-  if (goalOwner !== dataKey()) { scenarioLocks.clear(); goalScope='term'; goalOwner=dataKey(); }
+  if (goalOwner !== dataKey()) { goalScope='term'; goalOwner=dataKey(); }
   if (document.documentElement.classList.contains('hide-grades')) {
     targetSummary.innerHTML = privacyNotice;
     document.getElementById('target-list-container').innerHTML = '';
     return;
   }
   targetRangeOwner = dataKey(); targetRangeTerm = currentTermId;
-  const currentTarget = (goalScope==='cum' ? appData.gpaxTarget ?? appData.gpaTarget : appData.gpaTarget) ?? 3;
-  const locks = scenarioLocks.get(currentTermId) || new Map();
-  scenarioLocks.set(currentTermId,locks);
+  const currentTarget = goalScope==='cum' ? appData.gpaxTarget ?? appData.gpaTarget ?? 3 : termGoal(getTerm());
+  const locks = getTerm().forecastGrades || {};
   const finished=calcTermGPA(getTerm());
   let fixedCredits=finished.credits, fixedPoints=(finished.gpa ?? 0)*fixedCredits;
   if(goalScope==='cum') for(const term of appData.terms) if(term.id!==currentTermId){
@@ -3532,7 +3618,7 @@ const renderTargetView = () => {
   }
   const rem=subjects.filter(s=>!excludedFromGpa(s)&&!isFinalized(s)&&s.credits>0);
   const remCr=rem.reduce((n,s)=>n+s.credits,0);
-  const rows=rem.map(s=>({id:s.id,credits:s.credits,allowed:availableScenarioGrades(s),lock:locks.get(s.id)}));
+  const rows=rem.map(s=>({id:s.id,credits:s.credits,allowed:availableScenarioGrades(s),lock:locks[s.id]}));
   const result=buildGpaPlans({fixedCredits,fixedPoints,courses:rows,goal:currentTarget,gradePoints:GP});
   const hasSubjects=subjects.length>0;
   const hasUnassessed=subjects.some(s=>!isFinalized(s)&&!excludedFromGpa(s));
@@ -3544,18 +3630,20 @@ const renderTargetView = () => {
   document.getElementById('page-description').textContent = termDescription(getTerm())+' · เหลือประเมิน '+remCr+' หน่วยกิต';
   targetSummary.innerHTML = `<div class="target-hero planner-hero">
     <div class="planner-scope" role="group" aria-label="ประเภทเป้าหมาย"><button type="button" data-goal-scope="term" aria-pressed="${goalScope==='term'}">GPA เทอมนี้</button><button type="button" data-goal-scope="cum" aria-pressed="${goalScope==='cum'}">GPAX สะสม</button></div>
-    <div class="target-hero-summary"><div class="target-hero-label" id="target-gpa-label">${goalScope==='cum'?'GPAX':'GPA'} เป้าหมาย</div><div class="target-hero-number grade-letter">${hasSubjects || fixedCredits ? `<form id="target-exact-form" class="target-exact-form"><label class="sr-only" for="target-gpa-exact">กรอกเป้าหมาย GPA ระหว่าง 0 ถึง 4</label><input id="target-gpa-exact" type="number" inputmode="decimal" min="0" max="4" step="0.01" required value="${currentTarget.toFixed(2)}" aria-describedby="target-exact-help"><button class="btn btn-outline" type="submit">ใช้เป้าหมาย</button></form><output id="target-gpa-output" class="sr-only">${currentTarget.toFixed(2)}</output>` : `<span id="target-gpa-output">${currentTarget.toFixed(2)}</span>`}<small>จาก 4.00</small></div>${hasSubjects || fixedCredits ? '<p id="target-exact-help" class="planner-note">พิมพ์ค่าเป้าหมายที่ต้องการ หรือปรับจากแถบด้านล่าง</p>' : ''}</div>
-    ${hasSubjects || fixedCredits ? `<div class="target-hero-range"><input class="target-gpa-slider grade-letter" id="target-gpa-range" type="range" min="0" max="4" step="0.01" value="${currentTarget.toFixed(2)}" style="--target-progress:${currentTarget/4*100}%" aria-labelledby="target-gpa-label" aria-valuetext="${currentTarget.toFixed(2)} จาก 4.00"><div class="gpa-presets"><button type="button" data-gpa="-" aria-label="ลดเป้าหมาย 0.01">−</button>${['2.50','3.00','3.25','3.50'].map(v=>`<button type="button" data-gpa="${v}" aria-pressed="${Number(v)===currentTarget}">${v}</button>`).join('')}<button type="button" data-gpa="+" aria-label="เพิ่มเป้าหมาย 0.01">+</button></div></div>` : ''}
+    <div class="target-hero-summary"><div class="target-hero-label" id="target-gpa-label">${goalScope==='cum'?'GPAX':'GPA'} เป้าหมาย</div><div class="target-hero-number grade-letter">${hasSubjects || fixedCredits ? `<form id="target-exact-form" class="target-exact-form"><label class="sr-only" for="target-gpa-exact">กรอกเป้าหมาย GPA ระหว่าง 0 ถึง 4</label><input id="target-gpa-exact" type="number" inputmode="decimal" min="0" max="4" step="0.01" required value="${currentTarget.toFixed(2)}" aria-describedby="target-exact-help"><button class="btn btn-outline" type="submit">ใช้เป้าหมาย</button></form><output id="target-gpa-output" class="sr-only">${currentTarget.toFixed(2)}</output>` : `<span id="target-gpa-output">${currentTarget.toFixed(2)}</span>`}<small>จาก 4.00</small></div>${hasSubjects || fixedCredits ? '<p id="target-exact-help" class="planner-note">พิมพ์แล้วกดใช้เป้าหมาย หรือเลือกค่าด้านล่าง</p>' : ''}</div>
+    ${hasSubjects || fixedCredits ? `<div class="target-hero-range"><input hidden class="target-gpa-slider grade-letter" id="target-gpa-range" type="range" min="0" max="4" step="0.01" value="${currentTarget.toFixed(2)}" style="--target-progress:${currentTarget/4*100}%" aria-labelledby="target-gpa-label" aria-valuetext="${currentTarget.toFixed(2)} จาก 4.00"><div class="gpa-presets">${['2.50','3.00','3.25','3.50'].map(v=>`<button type="button" data-gpa="${v}" aria-pressed="${Number(v)===currentTarget}">${v}</button>`).join('')}</div></div>` : ''}
     <p role="status" class="target-hero-explanation grade-letter ${result.feasible?'':'target-unreachable'}">${goalCopy}</p>
     <div class="planner-metrics grade-letter"><div><small>ผลที่บันทึกครบ</small><strong>${fixedCredits} หน่วยกิต</strong></div><div><small>สูงสุดตามเงื่อนไข</small><strong>${format(result.max)}</strong></div><div><small>ส่วนต่างสูงสุดจากเป้า</small><strong>${result.max===null?'–':delta(result.max)}</strong></div></div>
     <p class="planner-note">${goalScope==='cum'?'รวมผลจริงจากทุกเทอมและจำลองเฉพาะวิชาที่ยังรอผลในเทอมที่เลือก':'จำลองเฉพาะวิชาที่รอผลในเทอมนี้'} · ไม่รวมวิชาที่ไม่คิด GPA</p>
     ${!hasSubjects ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="startSubjectDraft()">เพิ่มวิชาแรก</button><button class="btn btn-outline" type="button" onclick="openBuuImport()">เชื่อมต่อ BUU REG</button></div>` : !rem.length ? `<div class="target-state-actions"><button class="btn btn-accent" type="button" onclick="switchView('analytics')">ดูผลวิเคราะห์</button><button class="btn btn-outline" type="button" onclick="document.getElementById('term-select').focus()">เปลี่ยนเทอม</button></div>` : ''}
   </div>`;
   const selected=rows.filter(r=>r.allowed.includes(r.lock)).length;
+  const invalidLocks=rows.filter(r=>r.lock && !r.allowed.includes(r.lock)).length;
   const planLabels = {'กระจายระดับเกรด':'กระจาย','เน้นเกรดสูงในวิชาหน่วยกิตมาก':'หน่วยกิตมาก','เน้นเกรดสูงในวิชาหน่วยกิตน้อย':'หน่วยกิตน้อย','คะแนนสูงสุดภายใต้เงื่อนไข':'สูงสุด'};
   document.getElementById('target-list-container').innerHTML = rem.length ? `<div class="target-list planner-list">
-    <div class="planner-list-heading"><div><h2>เปรียบเทียบแผนเกรด</h2><p>ดูทุกแผนพร้อมกัน · เลือกเกรดในแถวรายวิชาเพื่อล็อกและคำนวณใหม่</p></div><button type="button" class="btn btn-outline" data-clear-forecast ${selected?'':'disabled'}>ล้างที่ล็อก (${selected})</button></div>
-    <p class="planner-note">จำลองจากหน่วยกิตและผลจริง ไม่ประเมินความยากของวิชา และไม่แก้เกรดจริง · ล็อกจะล้างเมื่อโหลดใหม่</p>
+    <div class="planner-list-heading"><div><h2>เปรียบเทียบแผนเกรด</h2><p>ดูทุกแผนพร้อมกัน · เลือกเกรดในแถวรายวิชาเพื่อล็อกและคำนวณใหม่</p></div><button type="button" class="btn btn-outline" data-clear-forecast ${selected||invalidLocks?'':'disabled'}>ล้างที่ล็อก (${selected+invalidLocks})</button></div>
+    <p class="planner-note">จำลองจากหน่วยกิตและผลจริง ไม่ประเมินความยากของวิชา และไม่แก้เกรดจริง · แผนที่ล็อกจะบันทึกแยกตามเทอม</p>
+    ${invalidLocks?'<p class="planner-note">เกรดที่เคยล็อกบางวิชาไม่สอดคล้องกับคะแนนล่าสุด จึงใช้ช่วงเกรดที่เป็นไปได้แทน กรุณาเลือกใหม่</p>':''}
     ${result.plans.some(p=>p.name.includes('หน่วยกิต'))?'<p class="planner-note">แผนหน่วยกิตมาก/น้อยเน้นเกรดสูงในวิชาที่มีหน่วยกิตมาก/น้อยตามลำดับ</p>':''}
     <div class="planner-plans planner-matrix-wrap">
       <table class="planner-matrix" style="--plan-count:${result.plans.length}">
@@ -3614,14 +3702,15 @@ targetSummaryBox.addEventListener('change', event => {
   if (!(range instanceof HTMLInputElement) || range.id !== 'target-gpa-range') return;
   if (!targetRangeOwner || targetRangeOwner !== dataKey() || targetRangeTerm !== currentTermId) return;
   const key=goalScope==='cum'?'gpaxTarget':'gpaTarget';
-  const previous = appData[key];
-  appData[key] = snapTargetGpa(range.valueAsNumber);
+  const record=goalScope==='cum'?appData:getTerm();
+  const previous = record[key];
+  record[key] = snapTargetGpa(range.valueAsNumber);
   if (!saveData({requireLocal:true})) {
-    appData[key] = previous;
+    if(previous===undefined)delete record[key];else record[key] = previous;
     toast('บันทึกเป้าหมายไม่ได้ กรุณาลองอีกครั้ง', true);
   }
   renderTargetView();
-  document.getElementById('target-gpa-range')?.focus({preventScroll:true});
+  document.getElementById('target-gpa-exact')?.focus({preventScroll:true});
 });
 targetSummaryBox.addEventListener('keydown', event => {
   const range = event.target;
@@ -3639,18 +3728,24 @@ const forecastBox=document.getElementById('target-list-container');
 forecastBox.addEventListener('change',event=>{
   const select=event.target.closest('[data-forecast]');
   if(!select||targetRangeOwner!==dataKey()||targetRangeTerm!==currentTermId)return;
-  const id=Number(select.dataset.forecast), locks=scenarioLocks.get(currentTermId);
-  if(select.value)locks.set(id,select.value);else locks.delete(id);
+  const id=Number(select.dataset.forecast), term=getTerm(), previous=term.forecastGrades;
+  const locks={...previous};
+  if(select.value && GRADES.includes(select.value))locks[id]=select.value;else delete locks[id];
+  term.forecastGrades=locks;
+  if(!saveData({requireLocal:true})){if(previous===undefined)delete term.forecastGrades;else term.forecastGrades=previous;toast('บันทึกแผนไม่ได้ กรุณาลองอีกครั้ง',true);}
   renderTargetView();playUiMotion(forecastBox, 'update');forecastBox.querySelector('[data-forecast="'+id+'"]')?.focus({preventScroll:true});
 });
 forecastBox.addEventListener('click',event=>{
   if(!event.target.closest('[data-clear-forecast]'))return;
   if(targetRangeOwner!==dataKey()||targetRangeTerm!==currentTermId)return;
-  scenarioLocks.get(currentTermId)?.clear();renderTargetView();playUiMotion(forecastBox, 'update');forecastBox.querySelector('[data-forecast]')?.focus({preventScroll:true});
+  const term=getTerm(),previous=term.forecastGrades;
+  delete term.forecastGrades;
+  if(!saveData({requireLocal:true})){term.forecastGrades=previous;toast('บันทึกแผนไม่ได้ กรุณาลองอีกครั้ง',true);}
+  renderTargetView();playUiMotion(forecastBox, 'update');forecastBox.querySelector('[data-forecast]')?.focus({preventScroll:true});
 });
 
 const getAllDeadlines = () => {
-  const all = []; getSubjects().forEach(s => { (s.categories || []).forEach(c => { c.items.forEach(i => { if (i.deadline) all.push({ dl: i.deadline, item: i.name||'งาน', subj: s.name, cat: c.name, sId: s.id, categoryId:c.id, itemId:i.id }); }); }); });
+  const all = []; getSubjects().forEach(s => { (s.categories || []).forEach(c => { c.items.forEach(i => { if (i.deadline) all.push({ dl: i.deadline, item: i.name||'งาน', subj: s.name, cat: c.name, sId: s.id, categoryId:c.id, itemId:i.id, completed:i.completed===true }); }); }); });
   return all.sort((a, b) => new Date(a.dl) - new Date(b.dl));
 };
 

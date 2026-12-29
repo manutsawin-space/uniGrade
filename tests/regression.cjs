@@ -21,7 +21,7 @@ run(src.slice(src.indexOf('const scoreLabel = value =>'),src.indexOf('function s
 check('stylesheet and planner module versions are included in the offline shell',()=>{
   const sw=fs.readFileSync(path.join(__dirname,'../unigrade-sw.js'),'utf8');
   const links=[...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m=>m[1]);
-  assert.ok(links.indexOf('design-system.css?v=1')<links.indexOf('burapha.css?v=42'));
+  assert.ok(links.indexOf('design-system.css?v=1')<links.indexOf('burapha.css?v=43'));
   assert.ok(links.includes('access.css?v=4'));
   assert.ok(sw.includes("'./assets/bangsaen-aerial.webp'"));
   for(const link of links){assert.ok(fs.existsSync(path.join(__dirname,'..',link.split('?')[0])));assert.ok(sw.includes("'./"+link+"'"))}
@@ -179,6 +179,26 @@ check('S/U import and display without contributing credits or points to GPA and 
   })()`);
   assert.deepEqual(JSON.parse(result),[[],[{letter:'S',gp:null},{letter:'U',gp:null}],{gpa:null,credits:0},{gpa:3.5,credits:3},{gpa:3.5,credits:3}]);
   assert.match(run("courseResultStatusHtml({quickMode:true,quickGrade:'U'},null)"),/ไม่ผ่าน/);
+});
+check('term target and forecast locks survive normalization independently',()=>{
+  assert.equal(run(`(()=>{
+    const d=normalizeAppData({gpaTarget:3.5,gpaxTarget:3.1,terms:[
+      {id:1,gpaTarget:0,forecastGrades:{2:'B+',999:'A',3:'W'},subjects:[{id:2},{id:3}]},
+      {id:10,gpaTarget:3.25,forecastGrades:{11:'C'},subjects:[{id:11}]}
+    ]});const next=normalizeAppData(JSON.parse(JSON.stringify(d)));
+    return [next.terms[0].gpaTarget,next.terms[1].gpaTarget,next.gpaxTarget,
+      JSON.stringify(next.terms[0].forecastGrades),JSON.stringify(next.terms[1].forecastGrades)].join('|');
+  })()`),'0|3.25|3.1|{"2":"B+"}|{"11":"C"}');
+});
+check('task completion round trip never invents a score or changes weight',()=>{
+  assert.equal(run(`(()=>{
+    const data=normalizeAppData({terms:[{id:1,subjects:[{id:2,categories:[{id:3,items:[
+      {id:4,deadline:'2027-06-01',score:'',weight:25,completed:true,locked:true},
+      {id:5,deadline:'2027-06-01',score:0,weight:25,completed:'true'}
+    ]}]}]}]});
+    const items=normalizeAppData(JSON.parse(JSON.stringify(data))).terms[0].subjects[0].categories[0].items;
+    return JSON.stringify(items.map(i=>[i.score,i.weight,i.completed===true]));
+  })()`),'[["",25,true],[0,25,false]]');
 });
 check('zero GPA target preserved',()=>assert.equal(run(`normalizeAppData({terms:[],gpaTarget:0}).gpaTarget`),0));
 check('malformed subject rejected',()=>assert.throws(()=>run(`normalizeAppData({terms:[{id:1,subjects:[null]}]})`)));
