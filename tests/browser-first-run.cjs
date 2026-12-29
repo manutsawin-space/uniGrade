@@ -1,0 +1,34 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null}),getFirestore=()=>({}),onAuthStateChanged=(a,cb)=>{queueMicrotask(()=>cb(null));return ()=>{}};export class GoogleAuthProvider{setCustomParameters(){}};export const signInWithPopup=()=>{},signInWithCustomToken=()=>{},signOut=async()=>{},doc=()=>{},setDoc=()=>{},onSnapshot=()=>{},runTransaction=()=>{},getDocFromServer=()=>{},deleteDoc=()=>{},serverTimestamp=()=>{};`;
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+  for(const [width,theme] of [[320,'light'],[390,'dark'],[820,'light'],[1366,'light']]){
+    const context=await browser.newContext({viewport:{width,height:width===320?568:840},reducedMotion:'reduce',serviceWorkers:'block'});
+    const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.route('https://**',r=>r.abort());
+    await page.route('**/vendor/firebase-11.6.1.js*',r=>r.fulfill({body:mock,contentType:'application/javascript'}));
+    await page.addInitScript(theme=>{localStorage.st_theme=theme;localStorage['st_data:guest:reg-intro-dismissed']='true';},theme);
+    await page.goto(process.env.TEST_URL||'http://127.0.0.1:8856');
+    await page.locator('#btn-login-guest').click();
+    const navigate=async view=>{await page.locator(view==='settings'&&width<=900?'.mobile-settings':'.dock-item[data-view='+view+']').click();await page.locator('#view-'+view).waitFor();assert.equal(await page.locator('#workspace-render-error').isVisible(),false);};
+    await page.locator('.term-welcome.workspace-start').waitFor();
+    assert.equal(await page.locator('#fast-course').isVisible(),false);
+    await page.locator('#toggle-course').click();await page.locator('#fast-course').waitFor();
+    await page.locator('#fast-course [data-course-cancel]').click();assert.equal(await page.locator('#fast-course').isVisible(),false);
+    await navigate('subjects');await page.locator('.directory-start').waitFor();assert.equal(await page.locator('#btn-toggle-reorder').isVisible(),false);
+    await navigate('targets');await page.locator('.goal-start').waitFor();
+    await navigate('analytics');await page.locator('.analytics-start').waitFor();assert.equal(await page.locator('.analytics-content').isVisible(),false);
+    await navigate('calendar');await page.locator('.calendar-start-action').waitFor();
+    await navigate('settings');
+    for(const [trigger,id] of [['[onclick="openModal(\'settings-account-page\')"]','settings-account-page'],['[onclick="openModal(\'settings-reg-page\')"]','settings-reg-page'],['[onclick="openModal(\'settings-term-page\')"]','settings-term-page'],['#btn-theme-toggle-modal','settings-theme'],['#btn-hide-grades-settings','settings-hide-grades'],['[onclick="openModal(\'settings-data-page\')"]','settings-data-page'],['[onclick="openModal(\'settings-help-page\')"]','settings-help-page']]){
+      await page.locator('#view-settings '+trigger).click();
+      const selector='#'+id+' > .modal-box';await page.locator(selector).waitFor();
+      const geo=await page.locator(selector).evaluate(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,vw:innerWidth,vh:innerHeight,fit:e.scrollWidth<=e.clientWidth+2};});
+      assert.ok(Math.abs(geo.x)<2&&Math.abs(geo.y)<2&&Math.abs(geo.w-geo.vw)<2&&Math.abs(geo.h-geo.vh)<2&&geo.fit,id+': '+JSON.stringify(geo));
+      await page.locator('#'+id+' .screen-back').click();assert.equal(await page.locator('#'+id).isVisible(),false);
+    }
+    assert.deepEqual(errors,[]);await context.close();console.log('PASS first run and full-screen settings '+width+' '+theme);
+  }
+  await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});
