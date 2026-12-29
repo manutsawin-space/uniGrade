@@ -585,3 +585,43 @@
   #main-app #view-targets .goal-input-panel .gpa-presets { gap:2px; padding:3px; }
   #main-app #view-targets .goal-input-panel .gpa-presets button { font-size:13px; }
 }
+
+/* Native date controls: WebKit's intrinsic date width must not expand a grid track. */
+@media screen {
+  #main-app #view-calendar #calendar-planner form:not([hidden]),
+  #main-app #view-calendar #calendar-planner form label,
+  html body #score-editor-form .score-options-body,
+  html body #score-editor-form label[for="score-item-deadline"] {
+    grid-template-columns:minmax(0,1fr);
+    min-width:0; max-width:100%;
+  }
+  #main-app #view-calendar #calendar-planner form :is(input,select) {
+    box-sizing:border-box; width:100%; min-width:0; max-width:100%;
+  }
+  #main-app #view-calendar #calendar-planner input[type="date"],
+  html body #score-editor-form #score-item-deadline {
+    display:block; box-sizing:border-box;
+    width:100%; min-width:0; max-width:100%;
+    inline-size:100%; min-inline-size:0; max-inline-size:100%;
+    min-height:44px; text-align:start;
+  }
+  #main-app #view-calendar .calendar-jump-label { min-width:0; max-width:100%; }
+  #main-app #view-calendar #calendar-jump-date {
+    box-sizing:border-box; width:min(100%,13rem); min-width:0; max-width:100%;
+    min-inline-size:0; max-inline-size:100%; min-height:44px; text-align:start;
+  }
+  :is(#calendar-planner input[type="date"], #calendar-jump-date, #score-item-deadline)::-webkit-date-and-time-value {
+    min-width:0; max-width:100%; text-align:start;
+  }
+  :is(#calendar-planner input[type="date"], #calendar-jump-date, #score-item-deadline)::-webkit-datetime-edit {
+    min-width:0; padding:0;
+  }
+}
+/* iOS Safari's native menulist presentation can exceed its assigned CSS width. */
+@supports (-webkit-touch-callout:none) {
+  #main-app #view-calendar #calendar-planner input[type="date"],
+  #main-app #view-calendar #calendar-jump-date,
+  html body #score-editor-form #score-item-deadline {
+    -webkit-appearance:none; appearance:none;
+  }
+}
