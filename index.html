@@ -20,7 +20,9 @@
     }
     try {
       root.classList.toggle('hide-grades', localStorage.getItem('hide_grades') === 'true');
-    } catch {}
+      const theme = localStorage.getItem('st_theme');
+      root.dataset.theme = ['light','dark'].includes(theme) ? theme : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    } catch { root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
   })();
 </script>
 <title>UniGrade | พื้นที่วางแผนการเรียน</title>
@@ -66,7 +68,7 @@
 <!-- Shared theme and controls precede screen-specific rules. -->
 <link rel="stylesheet" href="design-system.css?v=1">
 <link rel="stylesheet" href="burapha.css?v=46">
-<link rel="stylesheet" href="access.css?v=4">
+<link rel="stylesheet" href="access.css?v=5">
 <link rel="stylesheet" href="pdf-report.css?v=1">
 <link rel="stylesheet" href="motion.css?v=3">
 <link rel="stylesheet" href="zaki-dock.css?v=2">
@@ -78,10 +80,14 @@
 
 <div id="launch-screen">
   <div class="launch-mark" aria-hidden="true">
-    <img class="launch-waiting" src="assets/shore-mark.svg" width="76" height="76" alt="" fetchpriority="high">
-    <img class="launch-ready" src="assets/shore-mark.svg" width="76" height="76" alt="">
+    <svg viewBox="235 255 790 790" width="88" height="88" focusable="false">
+      <defs><clipPath id="launch-wave-clip"><path d="M351 865C486 962 666 852 766 756C837 695 900 668 969 694C941 948 589 1164 351 865Z"/></clipPath></defs>
+      <path class="launch-u" d="M283 303H504V645a123 123 0 0 0 246 0V303H971V673C812 600 737 793 540 861C365 913 283 808 283 655Z"/>
+      <path class="launch-wave-base" d="M351 865C486 962 666 852 766 756C837 695 900 668 969 694C941 948 589 1164 351 865Z"/>
+      <g clip-path="url(#launch-wave-clip)"><path class="launch-wave-flow" d="M-350 940Q-200 830 -50 940T250 940T550 940T850 940T1150 940T1450 940V1200H-350Z"/></g>
+    </svg>
   </div>
-  <p id="launch-status" role="status">กำลังเปิดระบบ UniGrade…</p>
+  <p id="launch-status" role="status" class="sr-only">กำลังโหลด</p>
   <div id="launch-actions" hidden>
     <button type="button" class="btn btn-accent" id="launch-retry">ลองใหม่</button>
     <button type="button" class="text-link" id="launch-login">ไปหน้าเข้าสู่ระบบ</button>
@@ -470,8 +476,9 @@
   <div class="access-layout">
     <section class="access-panel" aria-labelledby="login-title">
       <header class="access-brand">
-        <img src="assets/shore-mark.svg" width="44" height="44" alt="">
-        <h1 id="login-title" tabindex="-1">เข้าสู่ UniGrade</h1>
+        <div class="access-wordmark"><img src="assets/shore-mark.svg" width="40" height="40" alt=""><span>UniGrade</span></div>
+        <h1 id="login-title" tabindex="-1">เข้าสู่ระบบ</h1>
+        <p>ติดตามคะแนนและวางแผนเกรดในที่เดียว</p>
       </header>
       <div class="access-content">
         <div id="login-buttons" class="access-actions">
@@ -1211,7 +1218,7 @@
 <script type="module" src="liquid-glass.js?v=9"></script>
 <script type="module" src="zaki-dock.js?v=2"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-88');
+  import('./app.js?v=pwa-studio-89');
 </script>
 </body>
 </html>
