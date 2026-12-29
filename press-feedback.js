@@ -1,14 +1,17 @@
 // Visual feedback only. Native click, keyboard activation, scrolling and submit
 // remain in control. A quick tap gets a short visible press, never a delayed click.
-const selector = 'button:not(:disabled),a[href],summary,[role="button"]';
-const surface = '#main-app,#login-view,.modal-box,#launch-screen,#pin-entry-view';
+const selector = 'button,a[href],summary,select,textarea,input:not([type=hidden],[type=range]),[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio]';
+const keyboardSelector = 'button,a[href],summary,input:is([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio]),[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio]';
+const surface = '#main-app,#login-view,.modal-box,#launch-screen,#pin-entry-view,dialog';
 const pointers = new Map();
 const keys = new Map();
 const pressed = new Map();
 const minimumPress = 110;
 const targetOf = target => {
-  const control = target instanceof Element ? target.closest(selector) : null;
-  if (!control || !control.closest(surface) || control.closest('[inert],[hidden],#zaki-mobile-dock') ||
+  if (!(target instanceof Element)) return null;
+  const label = target.closest('label');
+  const control = target.closest(selector) || (label?.control?.matches(selector) ? label.control : null);
+  if (!control || !control.closest(surface) || control.closest('[inert],[hidden],#zaki-mobile-dock,.dock-item') ||
       control.matches(':disabled,[aria-disabled="true"]')) return null;
   return control;
 };
@@ -55,7 +58,7 @@ document.addEventListener('pointercancel',releasePointer,{capture:true,passive:t
 document.addEventListener('keydown', event => {
   if (event.repeat || !['Enter',' '].includes(event.key)) return;
   const control = targetOf(event.target);
-  if (!control || (event.key===' ' && control.matches('a[href]'))) return;
+  if (!control || !control.matches(keyboardSelector) || (event.key===' ' && control.matches('a[href],[role=link]'))) return;
   keys.set(event.key,begin(control));
 },true);
 document.addEventListener('keyup', event => {
@@ -71,3 +74,57 @@ function reset() {
 }
 window.addEventListener('blur',reset);
 document.addEventListener('visibilitychange',() => { if (document.hidden) reset(); });
+
+// Motion for newly revealed forms, native disclosures and the finder dialog.
+// Observe only attribute changes; no subtree scans on keystrokes or re-renders.
+// Closing remains immediate so focus, drafts and privacy cannot be delayed.
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const running = new Map();
+const revealSelector = 'form,fieldset,section,details,dialog,[role=region],[role=status],[role=alert],.detail-feedback,.surface-callout,.access-feedback,#inline-score-editor,#study-month,#buu-preview,#share-result,#gemini-processing,#gemini-result-actions,#launch-actions';
+function cancelMotion(element) {
+  const active = running.get(element);
+  if (!active) return;
+  running.delete(element);
+  active.cancel();
+}
+function reveal(element, gentle = false) {
+  if (reducedMotion.matches || document.hidden || !element.animate || !element.isConnected ||
+      element.closest('[hidden],[inert],#zaki-mobile-dock,#pdf-export-wrap') || !element.closest(surface)) return;
+  if (!element.getClientRects().length) return;
+  cancelMotion(element);
+  const animation = element.animate(
+    [{opacity:gentle ? .86 : .92,translate:'0 3px'},{opacity:1,translate:'0 0'}],
+    {duration:gentle?140:180,easing:'cubic-bezier(.2,.75,.25,1)'}
+  );
+  running.set(element,animation);
+  const cleanup = () => { if(running.get(element)===animation)running.delete(element); };
+  animation.onfinish=cleanup;
+  animation.oncancel=cleanup;
+}
+const revealObserver = new MutationObserver(records => {
+  if (reducedMotion.matches || document.hidden) return;
+  const candidates = new Set(), openingModals = new Set();
+  for (const record of records) {
+    const element = record.target;
+    if (record.attributeName==='hidden') {
+      if (element.hidden) {cancelMotion(element);continue;}
+      if (record.oldValue!==null && element.matches('.modal-overlay')) openingModals.add(element);
+      else if (record.oldValue!==null && element.matches(revealSelector)) candidates.add(element);
+    } else if(record.attributeName==='open') {
+      if (!element.open) {cancelMotion(element);for(const child of element.children)cancelMotion(child);continue;}
+      if (record.oldValue===null) candidates.add(element);
+    }
+  }
+  for (const element of candidates) {
+    // Do not double-animate nested reveals or modal surfaces already handled by app.js.
+    if (element.closest('.modal-overlay[hidden]') || openingModals.has(element.closest('.modal-overlay')) || [...candidates].some(parent=>parent!==element&&parent.contains(element))) continue;
+    if (element.matches('details[open]')) {
+      // Summary stays fixed so the user's pointer and focus never move.
+      for (const content of [...element.children].filter(child=>!child.matches('summary')).slice(0,6)) reveal(content,true);
+    } else reveal(element);
+  }
+});
+revealObserver.observe(document.body,{subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['hidden','open']});
+function stopRevealMotion() { for (const element of [...running.keys()]) cancelMotion(element); }
+reducedMotion.addEventListener?.('change',()=>{if(reducedMotion.matches)stopRevealMotion();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRevealMotion();});
