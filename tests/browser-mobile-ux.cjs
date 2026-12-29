@@ -47,6 +47,9 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
  await size('#study-month [data-date]',width===320?38:44);await size('#calendar-jump-date');
  await p.locator('#calendar-jump-date').fill('2027-07-05');assert.equal(await p.locator('#study-month').getAttribute('data-day'),'2027-07-05');
  await tap('[data-plan=assignment]');assert.equal(await p.locator('#calendar-planner [name=date]').inputValue(),'2027-07-05');
+ const dateGeometry=await p.locator('#calendar-planner form').evaluate(form=>{const d=form.elements.date.getBoundingClientRect(), title=form.elements.title.getBoundingClientRect(), course=form.elements.course.getBoundingClientRect(), parent=form.getBoundingClientRect();return {left:Math.abs(d.left-title.left),right:Math.abs(d.right-title.right),course:Math.abs(d.right-course.right),inside:d.right<=parent.right&&d.left>=parent.left};});
+ assert.ok(dateGeometry.left<2&&dateGeometry.right<2&&dateGeometry.course<2&&dateGeometry.inside,JSON.stringify(dateGeometry));
+
  await p.locator('#calendar-planner [name=title]').fill('Calendar UX sample');await p.locator('#calendar-planner [name=date]').fill('2027-07-06');
  await tap('[data-plan=midterm]');assert.equal(await p.locator('#calendar-planner [name=date]').inputValue(),'2027-07-06');
  assert.equal(await p.locator('#calendar-planner [name=title]').inputValue(),'Calendar UX sample');
