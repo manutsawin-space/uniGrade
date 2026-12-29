@@ -1843,7 +1843,10 @@ const courseCreateForm = (id,open,gradesHidden,code='')=>`<form id="${id}" ${ope
   <label class="fast-mode"><span class="field-name">การประเมิน</span><select name="mode"><option value="">คะแนนย่อย</option><option value="pending">รอเกรด</option>${gradesHidden?'':ENTRY_GRADES.map(g=>`<option value="${g}">${g}</option>`).join('')}</select></label>
   <details class="quick-course-optional" ${code?'open':''}><summary>รหัสวิชา (ถ้ามี)</summary><label><span class="sr-only">รหัสวิชา</span><input name="regCode" inputmode="numeric" pattern="[0-9]{6,12}" maxlength="12" placeholder="กรอกรหัสวิชา"></label></details>
   <p class="course-create-feedback" role="status"></p>
-  <div class="course-create-actions"><button type="submit" class="btn btn-accent">บันทึกวิชา</button><button type="submit" class="btn btn-outline" data-add-next>บันทึกและเพิ่มต่อ</button><button type="button" class="text-link" data-course-advanced>ตั้งค่าคะแนนก่อนบันทึก</button><button type="button" class="text-link" data-course-cancel>ยกเลิก</button></div>
+  <div class="course-create-actions">
+    <div class="course-primary-actions"><button type="button" class="btn btn-outline" data-course-cancel>ยกเลิก</button><button type="submit" class="btn btn-accent">บันทึกวิชา</button></div>
+    <div class="course-secondary-actions"><button type="submit" class="text-link" data-add-next>บันทึกและเพิ่มต่อ</button><button type="button" class="text-link" data-course-advanced>ตั้งค่าคะแนนก่อนบันทึก</button></div>
+  </div>
 </form>`;
 const courseCodeExists=(term,code)=>!!code&&term.subjects.some(s=>s.regCode===code);
 const bindCourseCreate = ({form,toggle,view,term,owner,values={},baseline,onSaved})=>{
