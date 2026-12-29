@@ -26,7 +26,7 @@ check('stylesheet and planner module versions are included in the offline shell'
   assert.ok(sw.includes("'./assets/bangsaen-aerial.webp'"));
   for(const link of links){assert.ok(fs.existsSync(path.join(__dirname,'..',link.split('?')[0])));assert.ok(sw.includes("'./"+link+"'"))}
   assert.ok(sw.includes("'./gpa-planner.js'"));
-  assert.ok(html.includes('press-feedback.js?v=1') && sw.includes("'./press-feedback.js?v=1'"));
+  assert.ok(html.includes('press-feedback.js?v=2') && sw.includes("'./press-feedback.js?v=2'"));
   assert.doesNotMatch(html,/<style(?:\s|>)/);
 });
 check('course goals survive a saved-data round trip and use weighted final scores',()=>{
