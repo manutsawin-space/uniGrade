@@ -1,83 +1,119 @@
-/* Auth surface. Loaded after legacy view CSS; uses shared semantic tokens. */
+/* Auth and launch surfaces. Keep the existing authentication controls and shared theme. */
 @media screen {
+  html body #launch-screen {
+    background:#fff!important; color:#101114!important; gap:0;
+    --launch-wave:#008d86; --launch-flow:#00c4af;
+  }
+  html[data-theme="dark"] body #launch-screen {
+    background:#000!important; color:#fff!important;
+    --launch-wave:#008e80; --launch-flow:#00efd3;
+  }
+  #launch-screen > .launch-mark {
+    width:clamp(84px,22vw,112px); height:clamp(84px,22vw,112px);
+    display:grid; place-items:center; animation:none;
+  }
+  #launch-screen .launch-mark svg { width:100%; height:100%; display:block; overflow:visible; }
+  .launch-u { fill:currentColor; }
+  .launch-wave-base { fill:var(--launch-wave); }
+  .launch-wave-flow { fill:var(--launch-flow); animation:launch-wave-flow 1.65s linear infinite; }
+  @keyframes launch-wave-flow { from{transform:translateX(-300px)} to{transform:translateX(0)} }
+  #launch-screen.launch-error { gap:16px; }
+  #launch-screen.launch-error .launch-wave-flow { animation:none; }
+  #launch-screen.launch-error #launch-status { color:inherit; }
+  #launch-screen.launch-leaving { pointer-events:none; animation:launch-reveal 360ms ease-in both; }
+  #launch-screen.launch-leaving > .launch-mark { animation:launch-zoom 360ms cubic-bezier(.5,0,.8,.6) both; }
+  @keyframes launch-reveal { 0%,30%{opacity:1} 100%{opacity:0} }
+  @keyframes launch-zoom { 0%{transform:scale(1);opacity:1} 12%{transform:scale(.96)} 100%{transform:scale(7);opacity:0} }
+
   html body #login-view:not([hidden]) {
-    display: block !important; position: fixed; inset: 0; z-index: 4000;
-    width: 100%; height: 100%; padding: 0 !important; overflow: auto;
-    background: linear-gradient(155deg, #07364e24, #07364e49), url("assets/bangsaen-aerial.webp") #176e91 !important;
-    background-size: cover !important; background-position: center 32% !important;
-    background-repeat: no-repeat !important;
-    color: var(--ink); overscroll-behavior: contain;
+    display:block!important; position:fixed; inset:0; z-index:4000;
+    width:100%; height:100%; padding:0!important; overflow:auto!important;
+    background:linear-gradient(100deg,#07364e10 25%,#06263868),url("assets/bangsaen-aerial.webp") #176e91!important;
+    background-size:cover!important; background-position:center 42%!important;
+    background-repeat:no-repeat!important; color:var(--ink); overscroll-behavior:contain;
   }
   :root[data-theme="dark"] body #login-view:not([hidden]) {
-    background-image: linear-gradient(155deg, #031b3355, #031b3377), url("assets/bangsaen-aerial.webp") !important;
+    background-image:linear-gradient(100deg,#031b3333,#031b3388),url("assets/bangsaen-aerial.webp")!important;
   }
   .access-layout {
-    min-height: 100%; width: 100%; display: grid; grid-template-rows: 1fr auto;
-    align-items: center; justify-items: center; box-sizing: border-box;
-    padding-top: max(20px, env(safe-area-inset-top));
+    width:100%; min-height:100%; box-sizing:border-box; display:grid;
+    grid-template-rows:minmax(min-content,1fr) auto; align-items:center; justify-items:center;
+    padding:max(22px,env(safe-area-inset-top)) 0 0;
   }
   .access-panel {
-    display: flex; flex-direction: column; width: min(calc(100% - 48px), 400px); min-width: 0;
-    margin: 24px auto; box-sizing: border-box; padding: 36px 32px 28px;
-    border: 1px solid var(--border); border-radius: 28px; background: var(--paper);
-    box-shadow: 0 12px 48px #072f4e30, 0 2px 8px #072f4e10;
+    display:flex; flex-direction:column; width:min(calc(100% - 40px),424px); min-width:0;
+    margin:20px auto; box-sizing:border-box; padding:36px 34px 28px;
+    border:1px solid var(--border); border-radius:28px; background:var(--paper);
+    box-shadow:0 20px 80px #06263836,0 2px 8px #06263812;
   }
-  @supports (background: color-mix(in srgb, white 94%, transparent)) {
-    .access-panel { background: color-mix(in srgb, var(--paper) 97%, transparent); }
+  .access-brand { display:grid; justify-items:start; gap:8px; margin-bottom:28px; }
+  .access-wordmark { display:flex; align-items:center; gap:9px; margin-bottom:12px; color:var(--ink); font:750 19px/1 var(--body); letter-spacing:-.03em; }
+  .access-wordmark img { width:36px; height:36px; flex:none; }
+  #login-view #login-title { text-align:start; margin:0; color:var(--ink); font:750 clamp(27px,5vw,34px)/1.25 var(--body); letter-spacing:-.035em; }
+  .access-brand p { margin:0; color:var(--ink2); font:400 14px/1.65 var(--body); }
+  .access-content { width:100%; margin:0; min-width:0; padding:0; }
+  #login-view .access-actions { display:grid; gap:0; margin:0; }
+  .access-choice { display:grid; gap:6px; }
+  #login-view .access-actions button {
+    position:relative; display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-width:0; min-height:54px;
+    border:1px solid var(--border-strong); border-radius:14px!important; padding:12px 14px;
+    color:var(--ink)!important; background:var(--paper)!important; font:650 15px/1.5 var(--body)!important; cursor:pointer;
+    transition:background-color 160ms ease,border-color 160ms ease,transform 120ms ease,box-shadow 160ms ease;
   }
-  .access-brand { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-bottom: 28px; }
-  .access-brand img { flex: none; width: 46px; height: 46px; }
-  .access-content { width: 100%; margin: 0; padding: 0; }
-  #login-view #login-title { margin: 0; text-align: center; font: 750 clamp(24px, 5vw, 30px)/1.35 var(--body); letter-spacing: -.025em; color: var(--ink); }
-  #login-view .access-actions { margin: 0; display: grid; gap: 0; }
-  .access-choice { display: grid; gap: 7px; }
-  #login-view .access-actions button { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px; border: 1px solid var(--border-strong); border-radius: 14px !important; padding: 12px 14px; color: var(--ink) !important; background: var(--paper) !important; font: 650 15px/1.5 var(--body) !important; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease, box-shadow 160ms ease; }
-  #login-view .access-actions #btn-login-google { color: var(--on-action) !important; background: var(--blue-action) !important; border-color: var(--blue-action) !important; }
-  #login-view .access-actions #btn-login-google img { position: static; border-radius: 50%; padding: 3px; background: #fff; width: 26px; height: 26px; }
-  .access-choice small, .access-actions > small { text-align: center; color: var(--ink3); font-size: 12px; line-height: 1.5; }
-  .access-separator { display: flex; align-items: center; gap: 12px; color: var(--ink3); font-size: 12px; margin: 16px 0; }
-  .access-separator::before, .access-separator::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
-  #login-view .access-actions #btn-login-reg { min-height: 44px; margin-top: 15px; padding: 6px 0; color: var(--accent) !important; background: transparent !important; border: 1px solid transparent; }
-  #login-view .access-actions #btn-login-reg:enabled:hover { background: var(--surface-muted) !important; border-color: transparent; }
-  #login-view .access-actions #btn-login-reg [aria-hidden] { font-size: 19px; margin-inline-start: 4px; }
-  #login-view .access-actions button:enabled:hover { background: var(--surface-muted) !important; border-color: var(--accent); }
-  #login-view .access-actions #btn-login-google:enabled:hover { background: var(--blue-action-hover) !important; }
-  #login-view .access-actions button:disabled { opacity: .62; cursor: not-allowed; }
-  #login-view button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .access-spinner { display: none; width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
+  #login-view .access-actions #btn-login-google { color:var(--on-action)!important; background:var(--blue-action)!important; border-color:var(--blue-action)!important; }
+  #login-view .access-actions #btn-login-google img { position:static; border-radius:50%; padding:3px; background:#fff; width:26px; height:26px; flex:none; }
+  .access-choice small,.access-actions > small { text-align:center; color:var(--ink3); font-size:12px; line-height:1.5; }
+  .access-separator { display:flex; align-items:center; gap:12px; color:var(--ink3); font-size:12px; margin:16px 0; }
+  .access-separator::before,.access-separator::after { content:""; flex:1; border-top:1px solid var(--border); }
+  #login-view .access-actions #btn-login-reg { min-height:44px; margin-top:16px; padding:6px 8px; color:var(--accent)!important; background:var(--surface-subtle)!important; border:1px solid var(--border); }
+  #login-view .access-actions #btn-login-reg [aria-hidden] { font-size:19px; margin-inline-start:4px; }
+  #login-view .access-actions #btn-login-reg + small { margin-top:6px; }
+  #login-view .access-actions button:enabled:hover { background:var(--surface-muted)!important; border-color:var(--accent); }
+  #login-view .access-actions #btn-login-google:enabled:hover { background:var(--blue-action-hover)!important; }
+  #login-view .access-actions button:disabled { opacity:.62; cursor:not-allowed; }
+  #login-view button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  .access-spinner { display:none; width:18px; height:18px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; flex:none; }
   #login-view #btn-login-google[aria-busy="true"] { opacity:1; cursor:progress; }
-  #btn-login-google[aria-busy="true"] .access-spinner { display: block; animation: access-spin .8s linear infinite; }
-  #btn-login-google[aria-busy="true"] img { display: none; }
-  @keyframes access-spin { to { transform: rotate(360deg); } }
-  .access-feedback { padding: 10px 12px; margin: 12px 0 0; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface-subtle); font-size: 13px; color: var(--ink2); }
-  .access-feedback[data-error] { color: var(--red); border-color: var(--g-f-bd); background: var(--red-light); }
+  #btn-login-google[aria-busy="true"] .access-spinner { display:block; animation:access-spin .8s linear infinite; }
+  #btn-login-google[aria-busy="true"] img { display:none; }
+  @keyframes access-spin { to{transform:rotate(360deg)} }
+  .access-feedback { padding:10px 12px; margin:12px 0 0; border:1px solid var(--border); border-radius:var(--control-radius); background:var(--surface-subtle); font-size:13px; color:var(--ink2); }
+  .access-feedback[data-error] { color:var(--red); border-color:var(--g-f-bd); background:var(--red-light); }
   .access-footer {
-    width: 100%; padding: 22px 16px max(14px, env(safe-area-inset-bottom)); box-sizing: border-box;
-    color: #f0f7fa; text-align: center;
-    background: linear-gradient(transparent, #062b40df 42%, #062638f2);
+    width:100%; padding:18px 16px max(14px,env(safe-area-inset-bottom)); box-sizing:border-box;
+    color:#f0f7fa; text-align:center; background:linear-gradient(transparent,#062638e8 45%);
   }
-  .access-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
-  .access-footer button { background: none; border: 0; color: #fff; font: 600 13px var(--body); min-height: 44px; min-width: 44px; padding: 0 8px; cursor: pointer; }
-  #login-view .access-footer button:focus-visible { outline-color: #fff; }
-  .access-footer small { display: block; font-size: 11px; line-height: 1.6; }
-  @media (max-width: 600px) {
-    html body #login-view:not([hidden]) { background-position: 59% center !important; }
-    .access-panel { width: min(calc(100% - 40px), 400px); padding: 30px 24px 24px; }
+  .access-footer nav { display:flex; flex-wrap:wrap; justify-content:center; gap:0 8px; }
+  .access-footer button { background:none; border:0; color:#fff; font:600 13px var(--body); min-height:44px; min-width:44px; padding:0 8px; cursor:pointer; }
+  #login-view .access-footer button:focus-visible { outline-color:#fff; }
+  .access-footer small { display:block; font-size:11px; line-height:1.6; }
+  @media (min-width:1000px) {
+    .access-layout { justify-items:end; }
+    .access-panel { margin-inline:0 clamp(48px,10vw,180px); }
   }
-  @media (max-width: 360px), (max-height: 640px) {
-    .access-layout { padding-top: max(12px, env(safe-area-inset-top)); }
-    .access-panel { width: min(calc(100% - 32px), 400px); margin-block: 14px; padding: 24px 20px 18px; border-radius: 24px; }
-    .access-brand { margin-bottom: 20px; gap: 12px; }
-    .access-brand img { width: 38px; height: 38px; }
-    #login-view .access-actions button { min-height: 50px; padding: 10px; }
-    #login-view .access-actions #btn-login-reg { margin-top: 10px; min-height: 44px; }
-    .access-separator { margin: 12px 0; }
-    .access-footer { padding-top: 15px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
-    .access-footer nav { gap: 0; }
+  @media (max-width:600px) {
+    html body #login-view:not([hidden]) { background-position:55% center!important; }
+    .access-panel { padding:26px 24px 22px; }
+    .access-brand { margin-bottom:22px; }
+    .access-wordmark { margin-bottom:8px; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    #login-view .access-actions button { transition: none; transform: none !important; }
-    #btn-login-google[aria-busy="true"] .access-spinner { animation: none; }
+  @media (max-width:360px),(max-height:640px) {
+    .access-layout { padding-top:max(12px,env(safe-area-inset-top)); }
+    .access-panel { width:min(calc(100% - 32px),424px); margin-block:12px; padding:20px; border-radius:22px; }
+    .access-brand { margin-bottom:16px; gap:5px; }
+    .access-wordmark { margin-bottom:4px; }
+    .access-wordmark img { width:30px; height:30px; }
+    #login-view #login-title { font-size:26px; }
+    .access-brand p { font-size:12px; }
+    #login-view .access-actions button { min-height:48px; padding:9px; }
+    #login-view .access-actions #btn-login-reg { margin-top:10px; min-height:44px; }
+    .access-separator { margin:10px 0; }
+    .access-footer { padding-top:10px; padding-bottom:max(10px,env(safe-area-inset-bottom)); }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    #launch-screen.launch-leaving,#launch-screen.launch-leaving > .launch-mark,.launch-wave-flow { animation:none!important; }
+    #login-view .access-actions button { transition:none; transform:none!important; }
+    #btn-login-google[aria-busy="true"] .access-spinner { animation:none; }
   }
 }
 
