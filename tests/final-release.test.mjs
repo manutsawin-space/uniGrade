@@ -33,7 +33,7 @@ test('render failure is visible and retry recovers without writing data',()=>{
   broken=false;el('workspace-retry').click();assert.equal(banner.hidden,true);assert.equal(retries,2);assert.equal(writes,0);
 });
 test('final shell uses matching versions of each changed runtime file',()=>{
-  for(const asset of ['burapha.css?v=46','interaction.css?v=7','app.js?v=pwa-studio-86']){
+  for(const asset of ['burapha.css?v=46','interaction.css?v=8','app.js?v=pwa-studio-87']){
     assert.ok(html.includes(asset));assert.ok(shell.includes('./'+asset));
   }
 });
@@ -59,4 +59,11 @@ test('course creation keeps cancel and normal save as a comfortable action pair'
   assert.match(html,/class="subject-draft-actions col-12"[\s\S]*class="course-primary-actions"><button[^>]*id="btn-cancel-subject"[\s\S]*id="btn-save-subject"/);
   assert.match(css,/\.course-primary-actions\s*\{[\s\S]*?gap:12px/);
   assert.match(css,/\.course-primary-actions \.btn\s*\{[\s\S]*?min-height:52px!important/);
+});
+test('resume score shortcut separates its action from the possibly long course name',()=>{
+  assert.match(source,/class="resume-score-card" data-entry-subject="\$\{resumeCourse.id\}" aria-label="เพิ่มคะแนนต่อ วิชา \$\{escapeHTML\(resumeCourse.name\)\}"/);
+  assert.match(source,/class="resume-score-copy"><strong>เพิ่มคะแนนต่อ<\/strong><small>\$\{escapeHTML\(resumeCourse.name\)\}<\/small>/);
+  assert.match(css,/\.resume-score-card\s*\{[\s\S]*?grid-template-columns:36px minmax\(0,1fr\) 20px/);
+  assert.match(css,/\.resume-score-copy small\s*\{[\s\S]*?-webkit-line-clamp:2/);
+  assert.match(source,/const resumeCourse=!gradesHidden&&lastScoreCourse\?\.owner===owner&&lastScoreCourse.termId===term.id/);
 });
