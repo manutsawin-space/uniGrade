@@ -17,7 +17,7 @@ Object.defineProperty(dashboard,'innerHTML',{get(){return this.markup},set(html)
     nodes.get('#pending-courses').setAttribute('aria-pressed','false');
     select={...el(),dataset:{for:term.subjects[0].id,gradeFor:String(term.subjects[0].id)}};
     nodes.set('[data-grade-for="'+term.subjects[0].id+'"]',select);
-  }else{select=null; nodes.set('#start-manual',el());}
+  }else{select=null; nodes.set('#toggle-course',el());}
 }});
 const nodesById={'view-dashboard':dashboard,'page-title':el(),'page-description':el()};
 const context=vm.createContext({
@@ -32,7 +32,7 @@ const context=vm.createContext({
 });
 vm.runInContext(code,context);
 const render=()=>vm.runInContext('renderDashboard()',context);
-render();assert.match(dashboard.innerHTML,/เพิ่มรายวิชาเทอมนี้/);assert.equal(form.hidden,false);
+render();assert.match(dashboard.innerHTML,/เพิ่มรายวิชาเทอมนี้/);assert.equal(form.hidden,true);
 term={id:2,subjects:[{id:17,name:'Synthetic course',regCode:'123456',credits:3,quickMode:true,quickGrade:null,categories:[]}]};
 render();assert.match(dashboard.innerHTML,/Synthetic course/);assert.match(dashboard.innerHTML,/GPA ภาคเรียนนี้/);
 form.elements.course.value='Draft title';form.elements.regCode.value='654321';form.hidden=false;render();assert.equal(form.elements.course.value,'Draft title');assert.equal(form.elements.regCode.value,'654321');
