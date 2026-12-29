@@ -2,12 +2,16 @@
 // retain UniGrade's original accessible navigation. No account code runs here.
 const original = document.getElementById('apple-dock');
 const main = document.getElementById('main-app');
+const container = original.parentElement;
 const host = document.createElement('nav');
 host.id = 'zaki-mobile-dock';
 host.hidden = true;
 host.inert = true;
 host.setAttribute('aria-hidden','true');
 host.setAttribute('aria-label','เมนูหลัก');
+// The glass renderer must never capture either navigation as its backdrop.
+original.setAttribute('data-lg-mirror-skip','');
+host.setAttribute('data-lg-mirror-skip','');
 original.after(host);
 const mobile = matchMedia('(max-width: 900px)');
 const quiet = matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)');
@@ -31,15 +35,27 @@ function resources() {
   }
   return modulePromise;
 }
+// One CSS switch controls BOTH dock surfaces. The staged renderer may measure
+// itself but stays completely invisible until the fallback is hidden.
+function setDockMode(enhanced) {
+  if (enhanced) {
+    host.dataset.ready = '';
+    host.inert = false;
+    host.removeAttribute('aria-hidden');
+    container.dataset.dockMode = 'enhanced';
+  } else {
+    delete container.dataset.dockMode;
+    host.inert = true;
+    host.setAttribute('aria-hidden','true');
+    host.removeAttribute('data-ready');
+  }
+}
 function reset() {
   cancelAnimationFrame(frame);
   frame = null;
   const focused = host.contains(document.activeElement);
-  original.classList.remove('zaki-replaced');
+  setDockMode(false);
   host.hidden = true;
-  host.inert = true;
-  host.setAttribute('aria-hidden','true');
-  host.removeAttribute('data-ready');
   instance?.destroy();
   instance = null;
   if (focused && !original.closest('[inert]')) selected()?.focus({preventScroll:true});
@@ -69,10 +85,7 @@ async function reconcile() {
         // navigation until actual tab content is painted and fully readable.
         if (content && Number(getComputedStyle(content).opacity) >= .99) {
           const focused = original.contains(document.activeElement);
-          host.dataset.ready = '';
-          host.inert = false;
-          host.removeAttribute('aria-hidden');
-          original.classList.add('zaki-replaced');
+          setDockMode(true);
           if (focused) host.querySelector('[aria-selected=true]')?.focus({preventScroll:true});
         } else if (performance.now()-started < 4000) {
           frame = requestAnimationFrame(waitForPaint);
