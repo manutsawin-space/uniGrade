@@ -352,8 +352,8 @@
     align-items:stretch; justify-content:stretch;
   }
   html body .modal-overlay.settings-fullscreen > .modal-box {
-    position:absolute; inset:0; width:100%; min-width:0; max-width:none!important;
-    height:100%; max-height:none!important; margin:0; box-sizing:border-box;
+    position:absolute; inset:0; width:100%!important; min-width:0; max-width:none!important;
+    height:100%!important; max-height:none!important; margin:0; box-sizing:border-box;
     padding: max(20px,env(safe-area-inset-top)) max(clamp(16px,4vw,32px),calc((100% - 820px)/2)) max(28px,env(safe-area-inset-bottom));
     border:0!important; border-radius:0!important; box-shadow:none!important;
     background:var(--canvas)!important; transform:none!important; overflow:hidden auto;
