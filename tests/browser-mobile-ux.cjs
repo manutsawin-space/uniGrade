@@ -15,12 +15,13 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
  const tap=async selector=>{const l=p.locator(selector).first();await l.waitFor();if(width<=900) await l.tap();else await l.click();};
  const fit=async selector=>{assert.ok(await p.locator(selector).evaluate(e=>e.scrollWidth<=e.clientWidth+2),selector+' overflow');};
  const size=async (selector,minWidth=44)=>{if(width>900)return;const b=await p.locator(selector).first().boundingBox();assert.ok(b&&b.height>=43.5&&b.width>=minWidth-.5,selector+' touch target '+JSON.stringify(b));};
- const navigate=async v=>{await tap(v==='settings'&&width<=900?'.mobile-settings':'.dock-item[data-view='+v+']');await fit('#view-'+v);};
+ const navigate=async v=>{await tap(v==='settings'&&width<=900?'.mobile-settings':'.dock-item[data-view='+v+']');await fit('#view-'+v);assert.equal(await p.locator('#workspace-render-error').isVisible(),false,v+' render error');};
  await tap('#btn-login-guest');await size('#term-select');
  await navigate('subjects');await tap('#btn-add-subject');await p.locator('#directory-course-form [name=course]').fill('Draft UX sample');await tap('#directory-course-form [data-course-advanced]');assert.equal(await p.locator('#subj-name-input').inputValue(),'Draft UX sample');
  await tap('#subj-credits-container button:nth-child(2)');assert.equal(await p.locator('#subj-name-input').inputValue(),'Draft UX sample');
  await tap('#btn-cancel-subject');await tap('#cm-cancel');assert.equal(await p.locator('#subj-name-input').inputValue(),'Draft UX sample');await tap('#btn-cancel-subject');await tap('#cm-confirm');await tap('#subjects-grid [data-id="2"]');await size('#btn-edit-subject');await size('#btn-add-score-direct');
  await tap('#btn-add-score-direct');await p.locator('#inline-score-editor').waitFor();
+ assert.equal(await p.locator('#score-repeat-option').evaluate(e=>getComputedStyle(e).display),'flex');
  await p.locator('#score-item-name').fill('Touch test');await p.locator('#score-item-earned').fill('8');
  await p.locator('#score-item-max').fill('10');await p.locator('#score-item-weight').fill('10');
  await tap('#score-editor-form button[type=submit]');await p.getByText('Touch test',{exact:true}).first().waitFor();
@@ -35,7 +36,12 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
  assert.equal(await p.locator('#target-gpa-range').inputValue(),'3.37');await tap('[data-goal-scope="cum"]');assert.equal(await p.locator('#target-gpa-exact').inputValue(),'3.10');await tap('[data-goal-scope="term"]');
  assert.equal(await p.locator('#target-gpa-exact').inputValue(),'3.37');await fit('.planner-matrix');
  if(width===390){await p.locator('#toast-container .toast').waitFor({state:'hidden'});await p.locator('.planner-matrix').scrollIntoViewIfNeeded();await p.screenshot({path:'tests/evidence/mobile-ux-plans-'+theme+'.png',animations:'disabled'});}
- await navigate('calendar');await size('#study-month [data-date]',width===320?38:44);await size('#calendar-jump-date');
+ await navigate('calendar');
+ const calendarGeometry=await p.locator('#view-calendar').evaluate(e=>{
+   const rect=s=>e.querySelector(s).getBoundingClientRect();return {toolbar:rect('.calendar-toolbar').bottom,month:rect('#study-month').top,agenda:rect('.calendar-agenda-pane').top};
+ });
+ if(width>900){assert.ok(Math.abs(calendarGeometry.month-calendarGeometry.agenda)<3,'calendar and agenda top align');assert.ok(calendarGeometry.agenda-calendarGeometry.toolbar<32,'calendar agenda begins immediately below toolbar');}
+ await size('#study-month [data-date]',width===320?38:44);await size('#calendar-jump-date');
  await p.locator('#calendar-jump-date').fill('2027-07-05');assert.equal(await p.locator('#study-month').getAttribute('data-day'),'2027-07-05');
  await tap('[data-plan=assignment]');assert.equal(await p.locator('#calendar-planner [name=date]').inputValue(),'2027-07-05');
  await p.locator('#calendar-planner [name=title]').fill('Calendar UX sample');await p.locator('#calendar-planner [name=date]').fill('2027-07-06');
@@ -59,7 +65,7 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
  await tap('#calendar-month-toggle');assert.equal(await p.locator('#study-month').isVisible(),false);await tap('#calendar-month-toggle');
  await tap('#view-calendar .calendar-task-menu summary');await tap('#view-calendar .calendar-task-menu[open] [data-item]');await p.locator('#subject-score-editor').waitFor();await tap('#subject-score-editor .screen-back');if(await p.locator('[data-clear-day]').count())await tap('[data-clear-day]');assert.equal(await p.locator('#study-month').getAttribute('data-day'),'');
  await navigate('analytics');await navigate('settings');await navigate('dashboard');
- assert.deepEqual(errors,[]);console.log('PASS',width,theme,'draft, score, target, lock, date, task, edit and navigation');await ctx.close();
+ assert.equal(await p.locator('#workspace-render-error').isVisible(),false);assert.deepEqual(errors,[]);console.log('PASS',width,theme,'draft, score, target, lock, date, task, edit and navigation');await ctx.close();
  }
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

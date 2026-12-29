@@ -42,9 +42,13 @@ One editor is shared by course details, Dashboard and Calendar. Keep the categor
 
 ## Workspace safety and shortcuts
 
-- Keep changed Dashboard quick-add, Calendar, course, score and note forms intact until the user explicitly discards them. Browser history entries have a route index; on an in-app history traversal with an unsaved draft the app first returns to the current entry (then allows the requested traversal on confirmation). Browser reload/exit relies on the platform's native beforeunload prompt, not persistent drafts.
+- Keep changed Dashboard quick-add, Calendar, course, score and note forms intact until the user explicitly discards them. Browser history entries have a route index; on an in-app history traversal with an unsaved draft the app first returns to the current entry (then allows the requested traversal on confirmation). Browser reload/exit uses the platform's native beforeunload prompt plus separately stored, account-scoped local recovery for tracked forms; restoration is explicit and never auto-submits grades.
 - Course copy/delete, note writes and term mutations must check local persistence before announcing success. A course copy receives new IDs and does not reuse the REG course identity or the original earned grades.
 - Use one add-score entry point per course. Empty categories are collapsed by default, without duplicate add buttons. New scores can be saved and followed by the next entry without reopening from the list.
 - PDF and share reports are reachable from Analytics as well as Settings and global command search.
 
 The eight original legacy sheets are preserved in `archive/template/legacy-css/` and, temporarily, at their old root URLs for previously installed clients. The active shell uses three ordered bundles; sections retain byte-for-byte original declarations and order. New shared tokens/controls belong in `design-system.css`; view-specific adjustments in `burapha.css`. Do not edit archived copies as runtime CSS. Remove the compatibility aliases only after browser and old-PWA migration qualification.
+
+## Final release workspace layout
+
+The calendar toolbar, month and agenda are independent layout groups. The month and agenda align at the top on wide screens, stack in reading order on compact screens, and the agenda fills the available width when the month is hidden. Keep course actions beside their related content; use an auto-fit desktop directory and compact category headers. The workspace render-error state provides a retry without clearing stored grade data.

@@ -1731,51 +1731,59 @@ const termDescription = term => {
 };
 const courseIcon = tone => `<span class="subject-list-icon subject-tone-${tone % 5}" aria-hidden="true">${UI_ICONS.book}</span>`;
 const renderApp = () => {
-  if(!hasAppInitialized) return; 
+  if(!hasAppInitialized) return;
+  const failure = document.getElementById('workspace-render-error');
+  try {
   
-  const term = getTerm();
-  termSelect.title = termDescription(term);
-  const description = document.getElementById('page-description');
-  if (currentView === 'dashboard') description.textContent = termDescription(term);
-  if (currentView === 'subjects') {
-    const credits = term.subjects.reduce((total, subject) => total + Number(subject.credits || 0), 0);
-    description.textContent = `${termDescription(term)} · ${term.subjects.length} วิชา · ${credits} หน่วยกิต`;
-  }
-  if (currentView === 'analytics') description.textContent = 'เปรียบเทียบผลการเรียนระหว่างภาคเรียน';
-  if (currentView === 'settings') description.textContent = 'บัญชี ข้อมูลการเรียน และการใช้งานแอป';
+    const term = getTerm();
+    termSelect.title = termDescription(term);
+    const description = document.getElementById('page-description');
+    if (currentView === 'dashboard') description.textContent = termDescription(term);
+    if (currentView === 'subjects') {
+      const credits = term.subjects.reduce((total, subject) => total + Number(subject.credits || 0), 0);
+      description.textContent = `${termDescription(term)} · ${term.subjects.length} วิชา · ${credits} หน่วยกิต`;
+    }
+    if (currentView === 'analytics') description.textContent = 'เปรียบเทียบผลการเรียนระหว่างภาคเรียน';
+    if (currentView === 'settings') description.textContent = 'บัญชี ข้อมูลการเรียน และการใช้งานแอป';
   
-  // Update hide grades UI
-  updateHideGradesUI();
+    // Update hide grades UI
+    updateHideGradesUI();
   
-  // Render Term List — skip if content unchanged
-  const termSig = JSON.stringify(appData.terms.map(term => [term.id, term.name, regTermKey(term)]));
-  if (renderApp._lastTermSig !== termSig) {
-    renderApp._lastTermSig = termSig;
-    const options = document.createDocumentFragment();
-    appData.terms.forEach(term => {
-      const option = document.createElement('option');
-      option.value = String(term.id);
-      option.textContent = regTermKey(term).replace('/', ' / ') || term.name;
-      option.title = termDescription(term);
-      options.append(option);
-    });
-    termSelect.replaceChildren(options);
-  }
-  termSelect.value = String(currentTermId);
+    // Render Term List — skip if content unchanged
+    const termSig = JSON.stringify(appData.terms.map(term => [term.id, term.name, regTermKey(term)]));
+    if (renderApp._lastTermSig !== termSig) {
+      const options = document.createDocumentFragment();
+      appData.terms.forEach(term => {
+        const option = document.createElement('option');
+        option.value = String(term.id);
+        option.textContent = regTermKey(term).replace('/', ' / ') || term.name;
+        option.title = termDescription(term);
+        options.append(option);
+      });
+      termSelect.replaceChildren(options);
+      renderApp._lastTermSig = termSig;
+    }
+    termSelect.value = String(currentTermId);
 
-  if (currentView === 'dashboard') renderDashboard();
-  else if (currentView === 'subjects') renderSubjectsList();
-  else if (currentView === 'subject') renderSubjectDetail();
-  else if (currentView === 'targets') renderTargetView();
-  else if (currentView === 'analytics') renderAnalytics();
-  else if (currentView === 'calendar') renderStudyCalendar();
-  else if (currentView === 'settings' && settingsSearch.value) updateSettingsSearch();
-  renderRegSyncStatus();
-  document.getElementById('settings-conflict-action').hidden = !syncConflict && tabConflictKey!==dataKey();
-  renderSettingsTerms();
-  placeDashboardActions();
-  refreshDraftRecoveryBanner();
+    if (currentView === 'dashboard') renderDashboard();
+    else if (currentView === 'subjects') renderSubjectsList();
+    else if (currentView === 'subject') renderSubjectDetail();
+    else if (currentView === 'targets') renderTargetView();
+    else if (currentView === 'analytics') renderAnalytics();
+    else if (currentView === 'calendar') renderStudyCalendar();
+    else if (currentView === 'settings' && settingsSearch.value) updateSettingsSearch();
+    renderRegSyncStatus();
+    document.getElementById('settings-conflict-action').hidden = !syncConflict && tabConflictKey!==dataKey();
+    renderSettingsTerms();
+    placeDashboardActions();
+    refreshDraftRecoveryBanner();
+    if(failure) failure.hidden=true;
+  } catch (error) {
+    console.error('UniGrade workspace rendering failed', error);
+    if(failure) failure.hidden=false;
+  }
 };
+document.getElementById('workspace-retry').addEventListener('click',()=>renderApp());
 
 const dateLabel = (value, includeYear = false) => new Date(value).toLocaleDateString('th-TH', {
   timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: includeYear ? 'numeric' : undefined
@@ -2037,7 +2045,6 @@ const renderDashboard = () => {
         `<span title="${escapeHTML(undo.subject.name)}">บันทึกแล้ว · ${escapeHTML(undo.subject.name)}</span><button type="button" class="text-link" id="undo-grade">ย้อนกลับ</button>` :
         subjects.some(s=>s.quickMode || !s.categories.length) ? 'เลือกเกรดแล้วบันทึกทันที' : ''}</div>
         ${resumeCourse ? `<button type="button" class="btn btn-outline" data-entry-subject="${resumeCourse.id}">เพิ่มคะแนนต่อ · ${escapeHTML(resumeCourse.name)}</button>` : ''}
-        <button type="button" class="text-link" id="plan-from-dashboard">＋ เพิ่มงาน</button>
       </div>
       <div class="course-filters">
         <input type="search" id="find-course" aria-label="ค้นหารายวิชา" placeholder="ค้นหาชื่อหรือรหัสวิชา">
@@ -2062,7 +2069,7 @@ const renderDashboard = () => {
       <section class="reg-panel ledger-agenda ${schedules.length ? "" : "agenda-clear"}">
         <div class="reg-panel-head">
           <h2>กำหนดการสำคัญ</h2>
-          <button type="button" class="text-link" id="btn-open-study-calendar" onclick="switchView('calendar')">ทั้งหมด ${UI_ICONS.chevron}</button>
+          <div class="agenda-head-actions">${subjects.length ? '<button type="button" class="text-link" id="plan-from-dashboard">＋ เพิ่มงาน</button>' : ''}<button type="button" class="text-link" id="btn-open-study-calendar" onclick="switchView('calendar')">ทั้งหมด ${UI_ICONS.chevron}</button></div>
         </div>
         <div class="reg-agenda-body">
           ${overdueCount ? `<button class="btn btn-outline" type="button" id="show-overdue" >มีงานเลยกำหนด ${overdueCount} รายการ</button>` : ''}
@@ -3738,7 +3745,7 @@ const renderTargetView = () => {
   document.getElementById('page-description').textContent = termDescription(getTerm())+' · เหลือประเมิน '+remCr+' หน่วยกิต';
   targetSummary.innerHTML = `<div class="target-hero planner-hero">
     <div class="planner-scope" role="group" aria-label="ประเภทเป้าหมาย"><button type="button" data-goal-scope="term" aria-pressed="${goalScope==='term'}">GPA เทอมนี้</button><button type="button" data-goal-scope="cum" aria-pressed="${goalScope==='cum'}">GPAX สะสม</button></div>
-    <div class="target-hero-summary"><div class="target-hero-label" id="target-gpa-label">${goalScope==='cum'?'GPAX':'GPA'} เป้าหมาย</div><div class="target-hero-number grade-letter">${hasSubjects || fixedCredits ? `<form id="target-exact-form" class="target-exact-form"><label class="sr-only" for="target-gpa-exact">กรอกเป้าหมาย GPA ระหว่าง 0 ถึง 4</label><input id="target-gpa-exact" name="goal" type="number" inputmode="decimal" min="0" max="4" step="0.01" required value="${currentTarget.toFixed(2)}" aria-describedby="target-exact-help"><button class="btn btn-outline" type="submit">ใช้เป้าหมาย</button></form><output id="target-gpa-output" class="sr-only">${currentTarget.toFixed(2)}</output>` : `<span id="target-gpa-output">${currentTarget.toFixed(2)}</span>`}<small>จาก 4.00</small></div>${hasSubjects || fixedCredits ? '<p id="target-exact-help" class="planner-note">พิมพ์แล้วกดใช้เป้าหมาย หรือเลือกค่าด้านล่าง</p>' : ''}</div>
+    <div class="target-hero-summary"><div class="target-hero-label" id="target-gpa-label">${goalScope==='cum'?'GPAX':'GPA'} เป้าหมาย</div><div class="target-hero-number grade-letter">${hasSubjects || fixedCredits ? `<form id="target-exact-form" class="target-exact-form"><label class="sr-only" for="target-gpa-exact">กรอกเป้าหมาย GPA ระหว่าง 0 ถึง 4</label><input id="target-gpa-exact" name="goal" type="number" inputmode="decimal" min="0" max="4" step="0.01" required value="${currentTarget.toFixed(2)}" aria-describedby="target-exact-help"><small class="target-scale">/ 4.00</small><button class="btn btn-outline" type="submit">ใช้เป้าหมาย</button></form><output id="target-gpa-output" class="sr-only">${currentTarget.toFixed(2)}</output>` : `<span id="target-gpa-output">${currentTarget.toFixed(2)}</span><small class="target-scale">/ 4.00</small>`}</div>${hasSubjects || fixedCredits ? '<p id="target-exact-help" class="planner-note">พิมพ์ค่าแล้วกดใช้เป้าหมาย หรือเลือกค่าที่กำหนดไว้</p>' : ''}</div>
     ${hasSubjects || fixedCredits ? `<div class="target-hero-range"><input hidden class="target-gpa-slider grade-letter" id="target-gpa-range" type="range" min="0" max="4" step="0.01" value="${currentTarget.toFixed(2)}" style="--target-progress:${currentTarget/4*100}%" aria-labelledby="target-gpa-label" aria-valuetext="${currentTarget.toFixed(2)} จาก 4.00"><div class="gpa-presets">${['2.50','3.00','3.25','3.50'].map(v=>`<button type="button" data-gpa="${v}" aria-pressed="${Number(v)===currentTarget}">${v}</button>`).join('')}</div></div>` : ''}
     <p role="status" class="target-hero-explanation grade-letter ${result.feasible?'':'target-unreachable'}">${goalCopy}</p>
     <div class="planner-metrics grade-letter"><div><small>ผลที่บันทึกครบ</small><strong>${fixedCredits} หน่วยกิต</strong></div><div><small>สูงสุดตามเงื่อนไข</small><strong>${format(result.max)}</strong></div><div><small>ส่วนต่างสูงสุดจากเป้า</small><strong>${result.max===null?'–':delta(result.max)}</strong></div></div>
