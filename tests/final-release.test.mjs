@@ -33,7 +33,7 @@ test('render failure is visible and retry recovers without writing data',()=>{
   broken=false;el('workspace-retry').click();assert.equal(banner.hidden,true);assert.equal(retries,2);assert.equal(writes,0);
 });
 test('final shell uses matching versions of each changed runtime file',()=>{
-  for(const asset of ['burapha.css?v=46','interaction.css?v=9','app.js?v=pwa-studio-88']){
+  for(const asset of ['burapha.css?v=46','interaction.css?v=10','app.js?v=pwa-studio-88']){
     assert.ok(html.includes(asset));assert.ok(shell.includes('./'+asset));
   }
 });
@@ -72,4 +72,9 @@ test('goal input presents the numeric value, scale, submit and presets as one co
   assert.match(source,/class="gpa-presets" role="group" aria-label="เป้าหมายที่ใช้บ่อย"/);
   assert.match(css,/\.goal-input-panel \.gpa-presets\s*\{[\s\S]*?grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
   assert.match(css,/\.goal-input-panel \.gpa-presets button\[aria-pressed=true\]\s*\{[\s\S]*?background:var\(--paper\)/);
+});
+test('calendar and score date inputs fit constrained grids and native iOS controls',()=>{
+  assert.match(css,/#calendar-planner form:not\(\[hidden\]\),[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css,/#calendar-planner input\[type="date"\],[\s\S]*?#score-item-deadline\s*\{[\s\S]*?inline-size:100%; min-inline-size:0; max-inline-size:100%/);
+  assert.match(css,/@supports \(-webkit-touch-callout:none\)[\s\S]*?#calendar-jump-date,[\s\S]*?-webkit-appearance:none; appearance:none/);
 });
