@@ -814,3 +814,28 @@ html body #score-editor-form .score-editor-actions > .score-save-next {justify-c
   #main-app .analytics-hero {grid-template-columns:repeat(3,minmax(0,1fr))!important;}
   #main-app .analytics-hero .analytics-report-actions {grid-column:auto;}
 }
+
+.audit-icon {display:inline-block;flex:none;vertical-align:middle;}
+summary:has(> .audit-icon) {list-style:none;}
+summary:has(> .audit-icon)::-webkit-details-marker {display:none;}
+summary > .audit-icon {margin-inline-end:6px;}
+details[open] > summary > .audit-icon {rotate:180deg;}
+#bluda-more summary > .audit-icon,.assistant-context summary .audit-icon {margin:0;}
+#bluda-more[open] summary > .audit-icon {rotate:none;}
+.pin-keypad button {font-family:var(--numeric-font)!important;font-variant-numeric:tabular-nums;}
+.modal-overlay .buu-head {display:flex;align-items:flex-start;gap:12px;}
+.modal-overlay .buu-head > .btn-icon {margin-inline-start:auto;flex:none;min-width:44px;min-height:44px;border:0;border-radius:var(--control-radius);}
+.modal-overlay .buu-head > .btn-icon:hover {background:var(--surface-muted);}
+.modal-overlay .screen-back {align-self:flex-start;}
+#custom-modal > .modal-box,#csv-modal > .modal-box {max-width:min(380px,calc(100vw - 32px));}
+#main-app #view-targets .goal-plans:has(.single-plan) {max-width:760px;width:100%;}
+#main-app #view-targets .planner-matrix-wrap.single-plan {max-width:none;width:100%;}
+#main-app .course-secondary-actions {justify-content:flex-start;justify-items:start;padding-inline:0;}
+@media (min-width:740px) and (max-width:900px) {
+  #main-app #view-calendar:has(#study-month:not([hidden])) {grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  #view-calendar > .calendar-toolbar {grid-column:1/-1;}
+  #view-calendar .planner-actions .btn {width:auto;flex:0 1 auto;}
+}
+@media (min-width:768px) {
+  :is(#settings-pin-setup,#settings-pin-verify) :is(.modal-title,.screen-subtitle,.pin-panel) {width:min(100%,360px);margin-inline:auto;text-align:center;}
+}

@@ -1610,7 +1610,7 @@
   }
   html body #main-app #apple-dock .dock-item[data-view] .dock-icon { stroke-width:2.1 !important; }
   html body #main-app #apple-dock .dock-item .dock-icon { overflow:visible !important; }
-  #apple-dock [data-view=dashboard] .dock-icon path,
+  #apple-dock [data-view=dashboard].active .dock-icon path,
   #apple-dock [data-view=targets] .dock-icon circle:last-child { fill:currentColor; }
   @media (prefers-contrast:more),(forced-colors:active) {
     #apple-dock .dock-lens { outline:2px solid currentColor; }
@@ -1766,7 +1766,7 @@
     position:relative; inset:auto; width:100%; height:auto; max-height:calc(100dvh - max(12px,env(safe-area-inset-top)));
     padding:16px 16px 0; gap:10px; border-radius:24px 24px 0 0 !important; transform:none;
   }
-  #subject-grade-editor .modal-box .screen-back { position:absolute; right:16px; top:12px; }
+  #subject-grade-editor .modal-box .screen-back { position:static; align-self:flex-start; }
   #subject-grade-editor .modal-box .modal-title { padding-right:96px; min-height:var(--control-height); display:flex; align-items:center; }
   #subject-grade-editor .modal-box .screen-subtitle { margin-top:0; }
   #subject-grade-editor .modal-box .detail-section-heading { margin-top:4px; }

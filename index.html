@@ -67,11 +67,11 @@
 <link rel="stylesheet" href="legacy-layout.css?v=1">
 <!-- Shared theme and controls precede screen-specific rules. -->
 <link rel="stylesheet" href="design-system.css?v=3">
-<link rel="stylesheet" href="burapha.css?v=49">
+<link rel="stylesheet" href="burapha.css?v=50">
 <link rel="stylesheet" href="access.css?v=8">
 <link rel="stylesheet" href="pdf-report.css?v=1">
 <link rel="stylesheet" href="zaki-dock.css?v=5">
-<link rel="stylesheet" href="interaction.css?v=16">
+<link rel="stylesheet" href="interaction.css?v=17">
 <link rel="stylesheet" href="motion.css?v=7">
 <link rel="stylesheet" href="assistant.css?v=15">
 <link rel="stylesheet" href="desktop-settings.css?v=5">
@@ -225,7 +225,7 @@
     </label>
     <div id="share-preview" class="file-preview"></div>
     <label class="file-option"><span><strong>ซ่อนเกรดและ GPA</strong><small>แสดงเฉพาะชื่อวิชาและหน่วยกิต</small></span><input type="checkbox" id="hide-grades-toggle" checked></label>
-    <details class="calendar-export-help" id="share-contents" hidden><summary>ดูข้อมูลที่จะปรากฏในลิงก์</summary><div id="share-contents-table"></div></details>
+    <details class="calendar-export-help" id="share-contents" hidden><summary><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>ดูข้อมูลที่จะปรากฏในลิงก์</summary><div id="share-contents-table"></div></details>
     <p class="surface-callout">ผู้ที่มีลิงก์ดูรายงานได้ 7 วัน ผลเป็นสำเนาจากตอนสร้างลิงก์</p>
     <p class="detail-feedback file-status" id="share-availability" role="status"></p>
     <button type="button" class="btn btn-accent detail-primary" id="share-create">สร้างลิงก์</button>
@@ -246,7 +246,7 @@
 <!-- CSV Info Modal -->
 <div id="gemini-log-modal" class="modal-overlay" hidden aria-hidden="true">
  <div class="bento-card modal-box gemini-modal-box" role="dialog" aria-modal="true" aria-labelledby="gemini-log-title">
-  <div class="buu-head"><div><div class="gemini-eyebrow">แผนการอ่าน</div><h2 class="modal-title" id="gemini-log-title">ผลวิเคราะห์ที่บันทึกไว้</h2></div><button type="button" class="btn-icon" onclick="closeModal('gemini-log-modal')" aria-label="ปิดประวัติแผนการอ่าน">✕</button></div>
+  <div class="buu-head"><div><div class="gemini-eyebrow">แผนการอ่าน</div><h2 class="modal-title" id="gemini-log-title">ผลวิเคราะห์ที่บันทึกไว้</h2></div><button type="button" class="btn-icon" onclick="closeModal('gemini-log-modal')" aria-label="ปิดประวัติแผนการอ่าน"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="gemini-log-actions"><p id="gemini-log-meta"></p><button type="button" class="text-link" id="gemini-log-delete">ลบรายการนี้</button></div>
   <div id="gemini-log-result" class="gemini-result"></div>
  </div>
@@ -289,7 +289,7 @@
     </label>
     <button type="button" class="btn btn-accent detail-primary" id="calendar-export-download">ดาวน์โหลดไฟล์ .ics</button>
     <p class="detail-feedback file-status" id="calendar-export-feedback" role="status"></p>
-    <details class="calendar-export-help"><summary>วิธีเพิ่มไฟล์ลงปฏิทิน</summary><p><strong>Google Calendar บนคอมพิวเตอร์</strong> ไปที่ตั้งค่า → นำเข้าและส่งออก → เลือกไฟล์ .ics และปฏิทินปลายทาง</p><p><strong>Apple Calendar และ Outlook</strong> เปิดไฟล์ .ics แล้วเลือกปฏิทินปลายทาง ส่วนกำหนดการที่เปลี่ยนภายหลังให้ดาวน์โหลดไฟล์ใหม่</p></details>
+    <details class="calendar-export-help"><summary><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>วิธีเพิ่มไฟล์ลงปฏิทิน</summary><p><strong>Google Calendar บนคอมพิวเตอร์</strong> ไปที่ตั้งค่า → นำเข้าและส่งออก → เลือกไฟล์ .ics และปฏิทินปลายทาง</p><p><strong>Apple Calendar และ Outlook</strong> เปิดไฟล์ .ics แล้วเลือกปฏิทินปลายทาง ส่วนกำหนดการที่เปลี่ยนภายหลังให้ดาวน์โหลดไฟล์ใหม่</p></details>
   </div>
 </div>
 
@@ -317,9 +317,9 @@
         <div class="pdf-preview-head">
           <div><h3 id="pdf-preview-title">ตัวอย่างรายงาน</h3><small>A4 · แนวตั้ง</small></div>
           <div class="pdf-pagination">
-            <button class="btn btn-outline" id="pdf-preview-prev" type="button" aria-label="หน้าก่อนหน้า">‹</button>
+            <button class="btn btn-outline" id="pdf-preview-prev" type="button" aria-label="หน้าก่อนหน้า"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
             <span id="pdf-preview-count" aria-live="polite">—</span>
-            <button class="btn btn-outline" id="pdf-preview-next" type="button" aria-label="หน้าถัดไป">›</button>
+            <button class="btn btn-outline" id="pdf-preview-next" type="button" aria-label="หน้าถัดไป"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
           </div>
         </div>
         <div id="pdf-export-preview" class="pdf-preview-viewport"></div>
@@ -343,7 +343,7 @@
 
 <div id="buu-modal" class="modal-overlay" hidden aria-hidden="true">
   <div class="bento-card modal-box buu-modal-box" role="dialog" aria-modal="true" aria-labelledby="buu-title">
-    <div class="buu-head"><button type="button" class="screen-back" onclick="closeModal('buu-modal')"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6M8 12h12"/></svg><span id="buu-back-label">กลับ</span></button><h2 class="modal-title" id="buu-title">เชื่อมต่อ BUU REG</h2><button type="button" class="btn-icon" onclick="closeModal('buu-modal')" aria-label="ปิดการเชื่อมต่อ REG">✕</button></div>
+    <div class="buu-head"><button type="button" class="screen-back" onclick="closeModal('buu-modal')"><svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6M8 12h12"/></svg><span id="buu-back-label">กลับ</span></button><h2 class="modal-title" id="buu-title">เชื่อมต่อ BUU REG</h2><button type="button" class="btn-icon" onclick="closeModal('buu-modal')" aria-label="ปิดการเชื่อมต่อ REG"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <p class="buu-description" id="buu-description">ดึงชื่อวิชา หน่วยกิต และผลการเรียนทุกเทอม แล้วเลือกข้อมูลที่ต้องการนำเข้า</p>
     <div id="buu-status" class="buu-status" role="status" aria-live="polite"></div>
     <form id="buu-form">
@@ -407,13 +407,13 @@
     <h3 class="detail-section-heading">จัดการรายวิชา</h3>
     <div class="detail-settings-list">
       <button class="settings-row" type="button" id="btn-edit-scale">
-        <span class="settings-row-icon" aria-hidden="true">%</span><span class="settings-row-label">เกณฑ์ตัดเกรด<small id="subject-edit-scale-status"></small></span><span class="row-chevron" aria-hidden="true">›</span>
+        <span class="settings-row-icon" aria-hidden="true"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5"/></svg></span><span class="settings-row-label">เกณฑ์ตัดเกรด<small id="subject-edit-scale-status"></small></span><span class="row-chevron" aria-hidden="true"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span>
       </button>
       <button class="settings-row" type="button" id="btn-dup-subject">
-        <span class="settings-row-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="settings-row-label">คัดลอกรายวิชา<small>เพิ่มเป็นวิชาใหม่ในเทอมนี้</small></span><span class="row-chevron" aria-hidden="true">›</span>
+        <span class="settings-row-icon" aria-hidden="true"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></svg></span><span class="settings-row-label">คัดลอกรายวิชา<small>เพิ่มเป็นวิชาใหม่ในเทอมนี้</small></span><span class="row-chevron" aria-hidden="true"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span>
       </button>
       <button class="settings-row danger" type="button" id="btn-del-subject">
-        <span class="settings-row-icon icon-red" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></span><span class="settings-row-label">ลบรายวิชา<small>ตรวจชื่อวิชาก่อนยืนยัน</small></span><span class="row-chevron" aria-hidden="true">›</span>
+        <span class="settings-row-icon icon-red" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></span><span class="settings-row-label">ลบรายวิชา<small>ตรวจชื่อวิชาก่อนยืนยัน</small></span><span class="row-chevron" aria-hidden="true"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span>
       </button>
     </div>
   </div>
@@ -477,7 +477,7 @@
                 <small id="guest-note">เก็บข้อมูลในเบราว์เซอร์นี้เท่านั้น</small>
               </div>
               <button type="button" id="btn-login-reg" aria-describedby="reg-import-note">
-                <span>นำเข้าจาก BUU REG <span aria-hidden="true">›</span></span>
+                <span>นำเข้าจาก BUU REG <span aria-hidden="true"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span></span>
               </button>
               <small id="reg-import-note">นำเข้าผลการเรียนในโหมดผู้เยี่ยมชม</small>
           </div>
@@ -690,7 +690,7 @@
       <header class="assistant-heading">
         <div class="assistant-identity"><img src="assets/bluda.webp" width="44" height="44" alt=""><h2>บลูด้า</h2></div>
         <button type="button" class="text-link" id="assistant-new"><svg class="ui-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> แชตใหม่</button>
-        <details id="bluda-more"><summary aria-label="ตัวเลือกแชต">•••</summary><div>
+        <details id="bluda-more"><summary aria-label="ตัวเลือกแชต"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="3" d="M5 12h.01m7 0h.01m7 0h.01"/></svg></summary><div>
           <div id="bluda-usage" hidden>
             <strong>การใช้งาน AI วันนี้</strong>
             <span id="bluda-usage-count"></span><small id="bluda-usage-scope"></small>
@@ -731,7 +731,7 @@
             <label for="assistant-input" class="sr-only">ข้อความถึงบลูด้า</label><textarea id="assistant-input" autocomplete="off" class="w-input" rows="1" maxlength="4000" placeholder="ถามหรือบอกบลูด้า..." enterkeyhint="send"></textarea>
           </div>
           <div class="bluda-tools">
-            <details class="assistant-context"><summary title="เครื่องมือ" aria-label="เครื่องมือและรายวิชา"><span aria-hidden="true">＋</span></summary><div>
+            <details class="assistant-context"><summary title="เครื่องมือ" aria-label="เครื่องมือและรายวิชา"><span aria-hidden="true"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span></summary><div>
               <button type="button" id="bluda-commands">ดูคำสั่งทั้งหมด</button>
               <button type="button" id="assistant-coach-open">วางแผนการเรียน</button>
               <label for="assistant-course">ใช้กับคำสั่งในเครื่อง</label><select id="assistant-course" class="w-input"></select>
@@ -743,7 +743,7 @@
               <option value="google">Gemini</option><option value="local">เฉพาะในเครื่อง</option>
             </select>
             <button type="button" class="btn btn-outline assistant-mic" id="assistant-mic" aria-label="พูดเป็นข้อความ" aria-pressed="false" aria-controls="assistant-voice-panel" title="พูดเป็นข้อความ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-3 0h6"/></svg></button>
-            <button type="button" id="assistant-stop" hidden aria-label="หยุดตอบ">■</button>
+            <button type="button" id="assistant-stop" hidden aria-label="หยุดตอบ"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
             <button type="button" class="btn btn-accent assistant-send" id="assistant-analyze" aria-label="ส่งข้อความ" title="ส่งข้อความ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
           </div>
           <span id="assistant-scope-label"></span>
@@ -768,7 +768,7 @@
         <button type="button" class="btn btn-outline" id="analytics-privacy-button">ตั้งค่าการแสดงเกรด</button>
       </section>
       <section class="workspace-start analytics-start" aria-labelledby="analytics-start-title">
-        <span class="workspace-start-icon" aria-hidden="true">↗</span><div class="workspace-start-copy"><h2 id="analytics-start-title">เริ่มติดตามผลการเรียน</h2><p>เพิ่มรายวิชาและบันทึกเกรดเพื่อดู GPA และแนวโน้มการเรียน</p><div class="workspace-start-actions"><button class="btn btn-accent" type="button" onclick="openCourseCreate()">เพิ่มวิชาแรก</button><button class="btn btn-outline" type="button" onclick="openBuuImport()">นำเข้าจาก BUU REG</button></div></div>
+        <span class="workspace-start-icon" aria-hidden="true"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></span><div class="workspace-start-copy"><h2 id="analytics-start-title">เริ่มติดตามผลการเรียน</h2><p>เพิ่มรายวิชาและบันทึกเกรดเพื่อดู GPA และแนวโน้มการเรียน</p><div class="workspace-start-actions"><button class="btn btn-accent" type="button" onclick="openCourseCreate()">เพิ่มวิชาแรก</button><button class="btn btn-outline" type="button" onclick="openBuuImport()">นำเข้าจาก BUU REG</button></div></div>
       </section>
       <div class="analytics-content">
         <section class="analytics-hero" aria-label="สรุป GPA">
@@ -818,7 +818,7 @@
         </section>
         <section class="analytics-coach">
           <div><h2>วางแผนกับบลูด้า</h2><p>เลือกผลการเรียนที่ต้องการให้ AI ช่วยวิเคราะห์</p></div>
-          <button type="button" class="btn btn-accent" onclick="openGeminiCoach('all')">เริ่มวิเคราะห์ <span aria-hidden="true">↗</span></button>
+          <button type="button" class="btn btn-accent" onclick="openGeminiCoach('all')">เริ่มวิเคราะห์ <span aria-hidden="true"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></span></button>
         </section>
       </div>
     </div>
@@ -1302,7 +1302,7 @@
 <script type="module" src="liquid-glass.js?v=11"></script>
 <script type="module" src="zaki-dock.js?v=6"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-104');
+  import('./app.js?v=pwa-studio-105');
 </script>
 </body>
 </html>

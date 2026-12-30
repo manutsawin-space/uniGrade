@@ -2400,7 +2400,7 @@ const renderStudyCalendar = () => {
       const hasEvent=events.some(e=>onDay(e,d));
       return `<button type="button" data-date="${d}" aria-label="${i+1} ${label}${hasEvent?' มีรายการ':''}" aria-pressed="${day===d}" class="${hasEvent?'has-event':''}" ${d===today?'aria-current="date"':''}>${i+1}</button>`;
     });
-    board.innerHTML = `<div class="month-bar"><button type="button" data-step="-1" aria-label="เดือนก่อน">‹</button><strong>${label}</strong><button type="button" data-step="1" aria-label="เดือนถัดไป">›</button></div>
+    board.innerHTML = `<div class="month-bar"><button type="button" data-step="-1" aria-label="เดือนก่อน"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><strong>${label}</strong><button type="button" data-step="1" aria-label="เดือนถัดไป"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div>
       <div class="month-days">${['อา','จ','อ','พ','พฤ','ศ','ส'].map(n=>'<span>'+n+'</span>').join('')}${'<i></i>'.repeat(first.getDay())}${days.join('')}</div>
       <div class="calendar-date-tools">
         <button type="button" class="text-link" data-reset>วันนี้</button>
@@ -2742,8 +2742,8 @@ const renderSubjectsList = () => {
   };
   grid.innerHTML = rows.map(({ subject: s, result: r, grade: g }, idx) => {
     const dragHandle = isReorderMode ? `<span class="course-reorder">
-      <button type="button" data-move="-1" aria-label="เลื่อน ${escapeHTML(s.name)} ขึ้น" ${idx === 0 ? 'disabled' : ''}>↑</button>
-      <button type="button" data-move="1" aria-label="เลื่อน ${escapeHTML(s.name)} ลง" ${idx === subjects.length - 1 ? 'disabled' : ''}>↓</button>
+      <button type="button" data-move="-1" aria-label="เลื่อน ${escapeHTML(s.name)} ขึ้น" ${idx === 0 ? 'disabled' : ''}><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+      <button type="button" data-move="1" aria-label="เลื่อน ${escapeHTML(s.name)} ลง" ${idx === subjects.length - 1 ? 'disabled' : ''}><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button>
     </span>` : '';
     const reorderClass = isReorderMode ? (typeof Sortable==='function'?' is-reordering can-drag':' is-reordering') : '';
     const cardTag = isReorderMode ? 'div' : 'button';
@@ -5827,7 +5827,7 @@ const drawNavSettings=()=>{
     check.disabled=index<0&&navDraft.length>=5||index>=0&&navDraft.length<=2;
     check.onchange=()=>{navDraft=check.checked?[...navDraft,name]:navDraft.filter(x=>x!==name);drawNavSettings();};
     label.append(check,document.createTextNode(navNames[name]));row.append(label);
-    for(const delta of [-1,1]){const b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.textContent=delta<0?'↑':'↓';b.setAttribute('aria-label',(delta<0?'เลื่อนขึ้น ':'เลื่อนลง ')+navNames[name]);b.disabled=index<0||index+delta<0||index+delta>=navDraft.length;b.onclick=()=>{[navDraft[index],navDraft[index+delta]]=[navDraft[index+delta],navDraft[index]];drawNavSettings();};row.append(b);}
+    for(const delta of [-1,1]){const b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.innerHTML=delta<0?'<svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>':'<svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>';b.setAttribute('aria-label',(delta<0?'เลื่อนขึ้น ':'เลื่อนลง ')+navNames[name]);b.disabled=index<0||index+delta<0||index+delta>=navDraft.length;b.onclick=()=>{[navDraft[index],navDraft[index+delta]]=[navDraft[index+delta],navDraft[index]];drawNavSettings();};row.append(b);}
     list.append(row);
   }
   document.getElementById('nav-settings-status').textContent=navDraft.length+' / 5 เมนู';
