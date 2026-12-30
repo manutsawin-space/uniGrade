@@ -19,6 +19,17 @@
   .assistant-user-message,.assistant-reply { padding:12px 15px; border-radius:20px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; line-height:1.7; min-width:0; max-width:min(85%,580px); }
   .assistant-user-message { background:var(--blue-action); color:var(--on-action); border-end-end-radius:6px; }
   .assistant-reply { background:var(--paper); border:1px solid var(--border); color:var(--ink); border-end-start-radius:6px; }
+  .assistant-thinking-bubble { display:flex; align-items:center; gap:8px; color:var(--ink2); font-size:13px; }
+  .assistant-typing-dots { display:inline-flex; align-items:center; gap:4px; flex-shrink:0; }
+  .assistant-typing-dots i { width:5px; height:5px; background:currentColor; border-radius:50%; }
+  @media(prefers-reduced-motion:no-preference) {
+    .assistant-typing-dots i { animation:assistant-typing 900ms ease-in-out infinite; }
+    .assistant-typing-dots i:nth-child(2) { animation-delay:120ms; }
+    .assistant-typing-dots i:nth-child(3) { animation-delay:240ms; }
+    @keyframes assistant-typing { 0%,60%,100% { opacity:.45; translate:0 0; } 30% { opacity:1; translate:0 -3px; } }
+  }
+  .assistant-answer-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; white-space:normal; }
+  #view-assistant .assistant-answer-actions button { min-height:44px; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
   .assistant-start { display:grid; gap:10px; justify-items:center; text-align:center; padding:32px 12px 18px; min-width:0; }
   .assistant-start p { max-width:380px; font-size:14px; }
   .assistant-hero-mascot { width:112px; height:112px; object-fit:contain; }

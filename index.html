@@ -73,7 +73,7 @@
 <link rel="stylesheet" href="zaki-dock.css?v=4">
 <link rel="stylesheet" href="interaction.css?v=11">
 <link rel="stylesheet" href="motion.css?v=5">
-<link rel="stylesheet" href="assistant.css?v=3">
+<link rel="stylesheet" href="assistant.css?v=4">
 </head>
 <body>
 
@@ -720,14 +720,18 @@
           <div id="assistant-history" class="assistant-history"></div>
           <div class="assistant-start" id="assistant-welcome">
             <img class="assistant-hero-mascot" src="assets/bluda.webp" width="112" height="112" alt="บลูด้า วาฬสีฟ้า">
-            <h3>สวัสดี! บลูด้าเอง 🐋</h3><p>อยากเพิ่มวิชา บันทึกคะแนน หรือจัดเกณฑ์คะแนนอะไร พิมพ์หรือพูดบอกได้เลยนะ</p>
+            <h3>สวัสดี! บลูด้าเอง 🐋</h3><p>ถามเรื่องเกรด งาน หรือวิธีใช้ UniGrade ได้เลย บลูด้าช่วยเพิ่มข้อมูลให้ด้วยนะ</p>
             <div class="assistant-examples">
+              <button type="button" data-assistant-example="GPA ตอนนี้เท่าไหร่">ดู GPA</button>
+              <button type="button" data-assistant-example="งานที่ใกล้ถึง">งานใกล้ถึง</button>
+              <button type="button" data-assistant-example="ช่วยอะไรได้บ้าง">ถามวิธีใช้</button>
               <button type="button" data-assistant-example="เพิ่มวิชา OOP 3 หน่วยกิต">เพิ่มวิชาใหม่</button>
               <button type="button" data-assistant-example="OOP กลางภาค 24/30">บันทึกคะแนน</button>
               <button type="button" data-assistant-example="OOP กลางภาค ยังไม่ได้คะแนน">สร้างรายการรอคะแนน</button>
             </div>
           </div>
           <div id="assistant-turns" class="assistant-history" role="log" aria-live="polite" aria-relevant="additions"></div>
+          <div class="assistant-message from-bluda" id="assistant-thinking" role="status" aria-live="polite" hidden><img src="assets/bluda.webp" alt="" width="32" height="32"><div class="assistant-reply assistant-thinking-bubble"><span>บลูด้ากำลังตรวจข้อมูล</span><span class="assistant-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>
           <div id="assistant-preview" aria-label="ตรวจและแก้ไขรายการก่อนบันทึก"></div>
           <p id="assistant-status" role="status" aria-live="polite"></p>
           <div class="assistant-actions assistant-confirm-actions"><button class="btn btn-outline" type="button" id="assistant-discard" hidden>ยกเลิก</button><button class="btn btn-accent" type="button" id="assistant-confirm" hidden disabled>ยืนยันบันทึก</button><button class="btn btn-outline" type="button" id="assistant-undo" hidden>ย้อนกลับชุดล่าสุด</button></div>
@@ -1275,7 +1279,7 @@
 <script type="module" src="liquid-glass.js?v=10"></script>
 <script type="module" src="zaki-dock.js?v=5"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-93');
+  import('./app.js?v=pwa-studio-94');
 </script>
 </body>
 </html>

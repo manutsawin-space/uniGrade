@@ -3730,6 +3730,22 @@ const availableScenarioGrades = s => {
   const low=scoreToGrade(earned,s).gp, high=scoreToGrade(Math.min(100,earned+100-progress.assessed),s).gp;
   return GRADES.filter(g=>GP[g]>=low && GP[g]<=high);
 };
+// Shared planning calculation for Goals and the read-only Assistant.
+const computeGoalPlan = (scope,requestedGoal) => {
+  const subjects=getSubjects();
+  const currentTarget = requestedGoal ?? (scope==='cum' ? appData.gpaxTarget ?? appData.gpaTarget ?? 3 : termGoal(getTerm()));
+  const locks = getTerm().forecastGrades || {};
+  const finished=calcTermGPA(getTerm());
+  let fixedCredits=finished.credits, fixedPoints=(finished.gpa ?? 0)*fixedCredits;
+  if(scope==='cum') for(const term of appData.terms) if(term.id!==currentTermId){
+    const result=calcTermGPA(term);fixedCredits+=result.credits;fixedPoints+=(result.gpa ?? 0)*result.credits;
+  }
+  const rem=subjects.filter(s=>!excludedFromGpa(s)&&!isFinalized(s)&&s.credits>0);
+  const remCr=rem.reduce((n,s)=>n+s.credits,0);
+  const rows=rem.map(s=>({id:s.id,credits:s.credits,allowed:availableScenarioGrades(s),lock:locks[s.id]}));
+  const result=buildGpaPlans({fixedCredits,fixedPoints,courses:rows,goal:currentTarget,gradePoints:GP});
+  return {currentTarget,locks,fixedCredits,fixedPoints,rem,remCr,rows,result};
+};
 const renderTargetView = () => {
   const subjects = getSubjects();
   const targetSummary = document.getElementById('target-summary-box');
@@ -3740,17 +3756,7 @@ const renderTargetView = () => {
     return;
   }
   targetRangeOwner = dataKey(); targetRangeTerm = currentTermId;
-  const currentTarget = goalScope==='cum' ? appData.gpaxTarget ?? appData.gpaTarget ?? 3 : termGoal(getTerm());
-  const locks = getTerm().forecastGrades || {};
-  const finished=calcTermGPA(getTerm());
-  let fixedCredits=finished.credits, fixedPoints=(finished.gpa ?? 0)*fixedCredits;
-  if(goalScope==='cum') for(const term of appData.terms) if(term.id!==currentTermId){
-    const result=calcTermGPA(term);fixedCredits+=result.credits;fixedPoints+=(result.gpa ?? 0)*result.credits;
-  }
-  const rem=subjects.filter(s=>!excludedFromGpa(s)&&!isFinalized(s)&&s.credits>0);
-  const remCr=rem.reduce((n,s)=>n+s.credits,0);
-  const rows=rem.map(s=>({id:s.id,credits:s.credits,allowed:availableScenarioGrades(s),lock:locks[s.id]}));
-  const result=buildGpaPlans({fixedCredits,fixedPoints,courses:rows,goal:currentTarget,gradePoints:GP});
+  const {currentTarget,locks,fixedCredits,fixedPoints,rem,remCr,rows,result}=computeGoalPlan(goalScope);
   const hasSubjects=subjects.length>0;
   const hasUnassessed=subjects.some(s=>!isFinalized(s)&&!excludedFromGpa(s));
   const format=x=>x===null?'–':x.toFixed(2);
@@ -5561,11 +5567,42 @@ window.addEventListener('storage',event=>{if(event.key?.startsWith('st_draft:v1:
 // Assistant uses the same owner-scoped, local-first Firestore document as the
 // rest of the app. Only explicit confirmation writes grades and chat history.
 const assistantContext = () => ({
-  owner:dataKey(),termId:currentTermId,subjects:getSubjects(),
-  history:appData.assistantHistory||[],guest:storageGet('guest_mode')==='true',
+  owner:dataKey()===dataOwner?dataOwner:null,termId:currentTermId,subjects:dataKey()===dataOwner?getSubjects():[],
+  history:dataKey()===dataOwner?appData.assistantHistory||[]:[],guest:storageGet('guest_mode')==='true',
   hidden:document.documentElement.classList.contains('hide-grades'),
   signature:JSON.stringify(appData)
 });
+const assistantRead = () => {
+  const c=assistantContext();
+  if(!c.owner||c.hidden)return {owner:null,hidden:true,subjects:[]};
+  return {owner:c.owner,hidden:false,subjects:c.subjects.map(({id,name,regCode,credits})=>({id,name,regCode,credits})),
+    summary:()=>({termName:getTerm().name,term:calcTermGPA(getTerm()),cum:calcCumGPA(),registered:c.subjects.reduce((n,s)=>n+Number(s.credits||0),0)}),
+    course:id=>{const s=c.subjects.find(s=>String(s.id)===String(id));if(!s)return null;const result=calcSubject(s);return {score:s.quickMode?null:result.score,grade:resultGrade(result.score,s).letter,finalized:isFinalized(s),quickMode:s.quickMode,items:(s.categories||[]).flatMap(cat=>cat.items.map(({name,score,maxScore,locked})=>({name,score,maxScore,locked})))};},
+    plan:(scope,goal)=>{const p=computeGoalPlan(scope,goal);return {...p.result,goal:p.currentTarget,courses:p.rem.map(({name})=>({name}))};},
+    schedule:mode=>{
+      const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(new Date());
+      const tomorrow=new Date(Date.parse(today+'T00:00:00+07:00')+86400000);
+      const nextDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(tomorrow);
+      let events;
+      if(mode==='overdue')events=getAllDeadlines().filter(e=>!e.completed&&e.dl<today);
+      else if(mode==='today'||mode==='tomorrow'){
+        const day=mode==='today'?today:nextDay;
+        events=[...getAllDeadlines().filter(e=>!e.completed&&e.dl===day),...(appData.calendar?.events||[]).filter(e=>calendarEventContainsDay(e,day)).map(e=>({...e,source:'reg'}))];
+      }else events=getStudySchedule();
+      return events.map(e=>({date:dateLabel(e.dl?e.dl+'T00:00:00+07:00':e.start,true),title:e.source==='reg'?e.title+' (REG)':e.item+' · '+e.subj}));
+    }
+  };
+};
+const assistantNavigate = (action,owner,termId) => {
+  const c=assistantContext();
+  if(!c.owner||c.owner!==owner||c.hidden||c.termId!==termId)return false;
+  const pages=['dashboard','subjects','targets','calendar','analytics','settings'];
+  if(pages.includes(action.id)){switchView(action.id);return true;}
+  if(action.id==='subject'){const s=c.subjects.find(s=>String(s.id)===String(action.courseId));if(!s)return false;switchView('subject',s.id);return true;}
+  const routes={pdf:()=>document.getElementById('btn-export-pdf').click(),share:()=>document.getElementById('btn-share').click(),calendarExport:()=>window.openCalendarExport(),data:()=>openModal('settings-data-page'),reg:()=>openModal('settings-reg-page'),nav:()=>window.openNavSettings(),account:()=>openModal('settings-account-page'),terms:()=>openModal('settings-term-page'),theme:()=>document.getElementById('btn-theme-toggle-modal').click(),privacy:()=>document.getElementById('btn-hide-grades-settings').click(),install:()=>openModal('pwa-install-modal'),assistant:()=>{}};
+  if(!Object.hasOwn(routes,action.id))return false;
+  routes[action.id]();return true;
+};
 const assistantCommit = (rows,ctx) => {
   const c=assistantContext();
   if(!c.owner||c.owner!==dataOwner||c.owner!==ctx.owner||c.termId!==ctx.termId||c.signature!==ctx.signature||c.hidden||syncConflict||tabConflictKey===c.owner)
@@ -5589,7 +5626,7 @@ const assistantUndo = undo => {
   appData=previous;bustCache();return {ok:true,message:'ย้อนกลับชุดล่าสุดแล้ว'};
 };
 const assistantUI=mountAssistant(document.getElementById('view-assistant'),{
-  context:assistantContext,owner:dataKey,subjects:getSubjects,commit:assistantCommit,undo:assistantUndo,
+  context:assistantContext,owner:()=>dataKey()===dataOwner?dataOwner:null,subjects:()=>dataKey()===dataOwner?getSubjects():[],read:assistantRead,navigate:assistantNavigate,commit:assistantCommit,undo:assistantUndo,
   clearHistory:done=>{const owner=dataKey();showConfirm('ล้างประวัติ Assistant?','ลบเฉพาะประวัติข้อความ ไม่ลบรายวิชาหรือคะแนน','warn',()=>{
     if(!dataKey()||dataKey()!==owner||dataKey()!==dataOwner||document.documentElement.classList.contains('hide-grades'))return;
     const previous=appData.assistantHistory;appData.assistantHistory=[];
