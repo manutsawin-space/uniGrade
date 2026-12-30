@@ -2,7 +2,7 @@ import {routes} from './coach-routing.mjs';
 // Fetch-native HTTP boundary, shared by the Pages route and mock tests.
 // No credentials, request body, or provider response body is logged.
 const LIMIT=250000;
-const json=(status,body,headers={})=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, private','X-UniGrade-AI':'native-3','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff',...headers}});
+const json=(status,body,headers={})=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, private','X-UniGrade-AI':'native-4','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff',...headers}});
 async function limitedJson(request){
  const size=Number(request.headers.get('content-length')||0);
  if(size>LIMIT)throw Object.assign(new Error('ข้อมูลมากเกินไป กรุณาเลือกทีละเทอม'),{status:413});
@@ -11,8 +11,7 @@ async function limitedJson(request){
  try{for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>LIMIT){await reader.cancel();throw Object.assign(new Error('ข้อมูลมากเกินไป กรุณาเลือกทีละเทอม'),{status:413});}text+=decoder.decode(value,{stream:true});}}finally{reader.releaseLock();}
  return JSON.parse(text+decoder.decode());
 }
-export function createGeminiPagesHandler({load,now=Date.now}){
- const rates=new Map();
+export function createGeminiPagesHandler({load}){
  return async ({request,env={}})=>{
    const configured=typeof env.GOOGLE_GENERATIVE_AI_API_KEY==='string'&&!!env.GOOGLE_GENERATIVE_AI_API_KEY.trim();
    const available=routes(env,'auto');
@@ -30,17 +29,6 @@ export function createGeminiPagesHandler({load,now=Date.now}){
      const parsed=(chat?chatInput:coachInput).safeParse(body);if(!parsed.success)return json(400,{error:chat?'ตรวจข้อความแล้วลองใหม่': 'ตรวจข้อมูลรายวิชา ชั่วโมงอ่านหนังสือ และขอบเขตการวิเคราะห์อีกครั้ง'});
      const models=routes(env,body.coachProvider,parsed.data.search&&searchAvailable);
      if(!models.length)return json(503,{error:'ผู้ให้บริการที่เลือกยังไม่พร้อม กรุณาเปลี่ยนตัวเลือกหรือปิดการค้นเว็บ',code:'AI_NOT_CONFIGURED'});
-     const time=now();for(const [key,bucket] of rates)if(bucket.until<=time)rates.delete(key);
-     const ip=request.headers.get('CF-Connecting-IP')||'unknown';
-     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip));
-     const key=(chat?'chat:':'plan:')+Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
-     const bucket=rates.get(key)||{count:0,last:0,until:time+3600000};
-     const gap=chat?1500:60000,limit=chat?60:10;
-     if((bucket.count&&time-bucket.last<gap)||bucket.count>=limit||rates.size>=10000){
-       const seconds=Math.max(1,Math.ceil((bucket.count>=limit?bucket.until-time:gap)/1000));
-       return json(429,{error:'ลองอีกครั้งใน '+seconds+' วินาที'},{'Retry-After':String(seconds)});
-     }
-     bucket.count++;bucket.last=time;rates.set(key,bucket);
      const result=await (chat?generateChat:generateCoachReport)(parsed.data,{models,env:{AI:env.AI,GROQ_API_KEY:env.GROQ_API_KEY},signal:request.signal,apiKey:env.GOOGLE_GENERATIVE_AI_API_KEY?.trim(),modelId:env.GEMINI_MODEL||'gemini-3.6-flash',searchEnabled:searchAvailable});
      return json(200,result);
    }catch(e){

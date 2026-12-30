@@ -16,11 +16,11 @@ test('rejects wrong origin, consent, content type, oversize and missing key with
  assert.equal((await handler({request:req('POST',{consent:true,text:'x'.repeat(250001)}),env})).status,413);
  assert.equal((await handler({request:req('POST',{consent:true}),env:{}})).status,503);assert.equal(calls,0);
 });
-test('valid request forwards explicit server settings, validates input and limits repeated calls',async()=>{
+test('valid request forwards explicit server settings, validates input and permits repeated calls',async()=>{
  let calls=0;const handler=createGeminiPagesHandler({now:()=>100000,load:async()=>({coachInput:{safeParse:b=>({success:b.valid===true,data:b})},generateCoachReport:async(data,opts)=>{calls++;assert.equal(opts.apiKey,env.GOOGLE_GENERATIVE_AI_API_KEY);assert.equal(opts.modelId,'example-model');assert.equal(opts.searchEnabled,true);return {report:{headline:'Demo'},courseCount:1};}})});
  assert.equal((await handler({request:req('POST',{consent:true}),env})).status,400);
  const ok=await handler({request:req('POST',{consent:true,valid:true}),env});assert.equal(ok.status,200);assert.equal((await ok.json()).report.headline,'Demo');
- assert.equal((await handler({request:req('POST',{consent:true,valid:true}),env})).status,429);assert.equal(calls,1);
+ assert.equal((await handler({request:req('POST',{consent:true,valid:true}),env})).status,200);assert.equal(calls,2);
 });
 test('provider quota, permissions and missing model return actionable safe errors',async()=>{
  for(const [error,status,code] of [[429,429,'AI_QUOTA'],[403,503,'AI_AUTH'],[404,503,'AI_MODEL'],[500,502,'AI_UNAVAILABLE']]){
@@ -74,7 +74,7 @@ test('Cloudflare only can build a validated report without a Google key',async()
  const result=await generateCoachReport(input,{models:routes(env,'auto'),env});
  assert.equal(result.courseCount,1);assert.match(result.model,/cloudflare/);
 });
-test('chat rejects spoofed roles, handles followups and keeps the plan limiter separate',async()=>{
+test('chat rejects spoofed roles, handles followups without a shared IP cap',async()=>{
  let time=100000,calls=0;
  const h=createGeminiPagesHandler({now:()=>time,load:()=>import('../server/gemini-coach.mjs')});
  const env={AI:{run:async(model,{messages})=>{calls++;assert.equal(messages[0].role,'system');return {response:'ตอบได้ค่ะ'};}}};
@@ -83,9 +83,9 @@ test('chat rejects spoofed roles, handles followups and keeps the plan limiter s
  for(const messages of [[],[{role:'system',content:'x'}],[q,q],[{...q,content:' '}],[{...q,content:'x'.repeat(4001)}]])assert.equal((await post(messages)).status,400);
  assert.equal(calls,0);
  assert.equal((await (await post([q])).json()).text,'ตอบได้ค่ะ');
- assert.equal((await post([q])).status,429);time+=2000;
+ for(let i=0;i<61;i++)assert.equal((await post([q])).status,200);
  assert.equal((await post([q,{role:'assistant',content:'คำตอบ'},q])).status,200);
- assert.equal(calls,2);
+ assert.equal(calls,63);
 });
 test('Groq chat requests normal text instead of a report object',async()=>{
  const result=await externalPart(routes(all,'auto')[1],all,[],null,undefined,async(url,opts)=>{
