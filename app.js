@@ -5537,6 +5537,24 @@ window.addEventListener('storage',event=>{if(event.key?.startsWith('st_draft:v1:
 
 // Assistant uses the same owner-scoped, local-first Firestore document as the
 // rest of the app. Only explicit confirmation writes grades and chat history.
+import {prepareAction} from './bluda-actions.js';
+function learningContext(){
+  const c=assistantContext();
+  if(!c.owner||c.hidden)throw Error('ไม่สามารถเข้าถึงข้อมูลได้');
+  return JSON.stringify({
+    today:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(new Date()),
+    name:appData.profileName||(!c.guest&&auth?.currentUser?.displayName)||'',
+    currentTermId, cumulative:calcCumGPA(), gpaxTarget:appData.gpaxTarget,
+    terms:appData.terms.map(t=>({id:t.id,name:t.name,gpaTarget:termGoal(t),result:calcTermGPA(t),
+      forecasts:t.forecastGrades,subjects:t.subjects.map(s=>{
+        const result=calcSubject(s);
+        return {...s,finalized:isFinalized(s),score:s.quickMode?null:result.score,
+          grade:s.quickMode?s.quickGrade:resultGrade(result.score,s).letter};
+      })})),
+    calendar:appData.calendar?.events?.map(({title,start,end})=>({title,start,end})),
+    navigation:appData.mobileNav
+  });
+}
 const assistantContext = () => ({
   owner:dataKey()===dataOwner?dataOwner:null,termId:currentTermId,subjects:dataKey()===dataOwner?getSubjects():[],
   history:dataKey()===dataOwner?appData.assistantHistory||[]:[],guest:storageGet('guest_mode')==='true',
@@ -5573,18 +5591,17 @@ const assistantNavigate = (action,owner,termId) => {
   const pages=['dashboard','subjects','targets','calendar','analytics','settings'];
   if(pages.includes(action.id)){switchView(action.id);return true;}
   if(action.id==='subject'){const s=c.subjects.find(s=>String(s.id)===String(action.courseId));if(!s)return false;switchView('subject',s.id);return true;}
-  const routes={pdf:()=>document.getElementById('btn-export-pdf').click(),share:()=>document.getElementById('btn-share').click(),calendarExport:()=>window.openCalendarExport(),data:()=>openModal('settings-data-page'),reg:()=>openModal('settings-reg-page'),nav:()=>window.openNavSettings(),account:()=>openModal('settings-account-page'),terms:()=>openModal('settings-term-page'),theme:()=>document.getElementById('btn-theme-toggle-modal').click(),privacy:()=>document.getElementById('btn-hide-grades-settings').click(),install:()=>openModal('pwa-install-modal'),assistant:()=>{}};
+  const routes={profile:()=>window.openStudentProfile(),importGrades:()=>window.openBuuImport(),createCourse:()=>window.openCourseCreate(),guide:()=>window.openInfoTab(),finder:()=>window.showFinder(),pdf:()=>document.getElementById('btn-export-pdf').click(),share:()=>document.getElementById('btn-share').click(),calendarExport:()=>window.openCalendarExport(),data:()=>openModal('settings-data-page'),reg:()=>openModal('settings-reg-page'),nav:()=>window.openNavSettings(),account:()=>openModal('settings-account-page'),terms:()=>openModal('settings-term-page'),theme:()=>document.getElementById('btn-theme-toggle-modal').click(),privacy:()=>document.getElementById('btn-hide-grades-settings').click(),install:()=>openModal('pwa-install-modal'),assistant:()=>{}};
   if(!Object.hasOwn(routes,action.id))return false;
   routes[action.id]();return true;
 };
-const assistantCommit = (rows,ctx) => {
+const assistantCommit = (rows,ctx,prepared=null) => {
   const c=assistantContext();
   if(!c.owner||c.owner!==dataOwner||c.owner!==ctx.owner||c.termId!==ctx.termId||c.signature!==ctx.signature||c.hidden||syncConflict||tabConflictKey===c.owner)
     return {ok:false,message:'ข้อมูลหรือบัญชีเปลี่ยนแล้ว กรุณาตรวจคำสั่งใหม่'};
   try {
-    const nextSubjects=buildSmartChanges(rows,getTerm(),{generateId,newCourseCategories,normalizeSubject,scoreProgress});
-    const before=c.signature, next=JSON.parse(before);
-    next.terms.find(t=>t.id===c.termId).subjects=nextSubjects;
+    const before=c.signature, next=prepared?.next??JSON.parse(before);
+    if(!prepared)next.terms.find(t=>t.id===c.termId).subjects=buildSmartChanges(rows,getTerm(),{generateId,newCourseCategories,normalizeSubject,scoreProgress});
     const reply='บลูด้าบันทึกให้แล้ว '+rows.length+' รายการค่ะ';
     next.assistantHistory=normalizeAssistantHistory([...(next.assistantHistory||[]),{text:ctx.text,reply,at:Date.now(),messages:[...(Array.isArray(ctx.messages)?ctx.messages:[]),{role:'assistant',text:reply}]}]);
     if(!syncSizeOK(JSON.stringify(next)))return {ok:false,message:'ข้อมูลใหญ่เกินขนาดการซิงก์ กรุณาสำรองและล้างประวัติก่อน'};
@@ -5600,6 +5617,9 @@ const assistantUndo = undo => {
   appData=previous;bustCache();return {ok:true,message:'ย้อนกลับชุดล่าสุดแล้ว'};
 };
 const assistantUI=mountAssistant(document.getElementById('view-assistant'),{
+  learningContext,
+  prepare:(a,c)=>prepareAction(a,c,{plan:assistantRead().plan,normalizeSubject,newCourseCategories,generateId,GRADES,calcTermGPA,scoreProgress,isCalendarDate}),
+  apply:(prepared,c)=>assistantCommit([prepared.summary],{...c,text:prepared.summary},prepared),
   get:storageGet,set:storageSet,remove:storageRemove,
   status:async()=>{const res=await fetch('/api/ai/analyze',{cache:'no-store'});return res.json();},
   async request(body,signal){

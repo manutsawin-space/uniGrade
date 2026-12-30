@@ -164,3 +164,15 @@
   }
   @media(max-height:540px){#main-app #view-assistant {height:auto;} #view-assistant .assistant-hero-mascot{display:none}}
 }
+
+#view-assistant :is(.assistant-composer,.assistant-conversation,.assistant-history,#assistant-turns,.assistant-input-row,.assistant-message,.assistant-answer-actions,.bluda-tools) {
+  box-sizing:border-box; min-width:0; max-width:100%; grid-template-columns:minmax(0,1fr);
+}
+#view-assistant :is(.assistant-reply,.assistant-user-message,.assistant-answer-actions button,#assistant-scope-label) {
+  box-sizing:border-box; min-width:0; white-space:pre-wrap; overflow-wrap:anywhere;
+}
+#view-assistant .assistant-composer #assistant-input {
+  box-sizing:border-box; min-width:0!important; width:100%!important; max-width:100%; overflow-wrap:anywhere; overflow-y:auto;
+}
+#view-assistant .bluda-tools #assistant-model { min-width:0!important; text-overflow:ellipsis; }
+#view-assistant :is(.bluda-tools,.assistant-answer-actions) {flex-wrap:wrap;}

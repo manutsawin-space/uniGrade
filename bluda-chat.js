@@ -11,7 +11,7 @@ export function weeklyHours(text){
 export function chatMessages(pairs,text){
  return [...pairs.slice(-5).flatMap(([q,a])=>[{role:'user',content:q.slice(0,4000)},{role:'assistant',content:a.slice(0,4000)}]),{role:'user',content:text.slice(0,4000)}];
 }
-export function createChat({$,host,say,ask,scroll,isEditing,clear}){
+export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast}){
  const model=$('assistant-model'),input=$('assistant-input'),scope=$('assistant-course'),stop=$('assistant-stop');
  let session=null,plan=null,pending=null,active=null,pairs=[],lastMenu=null,lookup=0,search=false;
  const context=()=>host.context();
@@ -67,13 +67,13 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear}){
  }
  function respond(text){say(text);scroll();}
  function confirmConsent(kind,run){
-   const c=context(),key=grantKey(c,kind);
+   const c=context(),key=grantKey(c,kind==='chat'?'learning-v2':kind);
    if(model.value==='local'){cancel();respond('เลือกโมเดล AI ใต้ช่องพิมพ์ก่อนนะ ตอนนี้ใช้เฉพาะข้อมูลในเครื่อง');return;}
    if(host.get(key)==='yes'){run();return;}
-   const explain=kind==='chat'?'ข้อความนี้และบทสนทนา AI ล่าสุดไม่เกิน 5 คู่ในแชทนี้ ไม่แนบข้อมูลบัญชีหรือคะแนนจากแอปอัตโนมัติ':'รายวิชา คะแนน งาน เป้าหมาย เวลาว่าง และประวัติเกรดที่บันทึกไว้ รวมถึงโน้ตเฉพาะเมื่อเลือกแนบ';
+   const explain=kind==='chat'?'ข้อความนี้และบทสนทนา AI ล่าสุดไม่เกิน 5 คู่ในแชทนี้ พร้อมชื่อ โปรไฟล์การเรียนทุกเทอม รายวิชา เกรด คะแนน โน้ต งาน วันสอบ ปฏิทิน เป้าหมาย และเมนูที่ตั้งไว้ทุกครั้งที่แชท':'รายวิชา คะแนน งาน เป้าหมาย เวลาว่าง และประวัติเกรดที่บันทึกไว้ รวมถึงโน้ตเฉพาะเมื่อเลือกแนบ';
    const accept=()=>{if(!allowed(c)){cancel();return;}host.set(key,'yes');pending=null;run();};
    pending=accept;$('assistant-exit').hidden=false;
-   choices('อนุญาตให้ส่ง'+explain+' ไปยัง '+provider()+' ไหม? จำสิทธิ์สำหรับโหมดนี้ในอุปกรณ์นี้ ถอนสิทธิ์ได้จากเมนูแชท',[['อนุญาตและส่ง',accept],['ยกเลิก',exit]]);
+   choices('อนุญาตให้ส่ง'+explain+' ไปยัง '+provider()+' ไหม? จำสิทธิ์สำหรับโหมดนี้ในอุปกรณ์นี้ ถอนสิทธิ์ได้จากเมนูแชท',[['อนุญาตและส่ง',accept],...(kind==='chat'?[['ส่งเฉพาะคำถามนี้',()=>{pending=null;run(false);}]]:[]),['ยกเลิก',exit]]);
  }
  function exit(){cancel();respond('ยกเลิกแล้ว ถามเรื่องอื่นต่อได้เลย');}
  async function request(body,onResult,retry){
@@ -92,9 +92,29 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear}){
    }
  }
  function chat(text){
-   confirmConsent('chat',()=>request({kind:'chat',messages:chatMessages(pairs,text)},data=>{
+   confirmConsent('chat',(share=true)=>request({kind:'chat',messages:chatMessages(share?pairs:[],text),...(share?{learning:host.learningContext()}:{})},(data,c)=>{
+     const raw=data.text?.trim().replace(/^```(?:json)?\s*|\s*```$/gi,'');
+     if(share&&raw?.startsWith('{')){
+       const a=JSON.parse(raw);
+       if(a.op==='undo'){undoLast();return;}
+       if(a.op==='navigate'){
+         const id=a.values?.page;
+         if(!['dashboard','subjects','targets','calendar','analytics','settings','subject','profile','importGrades','createCourse','guide','finder','pdf','share','calendarExport','data','reg','nav','account','terms','install','coachHistory'].includes(id))throw Error('ไม่พบหน้านี้');
+         choices('เปิดหน้า '+id+' ไหม?', [['เปิด',()=>host.navigate({id,courseId:a.courseId},c.owner,c.termId)],['ยกเลิก',exit]]);
+         return;
+       }
+       const prepared=host.prepare(a,c);
+       if(prepared.answer){respond(prepared.answer);return;}
+       choices('ตรวจสอบก่อนบันทึก\n'+prepared.summary,[
+         [a.op.startsWith('delete')?'ยืนยันลบ':'ยืนยันบันทึก',()=>{
+           const result=host.apply(prepared,c);
+           if(result.ok)saved(result.undo);
+           respond(result.message);
+         }],['ยกเลิก',exit]]);
+       return;
+     }
      if(!data.text)throw Error('โมเดลไม่ได้ส่งคำตอบกลับมา');
-     pairs=[...pairs,[text,data.text]].slice(-5);
+     if(share)pairs=[...pairs,[text,data.text]].slice(-5);
      const bubble=say(data.text).querySelector('.assistant-reply');
      const source=document.createElement('small');source.className='bluda-source';source.textContent=data.model;bubble.append(source);
    },()=>chat(text)));
@@ -205,7 +225,7 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear}){
  };
  $('assistant-revoke').onclick=()=>{
    const c=context();if(!c.owner)return;
-   for(const value of Object.keys(labels))for(const type of ['chat','plan'])host.remove(c.owner+':bluda-v1:'+type+':'+value);
+   for(const value of Object.keys(labels))for(const type of ['chat','learning-v2','plan'])host.remove(c.owner+':bluda-v1:'+type+':'+value);
    cancel();pairs=[];respond('ถอนสิทธิ์ส่งข้อมูลให้ AI ทุกโมเดลในอุปกรณ์นี้แล้ว');
  };
  $('assistant-new').onclick=()=>{if(!isEditing()){cancel();pairs=[];clear();input.focus();}else respond('ตรวจรายการที่รอบันทึกก่อนเริ่มแชทใหม่');};
