@@ -33,7 +33,7 @@ test('render failure is visible and retry recovers without writing data',()=>{
   broken=false;el('workspace-retry').click();assert.equal(banner.hidden,true);assert.equal(retries,2);assert.equal(writes,0);
 });
 test('final shell uses matching versions of each changed runtime file',()=>{
-  for(const asset of ['desktop-settings.css?v=2','assistant.css?v=12','burapha.css?v=46','interaction.css?v=11','app.js?v=pwa-studio-99','access.css?v=7','motion.css?v=5','press-feedback.js?v=3','zaki-dock.css?v=4','zaki-dock.js?v=5']){
+  for(const asset of ['desktop-settings.css?v=3','assistant.css?v=13','burapha.css?v=47','interaction.css?v=12','app.js?v=pwa-studio-100','access.css?v=7','motion.css?v=6','press-feedback.js?v=3','zaki-dock.css?v=4','zaki-dock.js?v=5']){
     assert.ok(html.includes(asset));assert.ok(shell.includes('./'+asset));
   }
 });
@@ -68,7 +68,7 @@ test('resume score shortcut separates its action from the possibly long course n
   assert.match(source,/const resumeCourse=!gradesHidden&&lastScoreCourse\?\.owner===owner&&lastScoreCourse.termId===term.id/);
 });
 test('goal input presents the numeric value, scale, submit and presets as one control',()=>{
-  assert.match(source,/class="goal-input-panel"[\s\S]*?class="goal-value-control" for="target-gpa-exact"[\s\S]*?id="target-gpa-exact"[^>]*min="0" max="4" step="0.01"[\s\S]*?class="target-scale">\/ 4.00<\/small><\/label><button[^>]*type="submit">คำนวณ/);
+  assert.match(source,/class="goal-input-panel"[\s\S]*?class="goal-value-control"[\s\S]*?id="target-gpa-exact"[^>]*min="0" max="4" step="0.01"[\s\S]*?class="target-scale">\/ 4.00<\/small><\/div><button[^>]*type="submit">คำนวณ/);
   assert.match(source,/class="gpa-presets" role="group" aria-label="เป้าหมายที่ใช้บ่อย"/);
   assert.match(css,/\.goal-input-panel \.gpa-presets\s*\{[\s\S]*?grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
   assert.match(css,/\.goal-input-panel \.gpa-presets button\[aria-pressed=true\]\s*\{[\s\S]*?background:var\(--paper\)/);
@@ -100,7 +100,7 @@ test('login preserves authentication IDs and keeps legal links outside the card'
 
 test('motion covers semantic controls, native fields, switches and dynamic forms without touching the glass dock',()=>{
   const motion=fs.readFileSync('motion.css','utf8'), press=fs.readFileSync('press-feedback.js','utf8');
-  assert.ok(html.indexOf('motion.css?v=5')>html.indexOf('interaction.css?v=11'));
+  assert.ok(html.indexOf('motion.css?v=6')>html.indexOf('interaction.css?v=12'));
   for(const name of ['button','a[href]','summary','select','textarea','input:not([type=hidden])','[contenteditable=true]','[role=tab]','[role=switch]','[role=checkbox]','[role=radio]','[role=menuitem]','[role=option]'])assert.ok(motion.includes(name),name);
   assert.match(motion,/input\[role=switch\]::after\s*\{\s*transition:left/);
   assert.match(motion,/prefers-reduced-motion:reduce[\s\S]*?transition:none!important; scale:none!important/);

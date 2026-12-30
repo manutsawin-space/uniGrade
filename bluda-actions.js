@@ -76,7 +76,7 @@ export function prepareAction(action,ctx,api) {
     check(v.name && number(v.credits,0,20) && term.subjects.length<500 && !term.subjects.some(o=>o.name.trim()===v.name.trim()));
     if('regCode' in v)check(/^\d{6,12}$/.test(v.regCode)&&!term.subjects.some(o=>o.regCode===v.regCode));
     if('quickGrade' in v)check([...api.GRADES,'S','U','W','I','P','NP','AU','IP','V','T'].includes(v.quickGrade));
-    if('goalGrade' in v)check(api.GRADES.includes(v.goalGrade));
+    if('goalGrade' in v)check(api.GRADES.includes(v.goalGrade)&&v.goalGrade!=='F');
     if('note' in v)check(typeof v.note==='string'&&v.note.length<=2000);
     term.subjects.push(api.normalizeSubject({...v,quickMode:!!v.quickGrade,categories:api.newCourseCategories()}));
     summary='เพิ่มวิชา '+v.name+' '+v.credits+' หน่วยกิต';
@@ -124,7 +124,7 @@ export function prepareAction(action,ctx,api) {
         summary+='ใช้เกรดตรงแทนคะแนนย่อย · ';
       }
       if('credits' in v)check(number(v.credits,0,20));
-      if('goalGrade' in v)check(api.GRADES.includes(v.goalGrade));
+      if('goalGrade' in v)check(api.GRADES.includes(v.goalGrade)&&v.goalGrade!=='F');
       Object.assign(s,v);summary+='แก้ไข '+Object.entries(v).map(([k,val])=>({name:'ชื่อ',credits:'หน่วยกิต',goalGrade:'เป้าหมาย',quickGrade:'เกรด',note:'โน้ต',quickMode:'โหมดเกรดตรง',regCode:'รหัสวิชา'})[k]+' '+val).join(' · ');
     }else{
       const cat=s.categories.find(x=>x.id===categoryId);

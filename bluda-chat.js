@@ -29,7 +29,7 @@ export function dailyUsage(storage,owner,kind='',now=new Date()){
 }
 export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast}){
  const model=$('assistant-model'),input=$('assistant-input'),scope=$('assistant-course'),stop=$('assistant-stop');
- let session=null,plan=null,pending=null,active=null,pairs=[],lastMenu=null,lookup=0,search=false;
+ let session=null,plan=null,pending=null,active=null,pairs=[],lastMenu=null,lookup=0,search=false,statusUnavailable=false;
  const context=()=>host.context();
  const providerQuotas=new Map();
  function showUsage(c){
@@ -37,11 +37,11 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
    panel.hidden=!c.owner||c.hidden;if(panel.hidden)return;
    const usage=dailyUsage(host,c.owner),used=usage.chat+usage.plan;
    const q=providerQuotas.get(c.owner+':'+model.value);
-   const live=q&&Date.now()-q.at<5*60*1000?q:null;
+   const live=q&&Number.isFinite(q.total)&&q.total>0&&Number.isFinite(q.remaining)&&q.remaining>=0&&q.remaining<=q.total&&Date.now()-q.at<5*60*1000?q:null;
    const meter=$('bluda-meter'),bar=meter.querySelector('progress'),providerBar=$('bluda-provider-meter');
    bar.hidden=providerBar.hidden=!live;
    if(live){for(const p of [bar,providerBar]){p.max=live.total;p.value=live.remaining;}}
-   const info=model.value==='local'?'ไม่ใช้โควตา AI':model.value==='cloudflare'?'ฟรี 10,000 Neurons/วัน · รีเซ็ต 07:00 น. เวลาไทย · ไม่ใช่จำนวนข้อความ':model.value==='google'?'โควตาตามโปรเจกต์ Gemini · ไม่ส่งยอดคงเหลือผ่านแชท':model.value==='auto'?'Cloudflare 10,000 Neurons/วัน · Groq ใช้ยอดจริงจาก API · Gemini ตามโปรเจกต์ · สลับเมื่อบริการเต็ม':'Groq จะแสดงโควตาจริงหลังได้รับคำตอบ';
+   const info=statusUnavailable&&model.value!=='local'?'ตรวจสอบสถานะผู้ให้บริการไม่ได้ · ยังลองส่งข้อความหรือใช้โหมดอัตโนมัติได้':model.value==='local'?'ไม่ใช้โควตา AI':model.value==='cloudflare'?'ฟรี 10,000 Neurons/วัน · รีเซ็ต 07:00 น. เวลาไทย · ไม่ใช่จำนวนข้อความ':model.value==='google'?'โควตาตามโปรเจกต์ Gemini · ไม่ส่งยอดคงเหลือผ่านแชท':model.value==='auto'?'Cloudflare 10,000 Neurons/วัน · Groq ใช้ยอดจริงจาก API · Gemini ตามโปรเจกต์ · สลับเมื่อบริการเต็ม':'Groq จะแสดงโควตาจริงหลังได้รับคำตอบ';
    $('bluda-provider-info').textContent=live?(labels[live.model]||live.model)+' · เหลือ '+live.remaining.toLocaleString()+' / '+live.total.toLocaleString()+' ครั้ง/วัน · โควตาร่วม ณ '+new Date(live.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):info;
    meter.querySelector('span').textContent=live?'โควตาร่วม':'โควตา AI';
    meter.querySelector('strong').textContent=live?'เหลือ '+live.remaining.toLocaleString()+' / '+live.total.toLocaleString():model.value==='local'?'ไม่ใช้ API':used+' ครั้งวันนี้';
@@ -76,7 +76,7 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
    model.value=host.get(modeKey(c))||'auto';if(!model.value)model.value='auto';
    showUsage(c);
    for(const opt of model.options)opt.disabled=false;
-   search=false;
+   search=false;statusUnavailable=false;
    host.status().then(info=>{
      if(id!==lookup||!session)return;
      search=!!info.searchAvailable;
@@ -85,7 +85,7 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
        opt.disabled=!['auto','local'].includes(opt.value)&&!available.includes(opt.value);
        opt.textContent=labels[opt.value]+(opt.disabled?' · ยังไม่พร้อม':'');
      }
-   }).catch(()=>{});
+   }).catch(()=>{if(id===lookup&&session){statusUnavailable=true;showUsage(context());}});
  }
  function choices(text,items,options={}){
    cancelMenu();
@@ -155,7 +155,7 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
    confirmConsent('chat',(share=true)=>request({kind:'chat',messages:chatMessages(share?pairs:[],text),...(share?{learning:host.learningContext()}:{})},(data,c)=>{
      const raw=data.text?.trim().replace(/^```(?:json)?\s*|\s*```$/gi,'');
      if(share&&raw?.startsWith('{')){
-       let a;try{a=JSON.parse(raw);}catch{respond(data.text);return;}
+       let a;try{a=JSON.parse(raw);}catch{respond('บลูด้าอ่านคำสั่งจากโมเดลไม่ได้ ลองพิมพ์คำสั่งใหม่หรือเปลี่ยนโมเดล');return;}
        if(!a||typeof a.op!=='string'){respond(data.text);return;}
        const explicitDelete=/ลบ|ล้าง|เอาออก|ถอน|delete|remove|clear/i.test(text)&&!/(?:ไม่ต้อง|ห้าม|ไม่ควร|อย่า|วิธี|ทำยังไง|อยากรู้|ถ้า|สมมติ)/.test(text);
        if((a.op.startsWith('delete')||(Array.isArray(a.actions)&&a.actions.some(x=>typeof x?.op==='string'&&x.op.startsWith('delete'))))&&!explicitDelete){respond('ยังไม่มีคำสั่งลบที่ชัดเจน ข้อมูลไม่เปลี่ยนแปลง');return;}

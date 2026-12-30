@@ -14,7 +14,7 @@
     }
     .wide-device #main-wrap { scroll-padding-block: 16px 90px; }
     #page-title:focus-visible { outline: none !important; }
-    #cm-confirm.confirm-danger { background: var(--red) !important; border-color: var(--red) !important; color: var(--surface, #fff) !important; }
+    #cm-confirm.confirm-danger { background: var(--red) !important; border-color: var(--red) !important; color: var(--on-action) !important; }
     .target-state-actions { display: flex; flex-wrap: wrap; gap: 12px; }
     .target-state-actions .btn { min-height: 44px; }
     @media (max-width: 600px) { .target-state-actions { flex-direction: column; } .target-state-actions .btn { width: 100%; } }
@@ -364,7 +364,7 @@
     html body #main-app .app-brand small { display: block; font-size: 10.5px; color: var(--gold-bright); letter-spacing: 0.02em; margin-top: 1px; }
     html body #main-app #sidebar-toggle {
       margin-left: auto; width: 28px; height: 28px; padding: 0;
-      display: grid; place-items: center; border-radius: 2px; cursor: pointer;
+      display: grid; place-items: center; border-radius: var(--r-sm); cursor: pointer;
       border: 1px solid rgba(255, 255, 255, 0.14); background: transparent; color: #cfd5dc;
     }
     html body #main-app #sidebar-toggle:hover { color: var(--gold-bright); border-color: var(--gold-bright); }
@@ -416,7 +416,7 @@
     html #main-app .dock-container .sidebar-reg {
       display: flex !important; align-items: center !important; gap: 10px !important;
       margin: auto 12px 0 !important; padding: 11px 12px !important;
-      border: 1px solid rgba(72, 209, 229, 0.30) !important; border-radius: 2px !important;
+      border: 1px solid rgba(72, 209, 229, 0.30) !important; border-radius: var(--r-sm) !important;
       background: rgba(72, 209, 229, 0.06) !important; color: #f4f2ec !important;
       text-decoration: none !important; text-align: left !important; min-height: var(--control-height) !important;
     }
@@ -466,7 +466,7 @@
       height: 34px !important; min-height: 34px !important;
       padding: 0 28px 0 10px !important; font-size: 13px !important; font-weight: 600 !important;
       background: var(--surface-subtle) !important; border: 1px solid var(--border) !important;
-      border-radius: 2px !important; min-width: 110px; max-width: 210px;
+      border-radius: var(--r-sm) !important; min-width: 110px; max-width: 210px;
     }
     html #main-app #top-nav .mobile-theme-toggle {
       width: 36px !important; padding: 0 !important; justify-content: center !important;
@@ -530,12 +530,12 @@
       height: 34px !important; min-height: 34px !important; font-size: 12.5px !important; font-weight: 600 !important;
       max-width: 126px !important; min-width: 0 !important; padding: 0 22px 0 8px !important;
       background: var(--slate-2) !important; color: #f4f2ec !important;
-      border: 1px solid rgba(255, 255, 255, 0.2) !important; border-radius: 2px !important;
+      border: 1px solid rgba(255, 255, 255, 0.2) !important; border-radius: var(--r-sm) !important;
     }
     html #main-app .mobile-theme-toggle {
       display: grid !important; place-items: center !important;
       width: 34px !important; height: 34px !important; min-width: 34px !important;
-      border-radius: 2px !important; border: 1px solid rgba(255, 255, 255, 0.2) !important;
+      border-radius: var(--r-sm) !important; border: 1px solid rgba(255, 255, 255, 0.2) !important;
       background: var(--slate-2) !important; color: var(--gold-bright) !important;
     }
     html body #main-app #main-wrap {
@@ -638,7 +638,7 @@
     margin-top: auto; width: 100%; min-height: 36px; padding: 0 12px;
     display: inline-flex; align-items: center; justify-content: space-between; gap: 6px;
     background: var(--slate); color: var(--gold-bright);
-    border: 1px solid var(--slate); border-radius: 2px;
+    border: 1px solid var(--slate); border-radius: var(--r-sm);
     font: 600 12.5px var(--body); cursor: pointer; white-space: nowrap;
   }
   .record-plan-btn:hover { background: var(--slate-2); }
@@ -677,7 +677,7 @@
   .reg-panel-tools input[type="search"] {
     height: 32px; width: 200px; max-width: 100%; padding: 0 10px;
     font-size: 12.5px; color: var(--ink); background: var(--paper);
-    border: 1px solid var(--border-strong); border-radius: 2px;
+    border: 1px solid var(--border-strong); border-radius: var(--r-sm);
   }
   .reg-panel-tools input[type="search"]:focus {
     border-color: var(--gold); outline: none; box-shadow: 0 0 0 2px var(--gold-soft);
@@ -803,7 +803,7 @@
   .entry-action {
     min-height: 30px; padding: 0 10px; font: 600 12px var(--body);
     color: var(--ink); background: var(--paper);
-    border: 1px solid var(--border-strong); border-radius: 2px; cursor: pointer;
+    border: 1px solid var(--border-strong); border-radius: var(--r-sm); cursor: pointer;
     white-space: nowrap;
   }
   .entry-action:hover { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-ink); }
@@ -828,7 +828,7 @@
   }
   .reg-quick-add :is(input, select) {
     width: 100%; height: 34px; padding: 0 9px; font-size: 13px;
-    background: var(--paper); border: 1px solid var(--border-strong); border-radius: 2px; color: var(--ink);
+    background: var(--paper); border: 1px solid var(--border-strong); border-radius: var(--r-sm); color: var(--ink);
   }
   .reg-quick-add .btn { height: 34px; min-height: 34px; font-size: 12.5px; padding: 0 12px; white-space: nowrap; }
 
@@ -846,7 +846,7 @@
   #main-app .deadline-date {
     background: var(--surface-muted) !important; color: var(--ink) !important;
     border: 1px solid var(--border) !important; border-top: 2px solid var(--slate) !important;
-    border-radius: 2px !important;
+    border-radius: var(--r-sm) !important;
   }
   #main-app .ledger-history .history-chart { min-height: 156px; padding: 14px 16px 8px; }
   #main-app .ledger-history .workspace-trend-values { padding: 0 16px 10px; border-top: 1px solid var(--border); margin: 0; }
@@ -860,7 +860,7 @@
   .reg-advisor:hover { background: var(--surface-subtle); border-color: var(--gold); }
   .reg-advisor-icon {
     width: 36px; height: 36px; flex: none; display: grid; place-items: center;
-    background: var(--slate); color: var(--gold-bright); border-radius: 2px;
+    background: var(--slate); color: var(--gold-bright); border-radius: var(--r-sm);
   }
   .reg-advisor span:nth-child(2) { flex: 1; min-width: 0; }
   .reg-advisor strong { display: block; font-size: 13.5px; font-weight: 700; color: var(--ink); }
@@ -869,8 +869,8 @@
   #main-app #view-dashboard .dashboard-howto {
     grid-area: info; background: var(--paper); border: 1px solid var(--border); border-radius: var(--r);
   }
-  .howto-icon, .howto-step-icon { background: var(--surface-muted) !important; color: var(--gold-ink) !important; border-radius: 2px !important; }
-  .howto-step { background: var(--surface-subtle) !important; border-color: var(--border) !important; border-radius: 2px !important; }
+  .howto-icon, .howto-step-icon { background: var(--surface-muted) !important; color: var(--gold-ink) !important; border-radius: var(--r-sm) !important; }
+  .howto-step { background: var(--surface-subtle) !important; border-color: var(--border) !important; border-radius: var(--r-sm) !important; }
 
   @media (max-width: 1180px) and (min-width: 901px) {
     .record-sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -946,14 +946,14 @@
   }
   #main-app .subject-list-icon {
     background: var(--surface-muted) !important; color: var(--gold-ink) !important;
-    border: 1px solid var(--border) !important; border-radius: 2px !important;
+    border: 1px solid var(--border) !important; border-radius: var(--r-sm) !important;
   }
   #main-app #subjects-grid .subject-card .tag {
     font-size: 16px !important; padding: 4px 10px !important; min-width: 44px; text-align: center;
   }
   .surface-callout {
     background: var(--surface-subtle) !important; border: 1px solid var(--border) !important;
-    border-left: 3px solid var(--gold) !important; border-radius: 2px !important; color: var(--ink2) !important;
+    border-left: 3px solid var(--gold) !important; border-radius: var(--r-sm) !important; color: var(--ink2) !important;
   }
 
   /* Subject Detail */
@@ -976,10 +976,10 @@
   #main-app #view-subject .subject-section-head { margin-bottom: 14px !important; }
   #main-app #view-subject .subject-exam-card {
     background: var(--gold-soft) !important; border: 1px solid var(--gold-border) !important;
-    border-left: 3px solid var(--gold) !important; border-radius: 2px !important; color: var(--ink) !important;
+    border-left: 3px solid var(--gold) !important; border-radius: var(--r-sm) !important; color: var(--ink) !important;
   }
   #main-app #view-subject .subject-exam-card strong { color: var(--gold-ink) !important; }
-  #main-app #final-target-btns button { border-radius: 2px !important; }
+  #main-app #final-target-btns button { border-radius: var(--r-sm) !important; }
   #main-app #final-target-btns button[aria-pressed="true"],
   #main-app #final-target-btns button.active {
     background: var(--slate) !important; color: var(--gold-bright) !important; border-color: var(--slate) !important;
@@ -990,7 +990,7 @@
   }
   .reaction-inner {
     background: var(--surface-subtle) !important; border: 1px solid var(--border) !important;
-    border-radius: 2px !important; padding: 16px 18px !important;
+    border-radius: var(--r-sm) !important; padding: 16px 18px !important;
     display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 14px !important;
   }
 
@@ -1004,7 +1004,7 @@
   #main-app #view-targets .target-hero-label { color: var(--gold-ink) !important; font-weight: 700; }
   #main-app #view-targets .target-gpa-slider { accent-color: var(--gold) !important; }
   #main-app #view-targets .target-course {
-    border: 1px solid var(--border) !important; border-radius: 2px !important; background: var(--paper) !important;
+    border: 1px solid var(--border) !important; border-radius: var(--r-sm) !important; background: var(--paper) !important;
   }
   #main-app #view-targets .target-course:hover { border-color: var(--gold) !important; background: var(--surface-subtle) !important; }
   #main-app #view-targets .target-reaction h2 { font-size: 13.5px !important; color: var(--ink2); margin: 0 0 8px; }
@@ -1072,7 +1072,7 @@
     background: var(--paper) !important; border: 1px solid var(--border) !important;
     border-radius: var(--r) !important; box-shadow: none !important;
   }
-  #main-app .analytics-summary-icon { background: var(--surface-muted) !important; color: var(--gold-ink) !important; border-radius: 2px !important; }
+  #main-app .analytics-summary-icon { background: var(--surface-muted) !important; color: var(--gold-ink) !important; border-radius: var(--r-sm) !important; }
 
   /* Settings */
   #main-app #view-settings .settings-profile,
@@ -1083,7 +1083,7 @@
   #main-app #view-settings .settings-row:hover { background: var(--surface-subtle) !important; }
   #main-app #view-settings .settings-row-icon {
     background: var(--surface-subtle) !important; color: var(--ink2) !important;
-    border: 1px solid var(--border) !important; border-radius: 2px !important;
+    border: 1px solid var(--border) !important; border-radius: var(--r-sm) !important;
   }
   #main-app #view-settings .settings-section-label { font-size: 12.5px !important; font-weight: 700 !important; color: var(--ink2) !important; }
 
@@ -1103,7 +1103,7 @@
   .modal-overlay .qg-btn[aria-pressed="true"] { background: var(--slate) !important; color: var(--gold-bright) !important; }
   :root[data-theme="dark"] .modal-overlay .qg-btn[aria-pressed="true"] { background: var(--gold-bright) !important; color: #14171c !important; }
   .modal-overlay .nual-thinking-dots i, .modal-overlay .gemini-progress-track span { background: var(--gold) !important; }
-  .pwa-preview-hero { background: var(--slate) !important; color: #ffffff !important; border-radius: 2px !important; }
+  .pwa-preview-hero { background: var(--slate) !important; color: #ffffff !important; border-radius: var(--r-sm) !important; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
@@ -1111,7 +1111,7 @@
 }
 
 @media print {
-  .grade-report-brand img { border-radius: 2px; }
+  .grade-report-brand img { border-radius: var(--r-sm); }
 }
 
 @media screen {
@@ -1237,7 +1237,7 @@
   html #main-app #apple-dock .dock-item.active .dock-icon { color: inherit !important; }
   html #main-app .dock-container .sidebar-reg { background: transparent !important; border: 0 !important; }
   html #main-app .dock-container .sidebar-reg :is(strong,small,svg) { color: var(--ink2) !important; }
-  html #main-app:has(#main-wrap[data-current-view="dashboard"]) .sidebar-reg { display: none !important; }
+
   html body #main-app #page-title { font-size: clamp(28px, 2.6vw, 38px) !important; letter-spacing: -.025em !important; }
   html body #main-app #main-wrap { padding-top: 32px !important; }
   html #main-app #top-nav :is(.top-bar-center,.mobile-theme-toggle,.top-bar-right) { border: 0 !important; }
@@ -2122,7 +2122,7 @@
 
 /* Compact task rows retain large targets without exposing all actions at once. */
 #main-app .calendar-task-summary { gap:8px; align-items:flex-start; }
-.calendar-complete, .calendar-task-menu summary { display:grid; place-items:center; flex:none; min-width:44px; min-height:44px; border-radius:var(--radius-sm,10px); background:transparent; color:var(--ink); cursor:pointer; border:1px solid var(--border); font-size:22px; }
+.calendar-complete, .calendar-task-menu summary { display:grid; place-items:center; flex:none; min-width:44px; min-height:44px; border-radius:var(--r-sm); background:transparent; color:var(--ink); cursor:pointer; border:1px solid var(--border); font-size:22px; }
 .calendar-complete[aria-pressed=true] { color:var(--accent); border-color:var(--accent); }
 .calendar-task-title { flex:1; min-width:0; min-height:44px; display:grid; gap:4px; text-align:start; background:transparent; border:0; color:var(--ink); padding:3px 0; white-space:normal; overflow-wrap:anywhere; }
 .calendar-task-title small { color:var(--ink2); font-size:12px; line-height:1.45; font-weight:400; }
