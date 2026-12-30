@@ -12,10 +12,33 @@ export function weeklyHours(text){
 export function chatMessages(pairs,text){
  return [...pairs.slice(-5).flatMap(([q,a])=>[{role:'user',content:q.slice(0,4000)},{role:'assistant',content:a.slice(0,4000)}]),{role:'user',content:text.slice(0,4000)}];
 }
+export function dailyUsage(storage,owner,kind='',now=new Date()){
+ const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(now);
+ const key=owner+':bluda-usage-v1';
+ let stored;
+ try{stored=JSON.parse(storage.get(key));}catch{}
+ const count=k=>stored?.day===day&&Number.isSafeInteger(stored[k])&&stored[k]>=0?stored[k]:0;
+ const usage={day,chat:count('chat'),plan:count('plan')};
+ if(kind==='chat'||kind==='plan'){
+   usage[kind]++;
+   storage.set(key,JSON.stringify(usage));
+ }
+ return usage;
+}
 export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast}){
  const model=$('assistant-model'),input=$('assistant-input'),scope=$('assistant-course'),stop=$('assistant-stop');
  let session=null,plan=null,pending=null,active=null,pairs=[],lastMenu=null,lookup=0,search=false;
  const context=()=>host.context();
+ function showUsage(c){
+   const panel=$('bluda-usage');
+   if(!panel)return;
+   panel.hidden=!c.owner||c.hidden;
+   if(panel.hidden)return;
+   const usage=dailyUsage(host,c.owner);
+   $('bluda-usage-count').textContent='แชท '+usage.chat+' ครั้ง · แผน '+usage.plan+' ครั้ง';
+   $('bluda-usage-scope').textContent=(c.guest?'ผู้เยี่ยมชม':'บัญชีนี้')+' ในเบราว์เซอร์นี้ · นับเฉพาะคำตอบสำเร็จตามเวลาไทย';
+ }
+ $('bluda-more')?.addEventListener('toggle',()=>showUsage(context()));
  const allowed=c=>{const n=context();return !!c.owner&&!n.hidden&&n.owner===c.owner&&n.termId===c.termId&&n.signature===c.signature;};
  const modeKey=c=>c.owner+':bluda-mode';
  const grantKey=(c,type)=>c.owner+':bluda-v1:'+type+':'+model.value;
@@ -31,6 +54,7 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
  }
  function reset(){cancel();pairs=[];session=null;lookup++;}
  function refresh(c){
+   showUsage(c);
    if(!c.owner||c.hidden){reset();return;}
    if(session?.owner===c.owner&&session.termId===c.termId){
      if(session.signature!==c.signature){cancel();pairs=[];session=c;}
@@ -84,6 +108,8 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
    try{
      const data=await host.request({...body,consent:true,coachProvider:model.value},controller.signal);
      if(active!==controller||!allowed(c))return;
+     dailyUsage(host,c.owner,body.kind==='chat'?'chat':'plan');
+     showUsage(c);
      await onResult(data,c,controller);
    }catch(e){
      if(active!==controller||!allowed(c))return;

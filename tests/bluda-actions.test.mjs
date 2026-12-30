@@ -48,3 +48,12 @@ test('all 42 destinations accept nested and flat navigation output',()=>{
  assert.throws(()=>resolveNavigation({page:'grade'},'Physics',[...subjects,{id:200,name:'Physics'}]));
  assert.throws(()=>resolveNavigation({page:'note',courseId:200},'Physics',[...subjects,{id:200,name:'Thai'}]));
 });
+import {dailyUsage} from '../bluda-chat.js';
+test('usage is per owner and resets at midnight in Bangkok',()=>{
+ const data=new Map(), t=new Date('2026-12-30T16:59:59Z');
+ dailyUsage(data,'alice','chat',t);
+ dailyUsage(data,'alice','plan',t);
+ assert.deepEqual(dailyUsage(data,'alice','',t),{day:'2026-12-30',chat:1,plan:1});
+ assert.equal(dailyUsage(data,'guest','',t).chat,0);
+ assert.equal(dailyUsage(data,'alice','',new Date(+t+1000)).chat,0);
+});

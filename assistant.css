@@ -176,3 +176,35 @@
 }
 #view-assistant .bluda-tools #assistant-model { min-width:0!important; text-overflow:ellipsis; }
 #view-assistant :is(.bluda-tools,.assistant-answer-actions) {flex-wrap:wrap;}
+
+/* Keep the focus indicator on the composer. The global input zoom would
+   otherwise enlarge the field past the inner row on both axes. */
+html body #main-app #view-assistant #assistant-body .assistant-composer #assistant-input:is(:focus,:focus-visible,:hover,:active),
+html body #main-app #view-assistant #assistant-body .assistant-composer #assistant-input{
+  transform:none!important;scale:none!important;translate:none!important;outline:0!important;
+  margin:0!important;border:0!important;box-shadow:none!important;background:transparent!important;
+  display:block;flex:1 1 0%;min-inline-size:0!important;max-inline-size:100%!important;
+}
+html body #main-app #view-assistant .assistant-composer:focus-within{
+  border-color:var(--accent)!important;box-shadow:0 0 0 2px var(--accent-light)!important;
+}
+#view-assistant .assistant-composer .bluda-tools{
+  flex-wrap:nowrap;align-items:center;min-width:0;gap:6px;
+}
+#view-assistant .assistant-composer .bluda-tools #assistant-model{
+  flex:1 1 0%;width:0!important;max-width:205px!important;min-width:0!important;overflow:hidden;margin-right:auto;
+}
+#view-assistant .assistant-composer .bluda-tools :is(details,button){flex-shrink:0}
+@media screen and (max-height:540px){
+  html body #main-app #main-wrap[data-current-view=assistant] #view-assistant{height:100%!important;min-height:0!important}
+  html body #main-app #view-assistant #assistant-body{gap:4px;min-height:0}
+  html body #main-app #view-assistant #assistant-body .assistant-conversation{min-height:0!important;align-content:start;padding-block:0}
+  #view-assistant .assistant-hero-mascot,#view-assistant .assistant-start p{display:none!important}
+  #view-assistant .assistant-heading{padding-block:0}
+  html body #main-app #view-assistant #assistant-input{max-height:clamp(46px,15dvh,78px)!important}
+}
+#view-assistant #bluda-more #bluda-usage:not([hidden]){
+  display:grid;gap:4px;padding:12px;color:var(--ink);background:var(--surface-subtle);
+  border-radius:var(--control-radius);font:500 14px/1.5 var(--body);
+}
+#bluda-usage small{color:var(--ink2);font-size:12px}
