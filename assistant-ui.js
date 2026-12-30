@@ -48,30 +48,58 @@ export function mountAssistant(root,host){
    row.append(el('div',text,role==='user'?'assistant-user-message':'assistant-reply'));container.append(row);return row;
  }
  function updateWelcome(){welcome.hidden=!!(history.childElementCount||turns.childElementCount);}
- function append(role,text){thread.push({role,text});if(thread.length>60){smartStart=Math.max(0,smartStart-1);thread.shift();turns.firstElementChild?.remove();}const row=message(turns,role,text);updateWelcome();$('assistant-clear').disabled=false;return row;}
- const archiveKey=()=>owner?owner+':bluda-threads':null;
- function archives(){
-   try{return JSON.parse(host.get(archiveKey()))||[];}catch{return [];}
- }
+ function append(role,text){thread.push({role,text});clearTimeout(threadTimer);threadTimer=setTimeout(saveThread,450);if(thread.length>60){smartStart=Math.max(0,smartStart-1);thread.shift();turns.firstElementChild?.remove();}const row=message(turns,role,text);updateWelcome();$('assistant-clear').disabled=false;return row;}
+ let threadId=null, threadTimer, threadQueue=Promise.resolve(), loadingThreads=false;
  function saveThread(){
-   if(archiveKey()&&thread.some(m=>m.role==='user'))host.set(archiveKey(),JSON.stringify([thread.slice(-40),...archives()].slice(0,8)));
+   clearTimeout(threadTimer);
+   const account=owner;
+   if(!host.threads||!account||!thread.some(m=>m.role==='user'))return threadQueue;
+   threadId ||= String(Date.now())+'-'+Math.random().toString(36).slice(2);
+   const id=threadId,entry={id,at:Date.now(),messages:thread.slice(-40)};
+   threadQueue=threadQueue.catch(()=>{}).then(()=>host.threads(account,rows=>[entry,...rows.filter(r=>r.id!==id)]))
+     .catch(()=>{if(owner===account)status.textContent='เก็บแชทไม่สำเร็จ กรุณาตรวจการเชื่อมต่อ';});
+   return threadQueue;
  }
- function showThreads(){
-   const box=$('bluda-threads');if(!box)return;box.replaceChildren();
-   for(const log of archives()){
-     const heading=log.find(m=>m.role==='user')?.text;
-     if(!heading)continue;
-     box.append(button(heading.slice(0,65),()=>{
-       if(proposal||chat.busy||current().hidden||current().owner!==owner)return;
-       saveThread();clearThread();
-       for(const m of log)append(m.role,m.text);
-       chat.restoreThread(log);
-       revealLatest();
-     }));
-   }
+ async function showThreads(){
+   const box=$('bluda-threads'),account=owner;
+   if(!box||!account||current().hidden||loadingThreads||!host.threads)return;
+   loadingThreads=true;box.textContent='กำลังโหลดแชท…';
+   try{
+     await saveThread();
+     const entries=await host.threads(account);
+     if(owner!==account||current().hidden){box.replaceChildren();return;}
+     box.replaceChildren();
+     if(!entries.length)box.textContent='ยังไม่มีแชทที่บันทึก';
+     for(const entry of entries){
+       const heading=entry.messages.find(m=>m.role==='user')?.text;
+       if(!heading)continue;
+       const row=el('div',null,'bluda-thread-row');
+       row.append(button(heading.slice(0,65),async()=>{
+         if(proposal||chat.busy||current().hidden||current().owner!==account)return;
+         await saveThread();
+         if(current().owner!==account||current().hidden)return;
+         clearThread();
+         thread=entry.messages.slice();threadId=entry.id;
+         for(const m of thread)message(turns,m.role,m.text);
+         chat.restoreThread(thread);updateWelcome();revealLatest();
+       }),button('ลบ',async()=>{
+         if(current().owner!==account||current().hidden||proposal||chat.busy||!window.confirm('ลบแชทนี้จากประวัติ?'))return;
+         try{
+           clearTimeout(threadTimer);await threadQueue;
+           await host.threads(account,rows=>rows.filter(r=>r.id!==entry.id));
+           if(owner===account){
+             if(threadId===entry.id)clearThread();
+             showThreads();
+           }
+         }catch{if(owner===account)status.textContent='ลบแชทไม่สำเร็จ';}
+       }));
+       box.append(row);
+     }
+   }catch{if(owner===account)box.textContent='โหลดแชทไม่ได้ กรุณาลองใหม่';}
+   finally{loadingThreads=false;}
  }
- root.querySelector('#bluda-more')?.addEventListener('toggle',showThreads);
- function clearThread(){chat.reset();followup=null;thread=[];turns.replaceChildren();updateWelcome();}
+ root.querySelector('#bluda-more')?.addEventListener('toggle',event=>{if(event.target.open)showThreads();});
+ function clearThread(){clearTimeout(threadTimer);chat.reset();followup=null;thread=[];threadId=null;turns.replaceChildren();updateWelcome();}
  function revealLatest(){
    const scrollToEnd=()=>{const conv=root.querySelector('.assistant-conversation');if(!conv)return;conv.scrollTop=conv.scrollHeight;};
    requestAnimationFrame(()=>{scrollToEnd();requestAnimationFrame(scrollToEnd);});
@@ -98,7 +126,7 @@ export function mountAssistant(root,host){
  function refresh(){
    const c=current();
    if(lastTerm!==c.termId){reset();clearThread();scope.value='';input.value='';lastTerm=c.termId;}
-   if(owner!==c.owner){closeVoice();owner=c.owner;clearTimeout(timer);$('assistant-suggestions').replaceChildren();input.value='';undo=null;reset();clearThread();lastHistory='';lastScope='';}
+   if(owner!==c.owner){$('bluda-threads')?.replaceChildren();closeVoice();owner=c.owner;clearTimeout(timer);$('assistant-suggestions').replaceChildren();input.value='';undo=null;reset();clearThread();lastHistory='';lastScope='';}
    chat.refresh(c);
    if(!c.owner){history.replaceChildren();clearThread();return;}
    const scopeSig=JSON.stringify([c.termId,c.subjects.map(s=>[s.id,s.name])]);
@@ -240,7 +268,7 @@ export function mountAssistant(root,host){
  };
  function applyUndo(){if(!undo){status.textContent='ไม่มีรายการให้ย้อนกลับ';return;}const result=host.undo(undo);status.textContent=result.message;if(result.ok){undo=null;refresh();}}
  $('assistant-undo').onclick=()=>{host.confirmUndo(applyUndo);};
- $('assistant-clear').onclick=()=>host.clearHistory(()=>{if(archiveKey())host.remove(archiveKey());undo=null;reset();clearThread();refresh();status.textContent='ล้างประวัติแล้ว';});
+ $('assistant-clear').onclick=()=>host.clearHistory(()=>{const account=owner;clearTimeout(threadTimer);threadQueue.then(()=>host.threads?.(account,()=>[])).catch(()=>{if(owner===account)status.textContent='ล้างแชทที่ซิงก์ไม่สำเร็จ';});undo=null;reset();clearThread();refresh();status.textContent='ล้างประวัติแล้ว';});
  root.querySelectorAll('[data-assistant-example]').forEach(b=>b.onclick=()=>{
    closeVoice();if(b.dataset.assistantExample==='วางแผนการเรียน'){openCoachAction('coach');return;}
    input.value=b.dataset.assistantExample;analyze();

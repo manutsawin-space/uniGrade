@@ -945,3 +945,9 @@ html body #main-app #view-dashboard .ledger-agenda :is(button,time,.deadline-dat
 html body #main-app #view-dashboard .ledger-agenda .deadline-date {
   font-variant-numeric:tabular-nums;
 }
+html body #main-app #view-assistant .assistant-composer #assistant-input,
+html body #main-app #view-assistant .assistant-composer #assistant-input::placeholder {
+  font-family:var(--body)!important;
+}
+#bluda-threads .bluda-thread-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;}
+#bluda-threads .bluda-thread-row > button {min-width:0;overflow-wrap:anywhere;}

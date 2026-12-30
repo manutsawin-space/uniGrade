@@ -1,6 +1,6 @@
 import {createDesktopSettings} from './desktop-settings.js';
 import {normalizeAssistantHistory, normalizeNav, NAV_PAGES, DEFAULT_NAV, buildSmartChanges} from './smart-input.js';
-import {mountAssistant} from './assistant-ui.js?v=7';
+import {mountAssistant} from './assistant-ui.js?v=8';
 import { createDraftStore } from './draft-recovery.js';
 import { buildGpaPlans } from './gpa-planner.js';
 import { SHARE_ID, SHARE_COLLECTION, SHARE_LIFETIME_MS, createGradeShareId, normalizeGradeReport } from './grade-share.js';
@@ -667,7 +667,7 @@ const flushSync = async () => {
         const snap=await tx.get(ref), latest=snap.exists()?snap.data().payload??null:null;
         if(latest!==base && latest!==payload)throw Object.assign(new Error('conflict'),{code:'app/conflict'});
         if(generation!==syncGeneration || userId!==owner || tabConflictKey===dataKey())throw new Error('session changed');
-        tx.set(ref,{payload,updatedAt:Date.now(),schemaVersion:2});
+        tx.set(ref,{payload,updatedAt:Date.now(),schemaVersion:2},{merge:true});
       });
       if(generation!==syncGeneration)return false;
       remotePayload=payload;const key=dataKey();if(key)storageSet(key+':base',payload);localDirty=JSON.stringify(appData)!==payload;setLocalPending(localDirty);
@@ -5789,6 +5789,50 @@ async function assistantExecute(a,c){
   pdfBusy=true;const grades=v.includeGrades!==false;
   try{const count=await downloadPdfSelection({term:JSON.parse(JSON.stringify(getTerm())),grades,name:v.includeName?document.getElementById('profile-name').textContent:'',date:new Date().toLocaleDateString('th-TH',{dateStyle:'medium',timeZone:'Asia/Bangkok'}),cumulative:grades?calcCumGPA().gpa:null},valid);return {message:'ส่ง PDF '+count+' หน้าไปยังรายการดาวน์โหลดแล้ว'};}
   finally{pdfWrap.replaceChildren();pdfBusy=false;updatePdfActions();}
+}
+// Store chats alongside the account state without changing the grade revision.
+async function assistantThreads(owner,change){
+  const valid=()=>owner&&owner===dataKey()&&owner===dataOwner;
+  if(!valid())throw Error('บัญชีเปลี่ยนแล้ว');
+  const key=owner+':bluda-threads:v2';
+  const read=raw=>{try{return normalizeThreads(JSON.parse(raw));}catch{return [];}};
+  const legacyKey=owner+':bluda-threads';
+  const mergeLegacy=rows=>{
+    let legacy;
+    try{legacy=JSON.parse(storageGet(legacyKey));}catch{}
+    return normalizeThreads([...rows,...(Array.isArray(legacy)?legacy.slice(0,8).map((messages,i)=>({id:'legacy-'+i,at:0,messages})):[])]);
+  };
+  const ref=getDocRef();
+  if(!ref){
+    if(storageGet('guest_mode')!=='true')throw Error('บัญชียังไม่พร้อมซิงก์');
+    const rows=mergeLegacy(read(storageGet(key)));
+    if(!change)return rows;
+    const next=normalizeThreads(change(rows));
+    if(!storageSet(key,JSON.stringify(next)))throw Error('บันทึกแชทในเครื่องไม่ได้');
+    storageRemove(legacyKey);
+    return next;
+  }
+  if(!change&&!storageGet(legacyKey)){
+    const snap=await getDocFromServer(ref);
+    if(!valid())throw Error('บัญชีเปลี่ยนแล้ว');
+    return read(snap.data()?.bludaThreads);
+  }
+  const rows=await runTransaction(db,async tx=>{
+    const snap=await tx.get(ref);
+    if(!valid())throw Error('บัญชีเปลี่ยนแล้ว');
+    const current=mergeLegacy(read(snap.data()?.bludaThreads));
+    const next=normalizeThreads(change?change(current):current);
+    tx.set(ref,{bludaThreads:JSON.stringify(next)},{merge:true});
+    return next;
+  });
+  if(!valid())throw Error('บัญชีเปลี่ยนแล้ว');
+  storageRemove(legacyKey);return rows;
+}
+function normalizeThreads(rows){
+  if(!Array.isArray(rows))return [];
+  return [...new Map(rows.filter(r=>r&&typeof r.id==='string'&&r.id.length<=100&&Array.isArray(r.messages)).map(r=>[r.id,{
+    id:r.id,at:Number(r.at)||0,messages:r.messages.filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.text==='string').slice(-40).map(m=>({role:m.role,text:m.text.slice(0,1500)}))
+  }])).values()].filter(r=>r.messages.some(m=>m.role==='user')).sort((a,b)=>b.at-a.at).slice(0,12);
 }
 const assistantUI=mountAssistant(document.getElementById('view-assistant'),{
   learningContext,effectSummary:assistantEffectSummary,execute:assistantExecute,
