@@ -9,7 +9,7 @@ test('old Vercel hostname redirects root and other paths to the notice, not the 
   assert.equal(config.redirects[0].source,'/');
   assert.equal(config.redirects[0].destination,'/moved.html');
   assert.equal(config.redirects[0].permanent,false);
-  const migrationRedirect=config.redirects.find(rule=>rule.source==='/:path((?!moved\\.html$).*)');
+  const migrationRedirect=config.redirects.find(rule=>rule.source==='/:path((?!moved\\.html$|design-system\\.css$|access\\.css$|app-icon\\.svg$|assets/(?:bangsaen-aerial\\.webp|noto-sans-thai\\.woff2|plus-jakarta-sans\\.woff2)$).*)');
   assert.ok(migrationRedirect);
   assert.equal(migrationRedirect.destination,'/moved.html');
   for(const rule of config.redirects){
