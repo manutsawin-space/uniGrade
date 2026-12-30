@@ -106,6 +106,7 @@
 
   /* ─── Tokens: Dark Mode (Deep ocean) ─── */
   :root[data-theme="dark"] {
+    --purple: #c6b9ff; --purple-light: rgba(198, 185, 255, .14);
     color-scheme: dark;
     --on-action: #14171c;
     --shadow-float:0 5px 22px #0005,0 1px 4px #0002;

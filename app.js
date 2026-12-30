@@ -239,17 +239,17 @@ const emptyStateHTML = (iconKey, title, desc, ctaHTML = '') => `
 
 // Reusable Chart.js tooltip config
 const chartTooltip = (isDark) => ({
-  backgroundColor: isDark ? 'rgba(25, 41, 65, .98)' : 'rgba(255, 255, 255, .98)',
-  titleColor: isDark ? '#edf3ff' : '#172b4d',
-  bodyColor: isDark ? '#c2cde0' : '#52627b',
-  borderColor: isDark ? '#334865' : '#dce4f1',
+  backgroundColor: chartCssColor('--paper', isDark?'#192941':'#ffffff'),
+  titleColor: chartCssColor('--ink', '#172b4d'),
+  bodyColor: chartCssColor('--ink2', '#52627b'),
+  borderColor: chartCssColor('--border', '#dce4f1'),
   borderWidth: 1,
   padding: 12,
   cornerRadius: 9,
   caretPadding: 8,
   boxPadding: 5,
-  titleFont: { family: 'Noto Sans Thai', weight: '700' },
-  bodyFont: { family: 'Noto Sans Thai', weight: '500' }
+  titleFont: { family: 'Plus Jakarta Sans, Noto Sans Thai, system-ui, sans-serif', weight: '700' },
+  bodyFont: { family: 'Plus Jakarta Sans, Noto Sans Thai, system-ui, sans-serif', weight: '500' }
 });
 
 // Reusable chart text color
@@ -382,7 +382,7 @@ window.openModal = (id) => {
     modal.classList.add('open');
     playUiMotion(modal.querySelector('.modal-box'));
     modal.querySelector('.modal-box')?.scrollTo(0, 0);
-    const initial = modal.querySelector('.pin-panel, [autofocus], [data-initial-focus]');
+    const initial = modal.querySelector('.pin-panel, [autofocus], [data-initial-focus]') || [...modal.querySelectorAll('input:not([type=hidden],[type=file],[type=checkbox]),textarea,select')].find(el=>!el.disabled&&!el.readOnly&&el.getClientRects().length);
     (initial?.getClientRects().length ? initial : allowModalFocus(modal)[0])?.focus({preventScroll:true});
   });
 };
@@ -4654,6 +4654,7 @@ window.addEventListener('afterprint', () => {
 const shareModal = document.getElementById('share-modal');
 const shareHide = document.getElementById('hide-grades-toggle');
 const shareCreate = document.getElementById('share-create');
+document.getElementById('share-sign-in').addEventListener('click',()=>signInGoogle());
 const shareFeedback = document.getElementById('share-feedback');
 const shareLinkInput = document.getElementById('share-link-text');
 const shareResult = document.getElementById('share-result');
@@ -4688,6 +4689,7 @@ function updateShareAvailability() {
     : !shareUid() ? 'เข้าสู่ระบบด้วย Google จากหน้าตั้งค่าบัญชีก่อนสร้างลิงก์'
     : !shareTerm?.subjects.length ? 'เพิ่มรายวิชาก่อนสร้างลิงก์' : '';
   shareCreate.disabled = shareWriting || !!unavailable;
+  document.getElementById('share-sign-in').hidden=!!shareUid()||!navigator.onLine;
   document.getElementById('share-availability').textContent = unavailable;
 }
 const updateSharePreview = () => {
@@ -5849,35 +5851,33 @@ window.showFinder = () => {
   const field = finder.querySelector('input');
   const results = finder.querySelector('#found');
   const options = [
-    ['บลูด้า เพิ่มรายวิชา กรอกคะแนนด้วยข้อความ',()=>window.openAssistant()],
-    ['สมุดเกรด',()=>switchView('dashboard')],
-    ['จัดการรายวิชา',()=>switchView('subjects')],
-    ['วางแผนเป้าหมาย GPA',()=>switchView('targets')],
-    ['ปฏิทิน งานและสอบ',()=>switchView('calendar')],
-    ['วิเคราะห์ผลการเรียน',()=>switchView('analytics')],
-    ['ตั้งค่า',()=>switchView('settings')],
-    ['จัดการเทอม',()=>openModal('settings-term-page')],
-    ['ส่งออก PDF รายงานผลการเรียน',()=>document.getElementById('btn-export-pdf').click()],
-    ['แชร์ผลการเรียน สร้างลิงก์',()=>document.getElementById('btn-share').click()],
-    ['นำเข้า CSV รายวิชา',()=>openModal('csv-modal')],
-    ['สำรองข้อมูล ดาวน์โหลด JSON',()=>document.getElementById('btn-backup').click()],
-    ['นำเข้า ส่งออก และกู้คืนข้อมูล',()=>openModal('settings-data-page')],
-    ['เชื่อมต่อ BUU REG',()=>openModal('settings-reg-page')],
-    ...getSubjects().map(s=>[[s.regCode,s.name].filter(Boolean).join(' · '),()=>switchView('subject',s.id)])
+    ['บลูด้า เพิ่มรายวิชา กรอกคะแนนด้วยข้อความ','','',()=>window.openAssistant()],
+    ['ภาพรวมการเรียน','','สมุดเกรด',()=>switchView('dashboard')],
+    ['จัดการรายวิชา','','',()=>switchView('subjects')],
+    ['วางแผนเป้าหมาย GPA','','',()=>switchView('targets')],
+    ['ปฏิทิน งานและสอบ','','',()=>switchView('calendar')],
+    ['วิเคราะห์ผลการเรียน','','',()=>switchView('analytics')],
+    ['ตั้งค่า','','',()=>switchView('settings')],
+    ['จัดการเทอม','','',()=>openModal('settings-term-page')],
+    ['ส่งออก PDF รายงานผลการเรียน','','',()=>document.getElementById('btn-export-pdf').click()],
+    ['แชร์ผลการเรียน สร้างลิงก์','','',()=>document.getElementById('btn-share').click()],
+    ['นำเข้า CSV รายวิชา','','',()=>openModal('csv-modal')],
+    ['สำรองข้อมูล ดาวน์โหลด JSON','','',()=>document.getElementById('btn-backup').click()],
+    ['นำเข้า ส่งออก และกู้คืนข้อมูล','','',()=>openModal('settings-data-page')],
+    ['เชื่อมต่อ BUU REG','','',()=>openModal('settings-reg-page')],
+    ...getSubjects().map(s=>[s.name,s.regCode,'',()=>switchView('subject',s.id)])
   ];
   field.value='';
   field.oninput=()=>{
     results.replaceChildren();
-    for (const [name,action] of options) {
-      if (!name.toLowerCase().includes(field.value.trim().toLowerCase())) continue;
+    for (const [title,subText,keywords,action] of options) {
+      if (![title,subText,keywords].join(' ').toLowerCase().includes(field.value.trim().toLowerCase())) continue;
       const button=document.createElement('button');
       button.type='button';
-      const [main, ...rest] = name.split(' ');
       const titleEl = document.createElement('span');
       titleEl.className = 'finder-title';
-      titleEl.textContent = name.includes(' · ') ? name.split(' · ')[1] : main;
+      titleEl.textContent = title;
       button.append(titleEl);
-      const subText = name.includes(' · ') ? name.split(' · ')[0] : rest.join(' ');
       if (subText) {
         const subEl = document.createElement('small');
         subEl.className = 'finder-sub';

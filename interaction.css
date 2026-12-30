@@ -712,13 +712,13 @@
 #main-app #view-calendar .calendar-task-actions .entry-action:hover { background:var(--surface-subtle); }
 #main-app #view-calendar .calendar-task-actions .entry-action.is-danger { color:var(--red); }
 #main-app #view-calendar .study-calendar-filters [aria-pressed=true] { background:var(--accent-light)!important;color:var(--accent)!important;border-color:var(--accent)!important; }
-#main-app #buu-connect { display:inline-flex; align-items:center; justify-content:center; gap:8px; }
-#main-app #subject-note-editor #subj-note { min-height:140px; resize:vertical; }
+#buu-modal #buu-connect { display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+#subject-note-editor #subj-note { min-height:140px; resize:vertical; }
 #main-app #view-targets .goal-plan-card { align-content:start; }
 @media (min-width:901px) {
-  #main-app #view-subject .subject-footer-actions .btn { flex:0 0 auto; width:auto; min-width:140px; }
-  #main-app :is(#settings-profile-page,#settings-term-page,#share-modal) .detail-primary,
-  #main-app :is(#settings-profile-page,#settings-term-page) .settings-term-actions .btn { max-width:260px; }
+  #main-app #view-subject .subject-utility-actions .btn { flex:0 0 auto; width:auto; min-width:140px; }
+  :is(#settings-profile-page,#settings-term-page,#share-modal) .detail-primary,
+  :is(#settings-profile-page,#settings-term-page) .settings-term-actions .btn { max-width:260px; }
 }
 @media (max-width:900px) {
   #main-app #main-wrap { padding-bottom:calc(var(--dock-height, 84px) + env(safe-area-inset-bottom, 0px) + 24px); }
@@ -746,7 +746,7 @@
 #main-app .settings-row:disabled .settings-row-chevron { display:none; }
 #main-app .settings-row:disabled { opacity:.6; cursor:default; }
 #main-app .share-create-btn:disabled,
-#share-modal #btn-share-create:disabled { opacity:.65; background:var(--surface-muted); color:var(--ink2); border:1px solid var(--border); max-width:260px; }
+#share-modal #share-create:disabled { opacity:.65; background:var(--surface-muted); color:var(--ink2); border:1px solid var(--border); max-width:260px; }
 #main-app :is(.surface-callout,.score-editor-error) { border:1px solid var(--border); border-left:1px solid var(--border)!important; box-shadow:inset 3px 0 0 var(--accent); border-radius:var(--control-radius); }
 #main-app .score-editor-error { border-color:var(--red)!important; box-shadow:inset 3px 0 0 var(--red); }
 html body #score-editor-form .score-more-options summary::after { content:none; }
@@ -780,3 +780,37 @@ html body #score-editor-form .score-more-options summary::after { content:none; 
 }
 
 .back-chevron {transform:rotate(180deg);}
+
+@media (max-width:900px) {
+  html body #subject-score-editor #score-editor-form .score-editor-actions {position:static;}
+  html body #subject-score-editor #score-editor-form .score-repeat-option {min-height:44px;}
+}
+html body #score-editor-form .score-editor-actions > .score-save-next {justify-content:center;text-align:center;}
+@media (min-width:901px) {
+  #main-app #top-nav .top-bar #mobile-theme-toggle {order:3;margin-inline-start:12px;}
+  #main-app #top-nav .top-bar .top-bar-right {order:4;margin-inline-start:auto;}
+  #main-app #top-nav .top-bar .top-bar-left {order:5;}
+}
+@media (min-width:901px) {
+  #main-app #top-nav .top-bar {max-width:1260px;margin-inline:auto;}
+}
+@media (max-width:900px) {
+  #main-app #main-wrap {padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))!important;}
+  #main-app #btn-back-subject {min-height:44px;}
+  #subject-grade-editor .screen-back {align-self:flex-start;}
+}
+:is(#finder button,#finder input,#assistant-course,.assistant-entry,#share-modal summary,#pdf-export-modal summary,#backup-export-modal summary) {min-height:44px;}
+#main-app .calendar-date-tools button {margin-block-start:0;}
+#final-target-btns {grid-template-columns:repeat(7,minmax(0,1fr));}
+#main-app .goal-plans:has(.single-plan) {grid-template-columns:minmax(0,1fr);}
+#main-app .goal-value-control {justify-content:space-between;}
+#main-app #main-wrap[data-current-view=dashboard] #hide-grades-indicator {display:none;}
+@media (min-width:640px) and (max-width:900px) {
+  html body .modal-overlay:not(.detail-screen) {align-items:center;}
+  html body .modal-overlay:not(.detail-screen) > .modal-box {max-width:min(480px,calc(100vw - 32px));margin-inline:auto;}
+}
+@media (min-width:901px) {
+  #main-app #view-targets .goal-overview {align-self:start;align-content:start;}
+  #main-app .analytics-hero {grid-template-columns:repeat(3,minmax(0,1fr))!important;}
+  #main-app .analytics-hero .analytics-report-actions {grid-column:auto;}
+}
