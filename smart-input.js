@@ -36,7 +36,7 @@ export function parseSmartInput(text,{subjects=[],courseId=null}={}) {
  for(const rawLine of lines){
    const header=/^(?:เกณฑ์คะแนน|สัดส่วนคะแนน|grading scheme|weight breakdown)\s*[:=]?\s*/iu;
    if(header.test(rawLine))criteriaMode=true;
-   const line=rawLine.replace(header,'');if(!line)continue;
+   const line=rawLine.replace(header,'').replace(/^ช่วย(?:หน่อย)?\s*/u,'').replace(/\s*(?:หน่อย(?:ครับ|ค่ะ)?|นะครับ|นะคะ|ครับ|ค่ะ|คะ)$/u,'').trim();if(!line)continue;
    const creation=/^(?:เพิ่ม\s*(?:ราย)?วิชา|add\s+(?:a\s+)?course)\s*/iu.test(line);
    const edit=/^(?:แก้(?:ไข)?(?:คะแนน)?|update|edit|set)\s*/iu.test(line);
    const matches=[...line.matchAll(labelRE)];
@@ -59,7 +59,17 @@ export function parseSmartInput(text,{subjects=[],courseId=null}={}) {
      // An edit may place the component before the course: แก้คะแนนกลางภาค OOP เป็น 26.
      const reversed=new RegExp('^(?:แก้(?:ไข)?(?:คะแนน)?|update|edit|set)\\s*('+pattern+')\\s+(.+?)\\s*(?:เป็น|to|=)\\s*('+num+')$','iu').exec(line);
      if(reversed){courseMatch=matchCourse(reversed[2],virtual);matches.push(Object.assign([line,reversed[1],reversed[3],undefined,undefined],{index:0}));}
-     else {issues.push('ยังไม่เข้าใจ: '+line);continue;}
+     else {
+       // A named assessment can be created before any result is available.
+       // The optional max/weight remain unknown, never interpreted as earned points.
+       const pending = new RegExp('^(.*?)\\s*('+pattern+')\\s*(?:(?:ยังไม่(?:มี|ได้|ทราบ)(?:คะแนน)?|รอ(?:คะแนน|ผล)|pending|not graded)\\s*)?(?:(?:คะแนนเต็ม|เต็ม|max)\\s*('+num+')\\s*)?(?:(?:น้ำหนัก|weight)\\s*('+num+')\\s*%?)?$','iu').exec(line);
+       if(!pending){issues.push('ยังไม่เข้าใจ: '+line);continue;}
+       courseName=stripWords(pending[1]);if(courseName)courseMatch=matchCourse(courseName,virtual);
+       const type=categorize(pending[2]);
+       rows.push({kind:'component',courseId:courseMatch.id??'',courseQuery:courseName,courseCandidates:courseMatch.candidates,itemId:'',name:pending[2],category:type,score:'',maxScore:pending[3]===undefined?'':Number(pending[3]),weight:pending[4]===undefined?'':Number(pending[4]),confidence:courseMatch.confidence});
+       if(courseMatch.id)context=courseMatch.id;
+       continue;
+     }
    }
    for(const [mi,m] of matches.entries()){
      if(mi>0){
@@ -113,7 +123,6 @@ export function validateSmartRows(rows,subjects){
    if(!normalize(r.name)||r.name.length>120)fail(i,'ระบุชื่อรายการคะแนน');
    if(!isNumber(r.maxScore)||Number(r.maxScore)<.01||Number(r.maxScore)>100000)fail(i,'ระบุคะแนนเต็ม 0.01–100,000');
    if(r.score!==''&&(!isNumber(r.score)||Number(r.score)<0||Number(r.score)>Number(r.maxScore)))fail(i,'คะแนนต้องไม่ติดลบหรือเกินคะแนนเต็ม');
-   if(r.kind==='score'&&r.score==='')fail(i,'ระบุคะแนนที่ได้ หรือเลือกสร้างรายการรอคะแนน');
    if(!isNumber(r.weight)||Number(r.weight)<0||Number(r.weight)>100)fail(i,'ระบุน้ำหนัก 0–100%');
    if(!['assignment','midterm','final'].includes(r.category))fail(i,'เลือกหมวดคะแนน');
    const all=s.categories.flatMap(c=>c.items);
@@ -131,7 +140,14 @@ export function validateSmartRows(rows,subjects){
 }
 // History is deliberately bounded; no raw input is sent to a parsing service.
 export function normalizeAssistantHistory(value){
- return Array.isArray(value)?value.slice(-30).filter(x=>x&&typeof x==='object'&&typeof x.text==='string'&&typeof x.reply==='string').map(x=>({text:x.text.slice(0,4000),reply:x.reply.slice(0,800),at:Number.isFinite(x.at)?x.at:0})): [];
+ return Array.isArray(value)?value.slice(-30).filter(x=>x&&typeof x==='object'&&typeof x.text==='string'&&typeof x.reply==='string').map(x=>{
+   const messages=[];let budget=8000;
+   if(Array.isArray(x.messages))for(const m of x.messages.slice(-30).reverse()){
+     if(!m||!['user','assistant'].includes(m.role)||typeof m.text!=='string'||budget<=0)continue;
+     const text=m.text.slice(0,Math.min(budget,m.role==='user'?4000:800));budget-=text.length;messages.unshift({role:m.role,text});
+   }
+   return {text:x.text.slice(0,4000),reply:x.reply.slice(0,800),at:Number.isFinite(x.at)?x.at:0,...(messages.length?{messages}:{})};
+ }): [];
 }
 export const NAV_PAGES=['dashboard','subjects','assistant','targets','analytics','calendar','settings'];
 export const DEFAULT_NAV=['dashboard','subjects','targets','analytics','calendar'];
@@ -171,4 +187,44 @@ export function clarifySmartRows(rows,text){
  if(!full&&!weight)return {ok:false,message:'ตอบเช่น คะแนนเต็ม 30 น้ำหนัก 20%'};
  if(full)row.maxScore=Number(full[1]);if(weight)row.weight=Number(weight[1]);
  return {ok:true};
+}
+
+// Explicitly requested placeholder settings for new score rows with no result.
+// These follow the native grade form's schema; never default a scored/edit row.
+export function configurePendingDefaults(rows){
+ let changed=0;
+ for(const r of rows){
+   if(!['score','component'].includes(r.kind)||r.score!=='')continue;
+   if(r.maxScore===''){r.maxScore=100;changed++;}
+   if(r.weight===''){r.weight=0;changed++;}
+ }
+ return changed;
+}
+export function assistantQuestion(rows,subjects){
+ const errors=validateSmartRows(rows,subjects);
+ if(!rows.length)return 'บลูด้ายังอ่านคำสั่งนี้ไม่ออก ลองระบุชื่อวิชาและสิ่งที่ต้องการเพิ่มนะ';
+ if(!errors.length)return 'จัดรายการให้แล้ว ตรวจดูอีกนิด แล้วกดยืนยันบันทึกได้เลย 🐋';
+ const row=rows[errors[0].row];
+ if(row?.kind==='course'&&row.credits==='')return 'วิชา '+(row.name||'นี้')+' มีกี่หน่วยกิตคะ? ตอบตัวเลขได้เลย';
+ if(row&&row.kind!=='course'&&!row.courseId)return 'รายการ '+row.name+' เป็นของวิชาไหนคะ? พิมพ์ชื่อวิชาหรือเลือกจากรายการได้เลย';
+ if(row?.score===''&&row.kind!=='course'&&(row.maxScore===''||row.weight===''))return 'ยังไม่มีผลคะแนนก็สร้างรายการรอคะแนนได้ค่ะ ระบุคะแนนเต็ม/น้ำหนักถ้าทราบ หรือใช้ค่าเริ่มต้นชั่วคราวด้านล่าง';
+ if(row&&row.kind!=='course'&&(row.maxScore===''||row.weight===''))return 'ขอคะแนนเต็มหรือน้ำหนักที่ยังขาดของ '+row.name+' หน่อยค่ะ';
+ return 'ขอตรวจข้อมูลอีกนิด: '+errors[0].message;
+}
+// Answer the outstanding question, without parsing unrelated numbers as grades.
+export function applyAssistantReply(rows,text,subjects){
+ const t=normalize(text).replace(/\s*(?:ครับ|ค่ะ|คะ|นะ)$/u,'').trim();
+ const missingCredits=rows.filter(r=>r.kind==='course'&&r.credits==='');
+ const missingCourse=rows.filter(r=>r.kind!=='course'&&!r.courseId);
+ const numeric=new RegExp('^('+num+')\\s*(?:หน่วยกิต|นก\\.?|credits?)?$','iu').exec(t);
+ if(missingCredits.length===1&&numeric){missingCredits[0].credits=Number(numeric[1]);return true;}
+ if(missingCourse.length===1){
+   const matched=matchCourse(t.replace(/^(?:วิชา|course)\s*/iu,''),subjects);
+   if(matched.id!=null){missingCourse[0].courseId=matched.id;missingCourse[0].confidence=matched.confidence;return true;}
+ }
+ if(/^(?:ยังไม่(?:มี|ได้|ทราบ)(?:คะแนน)?|รอ(?:คะแนน|ผล)|ยังไม่ได้ประกาศ|pending|not graded)$/iu.test(t)){
+   const pending=rows.filter(r=>['score','component'].includes(r.kind)&&r.score==='');
+   return pending.length===1;
+ }
+ return /^(?:คะแนนเต็ม|เต็ม|max(?:imum)?|out of|น้ำหนัก|weight)(?:\s|[:=]|\d)/iu.test(t)&&clarifySmartRows(rows,t).ok;
 }

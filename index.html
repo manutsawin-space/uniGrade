@@ -73,7 +73,7 @@
 <link rel="stylesheet" href="zaki-dock.css?v=4">
 <link rel="stylesheet" href="interaction.css?v=11">
 <link rel="stylesheet" href="motion.css?v=5">
-<link rel="stylesheet" href="assistant.css?v=1">
+<link rel="stylesheet" href="assistant.css?v=2">
 </head>
 <body>
 
@@ -710,25 +710,37 @@
     </div>
 
     <section id="view-assistant" class="assistant-page hide-on-print" style="display:none" aria-hidden="true">
-      <div class="assistant-heading"><div><h2>Assistant</h2><p>พิมพ์สิ่งที่ต้องการทำ แล้วตรวจรายการก่อนบันทึก</p></div><button type="button" class="text-link" id="assistant-clear">ล้างประวัติ</button></div>
+      <header class="assistant-heading">
+        <div class="assistant-identity"><img src="assets/bluda.webp" width="54" height="54" alt=""><div><h2>บลูด้า</h2><p>Assistant · ผู้ช่วยจัดการการเรียน</p></div></div>
+        <button type="button" class="text-link assistant-clear" id="assistant-clear" aria-label="ล้างประวัติแชต" title="ล้างประวัติแชต"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg></button>
+      </header>
       <div id="assistant-private" class="surface-callout" hidden>ปิดโหมดซ่อนเกรดก่อนเปิดแชตส่วนตัว</div>
       <div id="assistant-body">
-        <p id="assistant-storage" class="assistant-storage"></p>
-        <div id="assistant-history" class="assistant-history" aria-label="ประวัติแชตส่วนตัว"></div>
-        <div class="assistant-start"><strong>วันนี้จะบันทึกอะไร?</strong><div class="assistant-examples">
-          <button type="button" data-assistant-example="เพิ่มวิชา OOP 3 หน่วยกิต">เพิ่มวิชา OOP</button>
-          <button type="button" data-assistant-example="OOP กลางภาค 24/30">กรอกคะแนน</button>
-          <button type="button" data-assistant-example="กลางภาค 30% ปลายภาค 40% งาน 30%">เพิ่มเกณฑ์คะแนน</button>
-        </div></div>
-        <div class="assistant-composer">
-          <label for="assistant-course">บริบทวิชา (ไม่บังคับ)</label><select id="assistant-course" class="w-input"></select>
-          <label for="assistant-input" class="sr-only">ข้อความถึง Assistant</label><textarea id="assistant-input" class="w-input" rows="3" maxlength="4000" placeholder="เช่น OOP กลางภาค 24/30"></textarea>
-          <div id="assistant-suggestions" aria-label="รายวิชาที่เกี่ยวข้อง"></div>
-          <button type="button" class="btn btn-accent" id="assistant-analyze">ตรวจคำสั่ง</button>
+        <div class="assistant-conversation" aria-label="การสนทนากับบลูด้า">
+          <div id="assistant-history" class="assistant-history"></div>
+          <div class="assistant-start" id="assistant-welcome">
+            <img class="assistant-hero-mascot" src="assets/bluda.webp" width="112" height="112" alt="บลูด้า วาฬสีฟ้า">
+            <h3>สวัสดี! บลูด้าเอง 🐋</h3><p>อยากเพิ่มวิชา บันทึกคะแนน หรือจัดเกณฑ์คะแนนอะไร พิมพ์บอกได้เลยนะ</p>
+            <div class="assistant-examples">
+              <button type="button" data-assistant-example="เพิ่มวิชา OOP 3 หน่วยกิต">เพิ่มวิชาใหม่</button>
+              <button type="button" data-assistant-example="OOP กลางภาค 24/30">บันทึกคะแนน</button>
+              <button type="button" data-assistant-example="OOP กลางภาค ยังไม่ได้คะแนน">สร้างรายการรอคะแนน</button>
+            </div>
+          </div>
+          <div id="assistant-turns" class="assistant-history" role="log" aria-live="polite" aria-relevant="additions"></div>
+          <div id="assistant-preview" aria-label="ตรวจและแก้ไขรายการก่อนบันทึก"></div>
+          <p id="assistant-status" role="status" aria-live="polite"></p>
+          <div class="assistant-actions assistant-confirm-actions"><button class="btn btn-outline" type="button" id="assistant-discard" hidden>ยกเลิก</button><button class="btn btn-accent" type="button" id="assistant-confirm" hidden disabled>ยืนยันบันทึก</button><button class="btn btn-outline" type="button" id="assistant-undo" hidden>ย้อนกลับชุดล่าสุด</button></div>
         </div>
-        <div id="assistant-preview" aria-label="ตรวจและแก้ไขรายการก่อนบันทึก"></div>
-        <p id="assistant-status" role="status" aria-live="polite"></p>
-        <div class="assistant-actions"><button class="btn btn-outline" type="button" id="assistant-discard" hidden>ยกเลิก</button><button class="btn btn-accent" type="button" id="assistant-confirm" disabled>ยืนยันบันทึก</button><button class="btn btn-outline" type="button" id="assistant-undo" hidden>ย้อนกลับชุดล่าสุด</button></div>
+        <div class="assistant-composer">
+          <details class="assistant-context"><summary>เลือกวิชา <span id="assistant-scope-label"></span></summary><label class="sr-only" for="assistant-course">บริบทวิชา</label><select id="assistant-course" class="w-input"></select></details>
+          <div id="assistant-suggestions" aria-label="รายวิชาที่เกี่ยวข้อง"></div>
+          <div class="assistant-input-row">
+            <label for="assistant-input" class="sr-only">ข้อความถึงบลูด้า</label><textarea id="assistant-input" class="w-input" rows="1" maxlength="4000" placeholder="ถามหรือบอกบลูด้า..." enterkeyhint="send"></textarea>
+            <button type="button" class="btn btn-accent assistant-send" id="assistant-analyze" aria-label="ส่งข้อความ" title="ส่งข้อความ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+          </div>
+          <small id="assistant-storage" class="assistant-storage"></small>
+        </div>
       </div>
     </section>
     <!-- VIEW: Target GPA -->
@@ -1258,7 +1270,7 @@
 <script type="module" src="liquid-glass.js?v=10"></script>
 <script type="module" src="zaki-dock.js?v=5"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-91');
+  import('./app.js?v=pwa-studio-92');
 </script>
 </body>
 </html>

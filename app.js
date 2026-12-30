@@ -5574,8 +5574,8 @@ const assistantCommit = (rows,ctx) => {
     const nextSubjects=buildSmartChanges(rows,getTerm(),{generateId,newCourseCategories,normalizeSubject,scoreProgress});
     const before=c.signature, next=JSON.parse(before);
     next.terms.find(t=>t.id===c.termId).subjects=nextSubjects;
-    const reply='บันทึกแล้ว '+rows.length+' รายการ';
-    next.assistantHistory=normalizeAssistantHistory([...(next.assistantHistory||[]),{text:ctx.text,reply,at:Date.now()}]);
+    const reply='บลูด้าบันทึกให้แล้ว '+rows.length+' รายการค่ะ';
+    next.assistantHistory=normalizeAssistantHistory([...(next.assistantHistory||[]),{text:ctx.text,reply,at:Date.now(),messages:[...(Array.isArray(ctx.messages)?ctx.messages:[]),{role:'assistant',text:reply}]}]);
     if(!syncSizeOK(JSON.stringify(next)))return {ok:false,message:'ข้อมูลใหญ่เกินขนาดการซิงก์ กรุณาสำรองและล้างประวัติก่อน'};
     if(!saveData({requireLocal:true,data:next}))return {ok:false,message:'บันทึกไม่ได้ ข้อมูลเดิมไม่เปลี่ยนแปลง'};
     appData=next;bustCache();return {ok:true,message:reply,undo:{owner:c.owner,before,after:JSON.stringify(next)}};

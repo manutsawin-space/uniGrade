@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {parseSmartInput,matchCourse,validateSmartRows,buildSmartChanges,normalizeAssistantHistory,normalizeNav,DEFAULT_NAV,clarifySmartRows} from '../smart-input.js';
+import {parseSmartInput,matchCourse,validateSmartRows,buildSmartChanges,normalizeAssistantHistory,normalizeNav,DEFAULT_NAV,clarifySmartRows,configurePendingDefaults,applyAssistantReply,assistantQuestion} from '../smart-input.js';
 const demo=()=>[{id:1,name:'Object Oriented Programming',regCode:'12345678',categories:[{id:11,type:'midterm',name:'กลางภาค',items:[{id:20,name:'สอบกลางภาค',score:24,maxScore:30,weight:30,locked:true,deadline:'2026-12-31'}]}]},{id:2,name:'Data Structure',categories:[]},{id:3,name:'Discrete Mathematics',categories:[]}];
 const parse=(t,subjects=demo(),courseId=null)=>parseSmartInput(t,{subjects,courseId});
 test('Thai and English, acronym, spacing, decimal, Thai digits',()=>{
@@ -58,4 +58,35 @@ test('explicit weight and conversational follow-up fill only the missing score r
  const scored=parse('Data Structure lab 8/10 weight 20%');assert.equal(scored.rows[0].weight,20);assert.equal(scored.issues.length,0);
  const pending=parse('Data Structure lab 8/10').rows;assert.ok(clarifySmartRows(pending,'น้ำหนัก 20%').ok);assert.equal(validateSmartRows(pending,demo()).length,0);
  const multiple=parse('Discrete Math กลางภาค 25/30 งาน 18/20').rows;assert.equal(clarifySmartRows(multiple,'น้ำหนัก 20%').ok,false);
+});
+
+test('pending assessments can be saved with no earned score, preserving actual zero',()=>{
+ const subjects=demo(), rows=parse('Data Structure กลางภาค ยังไม่ได้คะแนน',subjects).rows;
+ assert.equal(rows[0].score,'');assert.equal(rows[0].kind,'component');
+ assert.equal(configurePendingDefaults(rows),2);assert.equal(rows[0].maxScore,100);assert.equal(rows[0].weight,0);
+ assert.equal(validateSmartRows(rows,subjects).length,0);
+ let id=100;const result=buildSmartChanges(rows,{subjects},{generateId:()=>++id,newCourseCategories:()=>[],normalizeSubject:s=>s,scoreProgress:()=>({allocated:0})});
+ assert.equal(result[1].categories[0].items[0].score,'');
+ const explicit=parse('Data Structure กลางภาค เต็ม 30 น้ำหนัก 30%',subjects).rows;
+ assert.equal(explicit[0].score,'');assert.equal(explicit[0].maxScore,30);assert.equal(explicit[0].weight,30);
+ assert.equal(validateSmartRows(explicit,subjects).length,0);
+ const zero=parse('Data Structure lab 0/10 weight 20%',subjects).rows;
+ assert.equal(zero[0].score,0);assert.equal(configurePendingDefaults(zero),0);
+ assert.equal(validateSmartRows(zero,subjects).length,0);
+ zero[0].score='';assert.equal(validateSmartRows(zero,subjects).length,0);
+});
+test('conversation asks for missing credits and handles scoped answers without guessing',()=>{
+ const proposal=parse('ช่วยเพิ่มวิชา Physics หน่อย').rows;
+ assert.match(assistantQuestion(proposal,demo()),/หน่วยกิต/);
+ assert.equal(applyAssistantReply(proposal,'3 หน่วยกิต',demo()),true);
+ assert.equal(proposal[0].credits,3);
+ assert.equal(validateSmartRows(proposal,demo()).length,0);
+ const unknown=parse('กลางภาค เต็ม 30 น้ำหนัก 30%').rows;
+ assert.equal(unknown[0].courseId,'');
+ assert.equal(applyAssistantReply(unknown,'Data Structure',demo()),true);
+ assert.equal(unknown[0].courseId,2);
+});
+test('confirmed chat history retains bounded safe message roles and older history',()=>{
+ const history=normalizeAssistantHistory([{text:'old',reply:'ok',at:1},{text:'new',reply:'saved',at:2,messages:[{role:'user',text:'เพิ่มวิชา'},{role:'assistant',text:'กี่หน่วยกิต'},{role:'user',text:'3'},{role:'system',text:'invalid'}]}]);
+ assert.equal(history[0].messages,undefined);assert.equal(history[1].messages.length,3);assert.equal(history[1].messages[1].role,'assistant');
 });
