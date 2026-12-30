@@ -7,7 +7,7 @@
 <p align="center">
   เครื่องมือบันทึกผลการเรียนและวางแผน GPA สำหรับนิสิต<br>
   ใช้ได้ทั้งบนเดสก์ท็อป มือถือ และติดตั้งเป็นเว็บแอป<br>
-  <a href="https://uni-grade-six.vercel.app/">เปิด UniGrade</a> · <a href="#เริ่มต้นใช้งาน">เริ่มต้นใช้งาน</a> · <a href="./DESIGN.md">Design system</a>
+  <a href="https://unigpa.pages.dev/">เปิด UniGrade</a> · <a href="#เริ่มต้นใช้งาน">เริ่มต้นใช้งาน</a> · <a href="./DESIGN.md">Design system</a>
 </p>
 
 UniGrade ช่วยรวมข้อมูลรายวิชา คะแนน เกรด และกำหนดการไว้ในพื้นที่เดียว ตั้งแต่การบันทึกคะแนนระหว่างเทอม ไปจนถึงการดูว่าเป้าหมาย GPA ยังต้องทำผลการเรียนระดับใดในวิชาที่เหลือ
@@ -208,7 +208,7 @@ openssl rand -hex 32
 
 เก็บค่าที่ได้ไว้ใน Environment Variables ของ hosting เท่านั้น หากไม่ได้ตั้งค่านี้ การดึงข้อมูล REG อาจยังทำได้ แต่ระบบจะไม่สามารถจำเซสชันเพื่ออัปเดตอัตโนมัติได้
 
-การเข้าสู่ระบบและซิงก์ข้อมูลใช้ Firebase Authentication และ Cloud Firestore ตรวจสอบ authorized domains และกฎ Firestore ให้ตรงกับโดเมนที่ deploy ก่อนเปิดให้ใช้งานจริง
+การเข้าสู่ระบบและซิงก์ข้อมูลใช้ Firebase Authentication และ Cloud Firestore หาก deploy บน Cloudflare Pages ให้เพิ่ม `unigpa.pages.dev` ใน Firebase Authentication > Settings > Authorized domains และเพิ่ม `https://unigpa.pages.dev` ใน Authorized JavaScript origins ของ Google OAuth Web Client รวมถึง redirect URI `https://unigpa.pages.dev/__/auth/handler` จากนั้น deploy Cloudflare Pages Functions ใน `functions/` เพื่อ proxy เส้นทาง Firebase Auth ไปยัง `ude-63c04.firebaseapp.com` ก่อนเปิดให้ใช้งานจริง หากหน้าแอปยังให้บริการจาก Vercel, CSP ใน `vercel.json` อนุญาต auth iframe บนโดเมน Pages แล้ว
 
 ## API ที่หน้าเว็บเรียกใช้
 
