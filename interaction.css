@@ -899,3 +899,25 @@ html body .modal-overlay .modal-box .screen-back {min-height:38px;}
   #score-editor-form .score-editor-actions button {min-height:48px;}
   #main-app:has(#top-nav[data-screen=settings]) .dock-container {display:none!important;}
 }
+@media (max-width:900px) {
+  /* iOS can pan the visual viewport around the focused textarea. Keep the
+     whole chat inside that viewport, including when its top is offset. */
+  html.keyboard-open body #main-app #main-wrap[data-current-view=assistant] #view-assistant {
+    position:fixed!important;
+    inset:var(--keyboard-viewport-top,0px) 0 auto!important;
+    height:var(--keyboard-viewport-height)!important;
+    width:100%!important;
+    max-width:none!important;
+    margin:0!important;
+    padding:6px 12px 8px!important;
+    box-sizing:border-box!important;
+    grid-template-rows:minmax(0,1fr)!important;
+    z-index:25;
+    background:var(--paper);
+  }
+  html.keyboard-open body #main-app #view-assistant #assistant-body {min-height:0;height:100%;}
+  html.keyboard-open body #main-app #view-assistant #assistant-input {font-size:16px!important;}
+}
+@media (max-width:900px) {
+  html.keyboard-open body #main-app:has(#main-wrap[data-current-view=assistant]) #top-nav {visibility:hidden!important;}
+}
