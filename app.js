@@ -3887,15 +3887,16 @@ const renderTargetView = () => {
       <table class="planner-matrix" style="--plan-count:${planCount}">
         <caption class="sr-only">เปรียบเทียบ GPA ผลต่างจากเป้า และเกรดรายวิชาของทุกแผน</caption>
         <colgroup><col class="planner-course-col">${result.plans.map(()=>'<col>').join('')}</colgroup>
-        <thead><tr><th scope="col">รายวิชา</th>${result.plans.map((plan,index)=>`<th scope="col" class="planner-plan"><h3>แผน ${index+1}${plan.name?` · ${escapeHTML(plan.name)}`:''}</h3><strong class="planner-plan-gpa">${format(plan.gpa)}</strong><p class="planner-plan-state ${plan.reaches?'':'target-unreachable'}">${plan.reaches?'ถึงเป้า':'ไม่ถึงเป้า'} <span>${delta(plan.gpa)}</span></p></th>`).join('')}</tr></thead>
+        <thead><tr><th scope="col">รายวิชา</th>${result.plans.map((plan,index)=>`<th scope="col" class="planner-plan"><h3>Plan ${index+1}</h3><strong class="planner-plan-gpa">${format(plan.gpa)}</strong><p class="planner-plan-state ${plan.reaches?'':'target-unreachable'}"><abbr title="${plan.reaches?'ถึงเป้าหมาย':'ต่ำกว่าเป้าหมาย'}">${plan.reaches?'Met':'Below'}</abbr><span>${delta(plan.gpa)}</span></p></th>`).join('')}</tr></thead>
         <tbody>${rem.map((course,i)=>`<tr><th scope="row"><button type="button" class="planner-course-link" data-plan-course="${course.id}">${escapeHTML(course.name)}</button><small>${course.credits} หน่วยกิต</small><select data-forecast="${course.id}" aria-label="ล็อกเกรดคาดการณ์ ${escapeHTML(course.name)}"><option value="">ไม่ล็อก</option>${rows[i].allowed.map(g=>`<option value="${g}" ${rows[i].lock===g?'selected':''}>${g}</option>`).join('')}</select></th>${result.plans.map(plan=>`<td><strong class="goal-grade">${plan.grades[i]}</strong></td>`).join('')}</tr>`).join('')}</tbody>
       </table>
     </div>
-    <details class="goal-details"><summary>วิธีคำนวณและผลของหน่วยกิต</summary><div>
+    <details class="goal-details"><summary>คำอธิบายแผนและวิธีคำนวณ</summary><div>
       <p>${goalScope==='cum'?'รวมผลจริงทุกเทอมและจำลองวิชารอผลในเทอมที่เลือก':'ใช้ผลจริงและวิชารอผลในเทอมที่เลือก'} ไม่รวมวิชาที่ไม่คิด GPA</p>
       <p>แผนเป็นการจำลองตามคะแนนและหน่วยกิต ไม่ใช่การประเมินความยาก และไม่แก้ผลเรียนจริง</p>
-      ${planCount?`<ul>${result.plans.map((plan,i)=>`<li>แผน ${i+1}: ${escapeHTML(plan.name)}</li>`).join('')}</ul>`:''}
+      ${planCount?`<ul>${result.plans.map((plan,i)=>`<li><strong>Plan ${i+1}</strong> · ${escapeHTML(plan.name||'แผนเกรดรายวิชา')}</li>`).join('')}</ul>`:''}
       ${result.credits?`<p>ถ้าแต้มเกรดของวิชาเพิ่มขึ้น 1 แต้ม GPA จะเพิ่มตามหน่วยกิตดังนี้</p><ul>${[...new Set(rem.map(c=>c.credits))].sort((a,b)=>b-a).map(c=>`<li>${c} หน่วยกิต: +${(c/result.credits).toFixed(3)} GPA</li>`).join('')}</ul>`:''}
+      ${planCount?'<p><strong>Met</strong> คือถึงเป้าหมาย และ <strong>Below</strong> คือต่ำกว่าเป้าหมาย ตัวเลขด้านล่างคือส่วนต่างของ GPA จากเป้าที่ตั้งไว้</p>':''}
       ${planCount<3&&result.feasible?'<p>แสดงเฉพาะแผนที่แตกต่างกันและถึงเป้า จำนวนแผนจึงอาจน้อยลงเมื่อมีข้อจำกัด</p>':''}
       <p>เกรดที่ล็อกจะบันทึกแยกตามเทอม</p>
     </div></details>
