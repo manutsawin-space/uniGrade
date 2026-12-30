@@ -1,6 +1,6 @@
 import {createDesktopSettings} from './desktop-settings.js';
 import {normalizeAssistantHistory, normalizeNav, NAV_PAGES, DEFAULT_NAV, buildSmartChanges} from './smart-input.js';
-import {mountAssistant} from './assistant-ui.js';
+import {mountAssistant} from './assistant-ui.js?v=2';
 import { createDraftStore } from './draft-recovery.js';
 import { buildGpaPlans } from './gpa-planner.js';
 import { SHARE_ID, SHARE_COLLECTION, SHARE_LIFETIME_MS, createGradeShareId, normalizeGradeReport } from './grade-share.js';
@@ -335,7 +335,7 @@ window.openModal = (id) => {
     if (back) back.textContent = (activeModal?.id==='settings-data-page'||desktopSettings?.current==='settings-data-page') ? '← ข้อมูลการเรียน' : '← กลับ';
   }
   if (id === 'settings-gemini-history') {
-    document.getElementById('gemini-history-back').textContent = activeModal?.id === 'gemini-modal' ? 'คำแนะนำการอ่าน' : 'ช่วยเหลือ';
+    document.getElementById('gemini-history-back').textContent = currentView==='assistant'?'บลูด้า':'ช่วยเหลือ';
     renderGeminiLogs();
   }
   if (id === 'pwa-install-modal') {
@@ -378,7 +378,7 @@ window.closeModal = (id) => {
   if (!modal) return;
   if (id === 'pdf-export-modal') { previewVersion++; previewPages = []; pdfPreview.replaceChildren(); }
   if (id === 'buu-modal') resetBuuImport();
-  if (id === 'gemini-modal') cancelGeminiRequest();
+
   if (modal.contains(document.activeElement)) document.activeElement.blur();
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
@@ -5151,87 +5151,6 @@ document.getElementById('calendar-export-download')?.addEventListener('click',as
   finally{calendarExportBusy = false; updateCalendarExportCount();}
 });
 
-// AI receives only an explicit learning-data projection after the user opts in.
-let geminiController=null,geminiProgressTimer=null,geminiOpenGeneration=0,geminiStatusReady=false,geminiSubjectId=null;
-const geminiProgressMessages=[['กำลังวิเคราะห์ข้อมูลการเรียน','รวบรวมเกรด คะแนน และเป้าหมายที่เลือก'],['กำลังมองหารูปแบบ','เปรียบเทียบจุดแข็งและวิชาที่ควรโฟกัส'],['กำลังจัดลำดับสิ่งสำคัญ','เลือกหัวข้อและแบบฝึกที่เหมาะกับเวลาของคุณ'],['กำลังสร้างแผนส่วนตัว','เรียบเรียงคำแนะนำและแผนอ่านหนังสือรายสัปดาห์']];
-function setGeminiProcessing(state='idle'){
-  clearInterval(geminiProgressTimer);geminiProgressTimer=null;
-  const panel=document.getElementById('gemini-processing'),form=document.getElementById('gemini-form');if(!panel||!form)return;
-  if(state==='idle'||state==='done'){panel.hidden=true;form.hidden=state==='done';return;}
-  form.hidden=true;panel.hidden=false;
-  panel.setAttribute('aria-busy', String(state==='loading'));
-  const title=document.getElementById('gemini-processing-title'),text=document.getElementById('gemini-processing-text');
-  let index=0;const show=()=>{title.textContent=geminiProgressMessages[index][0];text.textContent=geminiProgressMessages[index][1];index=(index+1)%geminiProgressMessages.length;};show();geminiProgressTimer=setInterval(show,4200);
-}
-function cancelGeminiRequest(){geminiStatusReady=false;geminiOpenGeneration++;geminiController?.abort();geminiController=null;const button=document.getElementById('gemini-generate');if(button)button.disabled=false;setGeminiProcessing('idle');}
-const geminiFeedback=message=>document.getElementById('gemini-feedback').textContent=message;
-async function readGeminiJson(response){
- const type=response.headers.get('content-type')||'';
- if(!type.includes('application/json'))throw new Error('API AI ไม่ตอบ JSON กรุณาตรวจการติดตั้งเซิร์ฟเวอร์');
- try{return await response.json();}catch{throw new Error('API AI ส่งข้อมูลไม่สมบูรณ์ กรุณาลองใหม่');}
-}
-async function checkGeminiService(generation=geminiOpenGeneration){
- const button=document.getElementById('gemini-generate'),retry=document.getElementById('gemini-check'),search=document.getElementById('gemini-search');
- geminiStatusReady=false;button.disabled=true;retry.hidden=true;search.disabled=true;search.checked=false;geminiFeedback('กำลังตรวจการเชื่อมต่อ AI…');
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
- try{
-   const response=await fetch('/api/ai/analyze',{cache:'no-store',signal:controller.signal}),status=await readGeminiJson(response);
-   if(generation!==geminiOpenGeneration)return;
-   if(!response.ok||typeof status.configured!=='boolean')throw new Error(status.error||'ตรวจสถานะ AI ไม่สำเร็จ');
-   if(!status.configured){geminiFeedback('ยังไม่ได้ตั้งค่าบริการ AI บนเซิร์ฟเวอร์ กรุณาแจ้งผู้ดูแล');retry.hidden=false;return;}
-   geminiStatusReady=true;button.disabled=false;search.checked=false;
-   const available=status.models||['google'];
-   coachPicker.dataset.search=String(status.searchAvailable);
-   for(const option of coachPicker.options)option.disabled=option.value!=='auto'&&!available.includes(option.value);
-   const saved=storageGet(dataKey()+':coach-mode');
-   coachPicker.value=available.includes(saved)||saved==='auto'?saved:available.length===1?available[0]:'auto';
-   updateCoachChoice();geminiFeedback('');
-   search.closest('label').title=status.searchAvailable?'':'บัญชีบริการนี้ยังไม่เปิดใช้การค้นเว็บ';
- }catch(e){if(generation===geminiOpenGeneration){geminiFeedback(e.name==='AbortError'?'ตรวจการเชื่อมต่อ AI ใช้เวลานานเกินไป':e.message||'ตรวจการเชื่อมต่อ AI ไม่สำเร็จ');retry.hidden=false;}}
- finally{clearTimeout(timer);}
-}
-document.getElementById('gemini-check').addEventListener('click',()=>checkGeminiService());
-const coachPicker=document.getElementById('coach-provider');
-const geminiConsentKey=owner=>owner?owner+':coach-consent:v2:'+coachPicker.value:null;
-function updateCoachChoice(){
- const search=document.getElementById('gemini-search');
- search.disabled=coachPicker.dataset.search!=='true'||!['auto','google'].includes(coachPicker.value);
- if(search.disabled)search.checked=false;
- document.getElementById('coach-routing-note').textContent=coachPicker.value==='auto'
- ?'เมื่อเรียกไม่ได้ ระบบจะส่งข้อมูลที่เลือกไปยังบริการถัดไปตามลำดับ Cloudflare → Groq GPT-OSS → Groq Qwen → Google AI โดยข้ามตัวที่ยังไม่ได้ตั้งค่า เมื่อเปิดค้นเว็บจะใช้เฉพาะ Google'
- :'ส่งข้อมูลที่เลือกให้ '+coachPicker.selectedOptions[0].textContent+' เท่านั้น';
- refreshGeminiConsent();
-}
-coachPicker.addEventListener('change',updateCoachChoice);
-const geminiConsentGranted=owner=>!!owner&&storageGet(geminiConsentKey(owner))==='true';
-function refreshGeminiConsent(){
- const grant=geminiConsentGranted(dataKey()),control=document.getElementById('gemini-consent');
- control.checked=grant;control.required=!grant;
- document.getElementById('gemini-consent-label').hidden=grant;document.getElementById('gemini-consent-saved').hidden=!grant;
-}
-document.getElementById('gemini-consent-revoke').onclick=()=>{
- const owner=dataKey();if(owner){for(const option of coachPicker.options)storageRemove(owner+':coach-consent:v2:'+option.value);storageRemove(owner+':gemini-consent:v1');storageRemove(owner+':coach-mode');}refreshGeminiConsent();geminiFeedback('ถอนสิทธิ์แล้ว ต้องอนุญาตอีกครั้งก่อนวิเคราะห์');
-};
-const geminiSelectedScope=()=>document.getElementById('gemini-scope').value;
-const getGeminiContext=()=>({...buildCoachContext(appData,{scope:geminiSelectedScope(),termId:currentTermId,subjectId:geminiSubjectId,
-  hours:Number(document.getElementById('gemini-hours').value),focus:document.getElementById('gemini-focus').value,includeNotes:document.getElementById('gemini-notes').checked},s=>{
-    const result=calcSubject(s);return {letter:resultGrade(result.score,s).letter,score:s.quickMode?null:result.score,finalized:isFinalized(s)};
-  }),search:document.getElementById('gemini-search').checked,consent:geminiConsentGranted(dataKey())||document.getElementById('gemini-consent').checked});
-function updateGeminiScope(){
-  try{const data=getGeminiContext();const courses=data.terms.reduce((n,t)=>n+t.subjects.length,0);document.getElementById('gemini-data-summary').textContent=`ใช้ข้อมูล ${data.terms.length} เทอม · ${courses} วิชา · เทียบกับประวัติการเรียนที่บันทึกไว้`;}
-  catch(error){document.getElementById('gemini-data-summary').textContent=error.message;}
-}
-const startGeminiCoach=async(selected,subjectId,focus)=>{
-  if (activeModal?.id === 'gemini-modal') return;
-  cancelGeminiRequest();
-  const generation = geminiOpenGeneration;
-  document.getElementById('gemini-result-actions').hidden = true;
-  geminiSubjectId=getSubjects().some(s=>String(s.id)===String(subjectId))?getSubjects().find(s=>String(s.id)===String(subjectId)).id:null;
-  const select=document.getElementById('gemini-scope');select.querySelector('option[value="subject"]').disabled=geminiSubjectId===null;select.value=selected==='subject'&&geminiSubjectId===null?'term':selected;
-  refreshGeminiConsent();document.getElementById('gemini-focus').value=typeof focus==='string'?focus.slice(0,2000):'';document.getElementById('gemini-notes').checked=false;document.getElementById('gemini-hours').value='8';document.getElementById('gemini-result').replaceChildren();document.querySelector('.gemini-options').open=false;
-  geminiFeedback('');updateGeminiScope();openModal('gemini-modal');
-  await checkGeminiService(generation);
-};
 const goBluda=(next)=>{
  const owner=dataKey(),term=currentTermId;
  if(!owner||owner!==dataOwner||document.documentElement.classList.contains('hide-grades')){toast('ปิดโหมดซ่อนเกรดก่อนใช้บลูด้า',true);return;}
@@ -5245,10 +5164,9 @@ const goBluda=(next)=>{
 window.openGeminiCoach=(scope,subjectId,focus)=>{
  const selected=scope||(currentView==='subject'?'subject':currentView==='analytics'?'all':'term');
  const subject=subjectId??(currentView==='subject'?currentSubjId:null);
- goBluda(()=>startGeminiCoach(selected,subject,focus));
+ goBluda(()=>assistantUI.beginPlan(selected,subject,focus));
 };
 window.openBludaHistory=()=>goBluda(()=>openModal('settings-gemini-history'));
-['gemini-scope','gemini-notes','gemini-search'].forEach(id=>document.getElementById(id)?.addEventListener('change',updateGeminiScope));
 let historyDatabase;
 try { historyDatabase = window.indexedDB; } catch {}
 const geminiHistoryStore = createAiHistoryStore({
@@ -5323,7 +5241,7 @@ const aiList = items => `<ul>${(items || []).map(text => `<li>${escapeHTML(text)
 const aiSafeUrl=value=>{try{const url=new URL(value);return url.protocol==='https:'?url.href:null;}catch{return null;}};
 function renderGeminiReport(payload,context,rootId='gemini-result',scroll=true){
   const r=payload.report,byId=new Map(context.terms.flatMap(t=>t.subjects.map(s=>[s.id,s]))),badge={provided:'จากเนื้อหาที่คุณให้',inferred:'เสนอจากชื่อวิชา',source:'อ้างอิงข้อมูลที่ค้นพบ'};
-  const root=document.getElementById(rootId);
+  const root=typeof rootId==='string'?document.getElementById(rootId):rootId;
   root.innerHTML=`<div class="gemini-report-head"><span class="gemini-eyebrow">คำแนะนำเฉพาะคุณ · ${escapeHTML(payload.model)}</span><h2>${escapeHTML(r.headline)}</h2><p>${escapeHTML(r.overview)}</p><small>วิเคราะห์ ${payload.courseCount} วิชา · ${new Date(payload.generatedAt).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'})}</small></div>
     <div class="gemini-two-col"><section class="gemini-block"><h3>จุดแข็งที่ต่อยอดได้</h3>${aiList(r.strengths)}</section><section class="gemini-block"><h3>จุดที่ควรตรวจและปรับปรุง</h3>${aiList(r.blindSpots)}</section></div>
     <section class="gemini-block"><h3>เริ่มจากสิ่งเหล่านี้ก่อน</h3>${(r.priorities || []).map((p,i)=>`<article class="gemini-priority"><span>${i+1}</span><div><h4>${escapeHTML(p.title)}</h4><small>${escapeHTML(byId.get(p.courseId)?.name || '')}</small><p>${escapeHTML(p.rationale)}</p>${aiList(p.steps)}</div></article>`).join('')}</section>
@@ -5335,51 +5253,6 @@ function renderGeminiReport(payload,context,rootId='gemini-result',scroll=true){
   if(payload.searchEntryPoint){const frame=document.createElement('iframe');frame.title='Google Search suggestions';frame.setAttribute('sandbox','allow-popups allow-popups-to-escape-sandbox');frame.referrerPolicy='no-referrer';frame.className='gemini-search-suggestions';frame.srcdoc='<!doctype html><meta charset="utf-8">'+payload.searchEntryPoint;root.appendChild(frame);}
   if(scroll)root.scrollIntoView({behavior:'smooth',block:'start'});
 }
-document.getElementById('gemini-form')?.addEventListener('submit',async event=>{
-  event.preventDefault();if(geminiController||!geminiStatusReady||document.documentElement.classList.contains('hide-grades')||dataKey()!==dataOwner||!dataKey())return;
-  let context;try{context=getGeminiContext();if(!context.consent)throw new Error('ยืนยันการส่งข้อมูลที่เลือกให้ AI ก่อนเริ่มวิเคราะห์');}catch(error){geminiFeedback(error.message);return;}
-  const owner=dataKey(),controller=new AbortController();
-  context.coachProvider=coachPicker.value;storageSet(owner+':coach-mode',coachPicker.value);
-  if(!geminiConsentGranted(owner)&&context.consent){storageSet(geminiConsentKey(owner),'true');refreshGeminiConsent();}
-  geminiController=controller;document.getElementById('gemini-generate').disabled=true;
-  document.getElementById('gemini-result').replaceChildren();document.getElementById('gemini-result-actions').hidden=true;geminiFeedback('');setGeminiProcessing('loading');
-  const timer=setTimeout(()=>controller.abort(),170000);
-  try{
-    const response=await fetch('/api/ai/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(context),signal:controller.signal,cache:'no-store'}),payload=await readGeminiJson(response);
-    if(!response.ok)throw new Error(payload.error || 'วิเคราะห์ไม่สำเร็จ');
-    if(owner!==dataKey() || geminiController!==controller)return;
-    const entry = createAiHistoryEntry(payload, context);
-    const save = () => historyFor(owner, list => addAiHistoryEntry(list, entry));
-    let saved = false;
-    try { await save(); saved = true; } catch {}
-    if (owner !== dataKey() || geminiController !== controller) return;
-    setGeminiProcessing('done');
-    renderGeminiReport(payload, context);
-    const actions = document.getElementById('gemini-result-actions');
-    const retry = document.getElementById('gemini-save-retry');
-    let postedToChat=false;
-    const showSavedState = () => {
-      if(saved&&!postedToChat){postedToChat=true;assistantUI.showCoachResult(entry,owner);}
-      geminiFeedback(saved ? 'บันทึกในประวัติคำแนะนำของอุปกรณ์นี้แล้ว' : 'ยังบันทึกคำแนะนำไม่ได้ ลองบันทึกอีกครั้งได้โดยไม่ต้องวิเคราะห์ใหม่');
-      retry.hidden = saved;
-      document.getElementById('gemini-open-history').hidden = !saved;
-      actions.hidden = false;
-    };
-    showSavedState();
-    retry.onclick = async () => {
-      if (retry.disabled || owner !== dataKey()) return;
-      retry.disabled = true;
-      try {
-        await save();
-        saved = true;
-        if (owner === dataKey() && activeModal?.id === 'gemini-modal') showSavedState();
-      } catch { toast('ยังบันทึกประวัติไม่ได้', true); }
-      finally { retry.disabled = false; }
-    };
-  }catch(error){if(geminiController===controller){setGeminiProcessing('idle');geminiFeedback(error.name==='AbortError'?'การวิเคราะห์ถูกยกเลิกหรือใช้เวลานานเกินไป กรุณาลองใหม่':error.message);}}
-  finally{clearTimeout(timer);if(geminiController===controller){geminiController=null;document.getElementById('gemini-generate').disabled=false;}}
-});
-
 let installPrompt = null;
 let pwaRegistration;
 const nativeInstall = document.getElementById('btn-pwa-native-install');
@@ -5727,6 +5600,25 @@ const assistantUndo = undo => {
   appData=previous;bustCache();return {ok:true,message:'ย้อนกลับชุดล่าสุดแล้ว'};
 };
 const assistantUI=mountAssistant(document.getElementById('view-assistant'),{
+  get:storageGet,set:storageSet,remove:storageRemove,
+  status:async()=>{const res=await fetch('/api/ai/analyze',{cache:'no-store'});return res.json();},
+  async request(body,signal){
+    const res=await fetch('/api/ai/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal,cache:'no-store'});
+    const data=await res.json().catch(()=>null);
+    if(!res.ok||!data)throw Error(data?.error||'ติดต่อบลูด้าไม่ได้ กรุณาลองใหม่');
+    return data;
+  },
+  buildPlan(options){
+    const data=buildCoachContext(appData,{...options,termId:currentTermId},s=>{
+      const result=calcSubject(s);return {letter:resultGrade(result.score,s).letter,score:s.quickMode?null:result.score,finalized:isFinalized(s)};
+    });
+    return {...data,search:options.search};
+  },
+  renderPlan:(payload,context,node)=>renderGeminiReport(payload,context,node,false),
+  async savePlan(payload,context,owner){
+    if(owner!==dataOwner||owner!==dataKey())return false;
+    try{const entry=createAiHistoryEntry(payload,context);await historyFor(owner,list=>addAiHistoryEntry(list,entry));return true;}catch{return false;}
+  },
   context:assistantContext,owner:()=>dataKey()===dataOwner?dataOwner:null,subjects:()=>dataKey()===dataOwner?getSubjects():[],read:assistantRead,navigate:assistantNavigate,commit:assistantCommit,undo:assistantUndo,
   clearHistory:done=>{const owner=dataKey();showConfirm('ล้างประวัติ Assistant?','ลบเฉพาะประวัติข้อความ ไม่ลบรายวิชาหรือคะแนน','warn',()=>{
     if(!dataKey()||dataKey()!==owner||dataKey()!==dataOwner||document.documentElement.classList.contains('hide-grades'))return;

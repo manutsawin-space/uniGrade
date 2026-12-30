@@ -73,7 +73,7 @@
 <link rel="stylesheet" href="zaki-dock.css?v=4">
 <link rel="stylesheet" href="interaction.css?v=11">
 <link rel="stylesheet" href="motion.css?v=5">
-<link rel="stylesheet" href="assistant.css?v=6">
+<link rel="stylesheet" href="assistant.css?v=7">
 <link rel="stylesheet" href="desktop-settings.css?v=1">
 </head>
 <body>
@@ -201,7 +201,7 @@
       </section>
       <section data-info-tab="privacy" hidden>
         <article class="info-card"><h3>ข้อมูลในเครื่องและบัญชี Google</h3><p>โหมด Guest เก็บข้อมูลการเรียนในเบราว์เซอร์นี้ เมื่อเข้าสู่ระบบด้วย Google แอปใช้ Firebase Authentication สำหรับบัญชี และ Cloud Firestore สำหรับซิงก์ข้อมูลการเรียนและโปรไฟล์ที่บันทึก</p><p><a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">ความเป็นส่วนตัวของ Firebase</a></p></article>
-        <article class="info-card"><h3>ประวัติ Assistant</h3><p>Assistant แปลข้อความในอุปกรณ์โดยไม่ใช้ AI API เมื่อยืนยันบันทึก ข้อความและผลการดำเนินการจะเก็บในประวัติส่วนตัว (ล่าสุด 30 ชุด) ที่ซิงก์กับบัญชี Google ผ่าน Firebase หรือเก็บในเบราว์เซอร์สำหรับ Guest ล้างประวัติได้ในหน้า Assistant</p></article><article class="info-card"><h3>ข้อมูลที่ส่งเมื่อวิเคราะห์การเรียนด้วย AI</h3><p>เมื่อกดยินยอม UniGrade จะส่งข้อมูลวิชา คะแนน เกรด เป้าหมาย และข้อความที่คุณกรอกไปประมวลผลกับ Cloudflare, Groq หรือ Google ตามโหมดที่อนุญาต รวมถึงผลเกรดจริงจากเทอมอื่นเพื่อเปรียบเทียบ โน้ตรายวิชาจะรวมเมื่อคุณเลือกตัวเลือกนั้น</p><p>หากเปิดการค้นเว็บ ระบบใช้ชื่อวิชา รหัสวิชา หรือหัวข้อสำหรับค้นด้วย Google ประวัติคำแนะนำเก็บในเบราว์เซอร์นี้แยกตามบัญชีและลบได้ในหน้าประวัติ</p><p><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer">ข้อกำหนดการประมวลผลของ Gemini API</a></p></article>
+        <article class="info-card"><h3>ประวัติ Assistant</h3><p>คำสั่งในเครื่องไม่เรียก AI เมื่ออนุญาตให้แชทกับ AI ข้อความและบทสนทนา AI ล่าสุดไม่เกิน 5 คู่จะส่งให้ผู้ให้บริการที่เลือก ข้อความ AI ไม่ซิงก์กับบัญชี เมื่อยืนยันบันทึกรายวิชาหรือคะแนน ข้อความและผลการดำเนินการจะเก็บในประวัติส่วนตัว (ล่าสุด 30 ชุด) ที่ซิงก์กับบัญชี Google ผ่าน Firebase หรือเก็บในเบราว์เซอร์สำหรับ Guest ล้างประวัติได้ในหน้า Assistant</p></article><article class="info-card"><h3>ข้อมูลที่ส่งเมื่อวิเคราะห์การเรียนด้วย AI</h3><p>เมื่อกดยินยอม UniGrade จะส่งข้อมูลวิชา คะแนน เกรด เป้าหมาย และข้อความที่คุณกรอกไปประมวลผลกับ Cloudflare, Groq หรือ Google ตามโหมดที่อนุญาต รวมถึงผลเกรดจริงจากเทอมอื่นเพื่อเปรียบเทียบ โน้ตรายวิชาจะรวมเมื่อคุณเลือกตัวเลือกนั้น</p><p>หากเปิดการค้นเว็บ ระบบใช้ชื่อวิชา รหัสวิชา หรือหัวข้อสำหรับค้นด้วย Google ประวัติคำแนะนำเก็บในเบราว์เซอร์นี้แยกตามบัญชีและลบได้ในหน้าประวัติ</p><p><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer">ข้อกำหนดการประมวลผลของ Gemini API</a></p></article>
         <article class="info-card"><h3>การเชื่อมต่อ BUU REG</h3><p>รหัสนิสิตและรหัสผ่าน REG ส่งผ่านเซิร์ฟเวอร์ UniGrade ไปยังระบบทะเบียนเพื่อดึงข้อมูล หากเลือกจำบัญชี แอปใช้คุกกี้เข้ารหัสสำหรับการเชื่อมต่อครั้งถัดไป ลบข้อมูลที่จำไว้ได้ที่ <strong>ตั้งค่า BUU REG</strong></p></article>
         <article class="info-card"><h3>ล็อกหน้าจอและการแชร์</h3><p>PIN ใช้ล็อกหน้าจอ UniGrade ข้อมูลรายวิชาและคะแนนยังอยู่ในที่เก็บเดิมและไม่ได้เข้ารหัสด้วย PIN</p><p>ลิงก์ใหม่เก็บสำเนารายงานที่เลือกใน Cloud Firestore ผู้ที่มีลิงก์ดูได้ 7 วันหรือจนกว่าเจ้าของจะยกเลิกลิงก์ สำเนาจะแสดงข้อมูลตามที่เลือกเมื่อสร้างลิงก์</p></article>
       </section>
@@ -243,46 +243,6 @@
 </div>
 
 <!-- CSV Info Modal -->
-<div id="gemini-modal" class="modal-overlay" hidden aria-hidden="true">
- <div class="bento-card modal-box gemini-modal-box" role="dialog" aria-modal="true" aria-labelledby="gemini-title">
-  <div class="buu-head"><button type="button" class="screen-back" onclick="closeModal('gemini-modal')"><span aria-hidden="true">←</span> กลับ</button><h2 class="modal-title" id="gemini-title">บลูด้า · วางแผนการเรียน</h2><button type="button" class="btn-icon" onclick="closeModal('gemini-modal')" aria-label="ปิดแผนการอ่าน">✕</button></div>
-  <p class="buu-description">บลูด้าช่วยจัดแผนจากผลการเรียนและเวลาที่มี โดยใช้ AI เฉพาะโหมดวางแผนนี้</p>
-  <form id="gemini-form">
-   <div class="gemini-input-grid"><label for="gemini-scope"><span>วิเคราะห์อะไร</span><select id="gemini-scope" class="modal-input app-select"><option value="term">เทอมที่กำลังดู</option><option value="all">ทุกเทอม</option><option value="subject">วิชาที่กำลังเปิด</option></select></label><label for="gemini-hours"><span>เวลาที่มีต่อสัปดาห์</span><div class="gemini-hours-control"><input id="gemini-hours" class="modal-input" type="number" min="1" max="80" value="8" required><span>ชั่วโมง</span></div></label></div>
-   <label class="gemini-focus-label" for="gemini-focus"><span>อยากให้ช่วยเรื่องไหน <small>ไม่กรอกก็ได้</small></span><textarea id="gemini-focus" class="modal-input" rows="2" maxlength="2000" placeholder="เช่น SQL ยังไม่แน่น หรืออยากวางแผนก่อนสอบ"></textarea></label>
-   <details class="gemini-options"><summary>ตัวเลือกเพิ่มเติม <span aria-hidden="true">＋</span></summary><div><label class="buu-options"><input type="checkbox" id="gemini-notes"><span>ใช้บันทึกในรายวิชาประกอบการวิเคราะห์</span></label><label class="buu-options"><input type="checkbox" id="gemini-search"><span>ค้นข้อมูลรายวิชาเพิ่มเติมด้วย Google Search</span></label></div></details>
-   <p class="gemini-data-summary" id="gemini-data-summary"></p>
-   <label for="coach-provider">โมเดลวางแผนการเรียน</label>
-   <select id="coach-provider" style="width:100%;min-height:44px;font:inherit;color:inherit;background:var(--surface,#fff);border:1px solid #94a3b8;border-radius:12px;padding:8px">
-    <option value="auto">อัตโนมัติ · สลับเมื่อเรียกไม่ได้</option>
-    <option value="cloudflare">Cloudflare · Llama 3.3 70B</option>
-    <option value="openai/gpt-oss-120b">Groq · GPT-OSS 120B</option>
-    <option value="qwen/qwen3.8-27b">Groq · Qwen 3.8 27B</option>
-    <option value="google">Google · Gemini</option>
-   </select>
-   <p class="buu-description" id="coach-routing-note" aria-live="polite"></p>
-   <label class="buu-options gemini-consent" id="gemini-consent-label"><input type="checkbox" id="gemini-consent" required><span>อนุญาตให้ส่งข้อมูลตามโหมดที่เลือก เพื่อวางแผนการเรียน <small>จดจำสิทธิ์บนอุปกรณ์นี้ ส่งข้อมูลเฉพาะเมื่อกดวิเคราะห์ ไม่ส่งบัญชีหรือรหัสผ่าน REG</small></span></label>
-   <div id="gemini-consent-saved" class="surface-callout" hidden><span>อนุญาตโหมดนี้แล้ว</span> <button type="button" class="text-link" id="gemini-consent-revoke">ถอนสิทธิ์</button></div>
-   <button type="submit" class="btn btn-accent" id="gemini-generate" disabled>วิเคราะห์การเรียนด้วย AI</button>
-   <button type="button" class="btn btn-outline" id="gemini-check" hidden>ตรวจการเชื่อมต่ออีกครั้ง</button>
-  </form>
-  <section id="gemini-processing" class="gemini-processing" hidden aria-live="polite" aria-busy="true">
-   <div class="gemini-thinking" aria-hidden="true">
-     <img src="assets/shore-mark.svg" width="64" height="64" alt="">
-     <span class="nual-thinking-dots"><i></i><i></i><i></i></span>
-   </div>
-   <div><h3 id="gemini-processing-title">กำลังวิเคราะห์ข้อมูลการเรียน</h3><p id="gemini-processing-text">รวบรวมผลการเรียนและสิ่งที่ต้องโฟกัส</p></div>
-   <div class="gemini-progress-track"><span></span></div>
-  </section>
-  <p class="buu-status" id="gemini-feedback" role="status" aria-live="polite"></p>
-  <div id="gemini-result-actions" class="gemini-result-actions" hidden>
-    <button type="button" class="btn btn-outline" id="gemini-save-retry" hidden>ลองบันทึกอีกครั้ง</button>
-    <button type="button" class="btn btn-outline" id="gemini-open-history" onclick="openModal('settings-gemini-history')" hidden>ดูประวัติคำแนะนำ</button>
-  </div>
-  <div id="gemini-result" class="gemini-result"></div>
- </div>
-</div>
-
 <div id="gemini-log-modal" class="modal-overlay" hidden aria-hidden="true">
  <div class="bento-card modal-box gemini-modal-box" role="dialog" aria-modal="true" aria-labelledby="gemini-log-title">
   <div class="buu-head"><div><div class="gemini-eyebrow">แผนการอ่าน</div><h2 class="modal-title" id="gemini-log-title">ผลวิเคราะห์ที่บันทึกไว้</h2></div><button type="button" class="btn-icon" onclick="closeModal('gemini-log-modal')" aria-label="ปิดประวัติแผนการอ่าน">✕</button></div>
@@ -726,8 +686,13 @@
 
     <section id="view-assistant" class="assistant-page hide-on-print" style="display:none" aria-hidden="true">
       <header class="assistant-heading">
-        <div class="assistant-identity"><img src="assets/bluda.webp" width="54" height="54" alt=""><div><h2>บลูด้า</h2><p>Assistant · ผู้ช่วยจัดการการเรียน</p></div></div>
-        <button type="button" class="text-link assistant-clear" id="assistant-clear" aria-label="ล้างประวัติแชต" title="ล้างประวัติแชต"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg></button>
+        <div class="assistant-identity"><img src="assets/bluda.webp" width="44" height="44" alt=""><h2>บลูด้า</h2></div>
+        <button type="button" class="text-link" id="assistant-new">＋ แชทใหม่</button>
+        <details id="bluda-more"><summary aria-label="ตัวเลือกแชท">•••</summary><div>
+          <button type="button" id="assistant-coach-history">ประวัติแผนการเรียน</button>
+          <button type="button" id="assistant-revoke">ถอนสิทธิ์ส่งข้อมูลให้ AI</button>
+          <button type="button" id="assistant-clear">ล้างประวัติแชท</button>
+        </div></details>
       </header>
       <div id="assistant-private" class="surface-callout" hidden>ปิดโหมดซ่อนเกรดก่อนเปิดแชตส่วนตัว</div>
       <div id="assistant-body">
@@ -735,32 +700,43 @@
           <div id="assistant-history" class="assistant-history"></div>
           <div class="assistant-start" id="assistant-welcome">
             <img class="assistant-hero-mascot" src="assets/bluda.webp" width="112" height="112" alt="บลูด้า วาฬสีฟ้า">
-            <h3>สวัสดี! บลูด้าเอง 🐋</h3><p>ถามเรื่องเกรด งาน หรือวิธีใช้ UniGrade ได้เลย บลูด้าช่วยเพิ่มข้อมูลให้ด้วยนะ</p>
+            <h3>วันนี้อยากให้ช่วยอะไร?</h3>
+            <p>ถามได้ทุกเรื่อง หรือเริ่มจากเรื่องเรียนของคุณ</p>
             <div class="assistant-examples">
+              <button type="button" data-assistant-example="วางแผนการเรียน">วางแผนการเรียน</button>
               <button type="button" data-assistant-example="GPA ตอนนี้เท่าไหร่">ดู GPA</button>
-              <button type="button" data-assistant-example="งานที่ใกล้ถึง">งานใกล้ถึง</button>
-              <button type="button" data-assistant-example="ช่วยอะไรได้บ้าง">ถามวิธีใช้</button>
-              <button type="button" data-assistant-example="เพิ่มวิชา OOP 3 หน่วยกิต">เพิ่มวิชาใหม่</button>
-              <button type="button" data-assistant-example="OOP กลางภาค 24/30">บันทึกคะแนน</button>
-              <button type="button" data-assistant-example="OOP กลางภาค ยังไม่ได้คะแนน">สร้างรายการรอคะแนน</button>
+              <button type="button" data-assistant-example="งานที่ใกล้ถึง">ดูงานใกล้ส่ง</button>
             </div>
           </div>
           <div id="assistant-turns" class="assistant-history" role="log" aria-live="polite" aria-relevant="additions"></div>
-          <div class="assistant-message from-bluda" id="assistant-thinking" role="status" aria-live="polite" hidden><img src="assets/bluda.webp" alt="" width="32" height="32"><div class="assistant-reply assistant-thinking-bubble"><span>บลูด้ากำลังตรวจข้อมูล</span><span class="assistant-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>
+          <div class="assistant-message from-bluda" id="assistant-thinking" role="status" aria-live="polite" hidden><img src="assets/bluda.webp" alt="" width="32" height="32"><div class="assistant-reply assistant-thinking-bubble"><span>บลูด้ากำลังคิด</span><span class="assistant-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>
           <div id="assistant-preview" aria-label="ตรวจและแก้ไขรายการก่อนบันทึก"></div>
           <p id="assistant-status" role="status" aria-live="polite"></p>
           <div class="assistant-actions assistant-confirm-actions"><button class="btn btn-outline" type="button" id="assistant-discard" hidden>ยกเลิก</button><button class="btn btn-accent" type="button" id="assistant-confirm" hidden disabled>ยืนยันบันทึก</button><button class="btn btn-outline" type="button" id="assistant-undo" hidden>ย้อนกลับชุดล่าสุด</button></div>
         </div>
         <div class="assistant-composer">
-          <details class="assistant-context"><summary><span>เลือกวิชา</span> <span id="assistant-scope-label"></span></summary><label class="sr-only" for="assistant-course">บริบทวิชา</label><select id="assistant-course" class="w-input"></select></details>
-          <div class="assistant-coach-actions"><button type="button" class="text-link" id="assistant-coach-open">✦ วางแผนการเรียน</button><button type="button" class="text-link" id="assistant-coach-history">ประวัติแผน</button></div>
+          <button type="button" class="text-link" hidden id="assistant-exit">ยกเลิกขั้นตอนนี้</button>
           <div id="assistant-suggestions" aria-label="รายวิชาที่เกี่ยวข้อง"></div>
-          <small id="assistant-storage" class="assistant-storage"></small>
+
           <div class="assistant-input-row">
             <label for="assistant-input" class="sr-only">ข้อความถึงบลูด้า</label><textarea id="assistant-input" class="w-input" rows="1" maxlength="4000" placeholder="ถามหรือบอกบลูด้า..." enterkeyhint="send"></textarea>
+          </div>
+          <div class="bluda-tools">
+            <details class="assistant-context"><summary title="เครื่องมือ" aria-label="เครื่องมือและรายวิชา"><span aria-hidden="true">＋</span></summary><div>
+              <button type="button" id="assistant-coach-open">วางแผนการเรียน</button>
+              <label for="assistant-course">ใช้กับคำสั่งในเครื่อง</label><select id="assistant-course" class="w-input"></select>
+              <small id="assistant-storage" class="assistant-storage"></small>
+            </div></details>
+            <select id="assistant-model" aria-label="โมเดลที่ใช้ตอบ">
+              <option value="auto">อัตโนมัติ</option><option value="cloudflare">Llama 3.3 70B</option>
+              <option value="openai/gpt-oss-120b">GPT-OSS 120B</option><option value="qwen/qwen3.8-27b">Qwen 3.8 27B</option>
+              <option value="google">Gemini</option><option value="local">เฉพาะในเครื่อง</option>
+            </select>
             <button type="button" class="btn btn-outline assistant-mic" id="assistant-mic" aria-label="พูดเป็นข้อความ" aria-pressed="false" aria-controls="assistant-voice-panel" title="พูดเป็นข้อความ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-3 0h6"/></svg></button>
+            <button type="button" id="assistant-stop" hidden aria-label="หยุดตอบ">■</button>
             <button type="button" class="btn btn-accent assistant-send" id="assistant-analyze" aria-label="ส่งข้อความ" title="ส่งข้อความ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
           </div>
+          <span id="assistant-scope-label"></span>
           <div id="assistant-voice-panel" class="assistant-voice-panel" hidden>
             <div class="assistant-voice-controls"><label for="assistant-voice-lang">ภาษาเสียง</label><select id="assistant-voice-lang"><option value="th-TH">ไทย</option><option value="en-US">English</option></select><button type="button" class="btn btn-outline" id="assistant-voice-install" hidden>ดาวน์โหลดภาษา</button><button type="button" class="text-link" id="assistant-voice-keyboard" hidden>ใช้แป้นพิมพ์</button><button type="button" class="text-link" id="assistant-voice-close">ปิด</button></div>
             <p id="assistant-voice-status" role="status" aria-live="polite"></p>
@@ -1316,7 +1292,7 @@
 <script type="module" src="liquid-glass.js?v=10"></script>
 <script type="module" src="zaki-dock.js?v=5"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-96');
+  import('./app.js?v=pwa-studio-97');
 </script>
 </body>
 </html>
