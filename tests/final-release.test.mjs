@@ -33,7 +33,7 @@ test('render failure is visible and retry recovers without writing data',()=>{
   broken=false;el('workspace-retry').click();assert.equal(banner.hidden,true);assert.equal(retries,2);assert.equal(writes,0);
 });
 test('final shell uses matching versions of each changed runtime file',()=>{
-  for(const asset of ['burapha.css?v=46','interaction.css?v=11','app.js?v=pwa-studio-89','access.css?v=5','motion.css?v=4','press-feedback.js?v=2','zaki-dock.css?v=4','zaki-dock.js?v=4']){
+  for(const asset of ['burapha.css?v=46','interaction.css?v=11','app.js?v=pwa-studio-90','access.css?v=5','motion.css?v=4','press-feedback.js?v=2','zaki-dock.css?v=4','zaki-dock.js?v=4']){
     assert.ok(html.includes(asset));assert.ok(shell.includes('./'+asset));
   }
 });

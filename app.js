@@ -22,7 +22,7 @@ const loadFirebase = () => {
   firebaseLoad = import(sdkUrl.href).then(sdk => {
     const config = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
       apiKey: "AIzaSyC_UFiaMTcZIIjdy1Iyy9z1Qk03Q7a4ix4",
-      authDomain: "ude-63c04.firebaseapp.com",
+      authDomain: "unigpa.pages.dev",
       projectId: "ude-63c04"
     };
     const app = sdk.initializeApp(config);
