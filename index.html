@@ -12,11 +12,13 @@
     const mobileBrowser = userAgentData?.mobile ?? /Mobi/i.test(userAgent);
     const phone = !/iPad|Tablet/i.test(userAgent) &&
       (applePhone || (mobileBrowser && shortScreenEdge < 600));
+    const isAppleTouch = /iPhone|iPod|iPad/i.test(userAgent) || (/Macintosh/i.test(userAgent) && maxTouchPoints > 1);
+    const isStandalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
     const root = document.documentElement;
-    if (!phone) {
-      root.classList.add('wide-device');
-    } else {
-      if (navigator.standalone === true) root.classList.add('ios-standalone');
+    if (!phone) root.classList.add('wide-device');
+    if (isStandalone) {
+      root.classList.add('pwa-standalone');
+      if (isAppleTouch) root.classList.add(phone ? 'ios-standalone' : 'ipados-standalone');
     }
     try {
       root.classList.toggle('hide-grades', localStorage.getItem('hide_grades') === 'true');
@@ -46,6 +48,7 @@
 <meta name="twitter:image:alt" content="UniGrade — ทุกเทอมมีเป้าหมาย ติดตามคะแนนและวางแผน GPA">
 
 <!-- iOS / PWA / Web App Manifest & Icons -->
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="UniGrade">
@@ -71,10 +74,10 @@
 <link rel="stylesheet" href="access.css?v=8">
 <link rel="stylesheet" href="pdf-report.css?v=1">
 <link rel="stylesheet" href="zaki-dock.css?v=5">
-<link rel="stylesheet" href="interaction.css?v=30">
+<link rel="stylesheet" href="interaction.css?v=34">
 <link rel="stylesheet" href="motion.css?v=7">
 <link rel="stylesheet" href="assistant.css?v=16">
-<link rel="stylesheet" href="desktop-settings.css?v=7">
+<link rel="stylesheet" href="desktop-settings.css?v=8">
 </head>
 <body>
 
@@ -524,6 +527,11 @@
         </div>
       </div>
       
+      <div class="topbar-theme-switch" role="group" aria-label="เลือกธีมแอป">
+        <button type="button" data-theme-choice="light" aria-pressed="false" aria-label="โหมดสว่าง" title="โหมดสว่าง"><svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></button>
+        <button type="button" data-theme-choice="dark" aria-pressed="false" aria-label="โหมดมืด" title="โหมดมืด"><svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg></button>
+        <button type="button" data-theme-choice="system" aria-pressed="false" aria-label="ตามระบบ" title="ตามระบบ"><svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8m-4-4v4"/></svg></button>
+      </div>
       <button type="button" class="mobile-theme-toggle" id="mobile-theme-toggle" aria-label="เปลี่ยนธีม" title="เปลี่ยนธีม">
         <svg class="ui-icon" data-theme-icon="dark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>
         <svg class="ui-icon" data-theme-icon="light" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
@@ -894,7 +902,7 @@
         <svg class="dock-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M9 3v6m6 0v6m-5 0v6"/></svg>
       </button>
     </nav>
-    <button class="sidebar-reg text-link" type="button" onclick="updateRegNow()" data-reg-update><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7a8 8 0 0 0-14-1L3 9m0-5v5h5m-4 8a8 8 0 0 0 14 1l3-3m0 5v-5h-5"/></svg><span><strong>BUU REG</strong><small id="rail-reg-status"></small></span></button>
+    <button class="sidebar-reg text-link" type="button" onclick="updateRegNow()" data-reg-update><i class="sidebar-reg-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7a8 8 0 0 0-14-1L3 9m0-5v5h5m-4 8a8 8 0 0 0 14 1l3-3m0 5v-5h-5"/></svg></i><span class="sidebar-reg-copy"><strong>BUU REG</strong><small id="rail-reg-status"></small></span><svg class="sidebar-reg-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
   </div>
 
 </div>
@@ -1301,7 +1309,7 @@
 <script type="module" src="liquid-glass.js?v=11"></script>
 <script type="module" src="zaki-dock.js?v=6"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-114');
+  import('./app.js?v=pwa-studio-119');
 </script>
 </body>
 </html>

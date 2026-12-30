@@ -1014,10 +1014,11 @@ html body #score-editor-form .detail-toggle #score-item-locked:checked::after {
   #main-app #top-nav .top-bar .top-bar-right {grid-column:4;grid-row:1;margin:0;}
   #main-app #top-nav .top-bar .top-bar-left {grid-column:5;grid-row:1;justify-self:end;margin:0;min-width:0;}
   #main-app #view-dashboard :is(.ledger-main,.dash-rail) {align-self:stretch;}
-  #main-app #view-dashboard .dash-rail > :is(.ledger-agenda,.ledger-history):not([hidden]) {flex:1 0 auto;display:flex;flex-direction:column;}
-  #main-app #view-dashboard .ledger-agenda .reg-agenda-body {flex:1 0 auto;}
-  #main-app #view-dashboard .ledger-history .history-chart {flex:1 0 auto;min-height:122px;position:relative;}
-  #main-app #view-dashboard .dash-rail .reg-advisor:not([hidden]) {flex:1 0 auto;}
+  #main-app #view-dashboard .dash-rail > :is(.ledger-agenda,.ledger-history):not([hidden]) {flex:0 0 auto;display:flex;flex-direction:column;}
+  #main-app #view-dashboard .ledger-agenda .reg-agenda-body {flex:1 0 auto;display:flex;flex-direction:column;}
+  #main-app #view-dashboard .ledger-agenda.agenda-clear .reg-agenda-body {justify-content:center;}
+  #main-app #view-dashboard .ledger-history .history-chart {flex:0 0 auto;min-height:156px;position:relative;}
+  #main-app #view-dashboard .dash-rail .reg-advisor:not([hidden]) {flex:0 0 auto;}
   #main-app #view-targets .goal-console {align-items:stretch;}
   #main-app #view-targets .goal-overview {align-self:stretch;align-content:center;}
   html body #main-app #view-calendar,
@@ -1063,39 +1064,290 @@ html body #score-editor-form .detail-toggle #score-item-locked:checked::after {
   }
 }
 #main-app #study-month .month-span {display:none;}
-#settings-pin-setup.modal-overlay {align-items:center;justify-content:center;}
-html body #settings-pin-setup.modal-overlay > .modal-box {
+:is(#settings-pin-setup,#settings-pin-verify).modal-overlay {align-items:center;justify-content:center;}
+html body :is(#settings-pin-setup,#settings-pin-verify).modal-overlay.open {
+  display:flex;align-items:center;justify-content:center;
+  background:var(--overlay,rgba(12,22,36,.45))!important;
+}
+html body :is(#settings-pin-setup,#settings-pin-verify).modal-overlay > .modal-box {
+  position:relative!important;inset:auto!important;
   width:min(420px,calc(100% - 28px))!important;max-width:420px!important;
   height:auto!important;min-height:0!important;max-height:calc(100dvh - 28px)!important;
+  padding:20px!important;margin:auto!important;background:var(--paper)!important;
   border-radius:var(--panel-radius)!important;overflow:auto!important;
 }
+:is(#settings-pin-setup,#settings-pin-verify) .pin-panel:focus {outline:none!important;}
 #settings-term-page .settings-term-actions {display:flex;justify-content:space-between;gap:8px;}
 #settings-term-page .settings-term-actions #btn-rename-term {margin-inline-start:auto;}
+.topbar-theme-switch {display:none;}
 @media screen and (min-width:901px) {
-  html body #main-app.sidebar-collapsed .app-brand > img.brand-mark {display:block!important;width:30px;height:30px;flex:none;}
-  html body #main-app.sidebar-collapsed .app-brand {gap:4px;}
-  html body #main-app #top-nav .top-bar {grid-template-columns:minmax(0,1fr) auto auto auto auto;}
-  #main-app #top-nav .top-bar .top-bar-left {grid-column:4;}
-  #main-app #top-nav .top-bar .top-bar-right {grid-column:5;}
-  #main-app #view-calendar #study-month .month-days {position:relative;}
-  #main-app #view-calendar #study-month .month-days > button[data-date]:not(.month-span) {min-height:calc(80px + var(--month-lanes,0) * 20px);}
-  #main-app #study-month .month-days .month-date-number {margin-block-end:calc(var(--month-lanes,0) * 20px);}
-  html body #main-app #view-calendar #study-month .month-days > button.month-span {
-    position:absolute;display:block;inset-inline:2px;top:calc(30px + var(--month-lane) * 20px);height:18px;min-height:18px;
-    padding:0 5px;border:0;border-radius:5px;background:var(--accent-light);color:var(--ink);font-size:11px;
-    line-height:18px;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;z-index:1;
+  /* Sleek collapsed sidebar: centered brand logo, floating border toggle handle, centered 44px icon rail. */
+  html body #main-app.sidebar-collapsed {
+    --rail-collapsed: 72px;
+    grid-template-columns: var(--rail-collapsed) minmax(0, 1fr) !important;
   }
-}
-@media screen and (min-width:901px) {
+  html body #main-app.sidebar-collapsed .app-brand {
+    justify-content:center!important;padding:0!important;gap:0!important;
+  }
+  html body #main-app.sidebar-collapsed .app-brand > img.brand-mark {
+    display:block!important;width:32px!important;height:32px!important;border-radius:8px!important;flex:none;
+  }
+  html body #main-app.sidebar-collapsed #sidebar-toggle {
+    position:fixed!important;inset:15px auto auto 59px!important;z-index:80!important;
+    width:26px!important;min-width:26px!important;height:26px!important;min-height:26px!important;
+    margin:0!important;padding:0!important;border-radius:50%!important;
+    background:var(--paper)!important;border:1px solid var(--border-strong)!important;color:var(--ink2)!important;
+    box-shadow:0 2px 8px rgba(15,23,42,.12)!important;
+  }
+  html body #main-app.sidebar-collapsed #sidebar-toggle:hover {
+    color:var(--accent)!important;border-color:var(--accent)!important;background:var(--accent-light)!important;
+  }
+  html body #main-app.sidebar-collapsed #sidebar-toggle svg {width:14px;height:14px;transform:scaleX(-1);}
+  html body #main-app.sidebar-collapsed #apple-dock {
+    padding:10px 14px!important;gap:6px!important;align-items:center!important;
+  }
+  html body #main-app.sidebar-collapsed #apple-dock .dock-item {
+    width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;
+    justify-content:center!important;border-radius:12px!important;
+  }
+  html body #main-app.sidebar-collapsed #apple-dock .dock-item .dock-icon {width:20px!important;height:20px!important;}
+  /* Redesigned PC Sidebar BUU REG action card (expanded + collapsed). */
+  html body #main-app .dock-container .sidebar-reg {
+    display:flex!important;align-items:center!important;gap:10px!important;
+    width:calc(100% - 20px)!important;max-width:calc(100% - 20px)!important;box-sizing:border-box!important;
+    margin:auto 10px 2px!important;padding:9px 11px!important;min-height:54px!important;
+    border-radius:12px!important;border:1px solid var(--border)!important;
+    background:var(--surface-subtle)!important;color:var(--ink)!important;
+    box-shadow:0 1px 2px rgba(15,23,42,.04)!important;
+    transition:background .16s ease,border-color .16s ease,transform .16s ease,box-shadow .16s ease!important;
+  }
+  html body #main-app .dock-container .sidebar-reg:hover:not(:disabled) {
+    background:var(--accent-light)!important;border-color:color-mix(in srgb,var(--accent) 42%,var(--border))!important;
+    transform:translateY(-1px);box-shadow:0 4px 12px rgba(15,23,42,.08)!important;
+  }
+  html body #main-app .dock-container .sidebar-reg:active:not(:disabled) {
+    transform:translateY(0);box-shadow:none!important;
+  }
+  html body #main-app .dock-container .sidebar-reg:disabled {
+    opacity:.58;cursor:not-allowed;
+  }
+  html body #main-app .dock-container .sidebar-reg .sidebar-reg-icon {
+    width:34px;height:34px;flex:none;display:grid;place-items:center;
+    border-radius:9px;background:var(--accent-light);color:var(--accent);
+    transition:background .16s ease,color .16s ease;
+  }
+  html body #main-app .dock-container .sidebar-reg:hover:not(:disabled) .sidebar-reg-icon {
+    background:var(--accent);color:var(--on-action);
+  }
+  html body #main-app .dock-container .sidebar-reg .sidebar-reg-icon svg {
+    width:17px;height:17px;color:currentColor!important;
+  }
+  html body #main-app .dock-container .sidebar-reg[aria-busy="true"] .sidebar-reg-icon svg {
+    animation:sidebar-reg-spin 1s linear infinite;
+  }
+  html body #main-app .dock-container .sidebar-reg .sidebar-reg-copy {
+    flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left;
+  }
+  html body #main-app .dock-container .sidebar-reg strong {
+    display:block;font-size:13px!important;font-weight:700!important;line-height:1.25!important;
+    color:var(--ink)!important;letter-spacing:-.01em;
+  }
+  html body #main-app .dock-container .sidebar-reg small {
+    display:block;font-size:11.5px!important;line-height:1.25!important;color:var(--ink3)!important;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  html body #main-app .dock-container .sidebar-reg .sidebar-reg-chevron {
+    flex:none;color:var(--ink3)!important;opacity:.7;transition:transform .16s ease,color .16s ease,opacity .16s ease;
+  }
+  html body #main-app .dock-container .sidebar-reg:hover:not(:disabled) .sidebar-reg-chevron {
+    color:var(--accent)!important;opacity:1;transform:translateX(2px);
+  }
+  html body #main-app.sidebar-collapsed .dock-container .sidebar-reg {
+    width:44px!important;max-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;
+    margin:auto auto 4px!important;justify-content:center!important;border-radius:12px!important;
+    border:1px solid var(--border)!important;background:var(--surface-subtle)!important;gap:0!important;
+  }
+  html body #main-app.sidebar-collapsed .dock-container .sidebar-reg > .sidebar-reg-icon {
+    display:grid!important;width:42px!important;height:42px!important;border-radius:11px;background:transparent;color:var(--accent);
+  }
+  html body #main-app.sidebar-collapsed .dock-container .sidebar-reg:hover:not(:disabled) {
+    border-color:var(--accent)!important;background:var(--accent-light)!important;
+  }
+  html body #main-app.sidebar-collapsed .dock-container .sidebar-reg:hover:not(:disabled) .sidebar-reg-icon {
+    background:transparent;color:var(--accent);
+  }
+  html body #main-app.sidebar-collapsed .dock-container .sidebar-reg :is(.sidebar-reg-copy,.sidebar-reg-chevron) {
+    display:none!important;
+  }
+
+  /* Enterprise Top Bar: Search (left) | Term · Theme Switch (Light/Dark/System) · Profile · Sync (right). */
+  html body #main-app #top-nav,
+  html body #main-app #top-nav.scrolled {
+    padding:0 clamp(20px,2.8vw,36px)!important;
+  }
+  html body #main-app #top-nav .top-bar {
+    display:flex!important;align-items:center!important;justify-content:flex-start!important;
+    gap:10px!important;width:100%!important;max-width:1260px!important;margin-inline:auto!important;
+    height:100%!important;padding:0!important;
+  }
+  html body #main-app #top-nav .top-bar > * {
+    margin:0!important;padding:0!important;border:0!important;height:auto!important;
+  }
+  html body #main-app #top-nav .top-bar .tide-find {
+    order:1!important;flex:0 1 auto;height:38px!important;min-height:38px!important;
+    padding:0 14px!important;border-radius:10px!important;gap:8px!important;
+    background:var(--surface-subtle)!important;border:1px solid var(--border)!important;
+  }
+  html body #main-app #top-nav .top-bar .tide-find:hover {
+    background:var(--surface-muted)!important;border-color:var(--border-strong)!important;
+  }
+  html body #main-app #top-nav .top-bar .top-bar-center {
+    order:2!important;margin-inline-start:auto!important;display:flex!important;align-items:center!important;
+  }
+  html body #main-app #top-nav #term-select {
+    height:38px!important;min-height:38px!important;padding:0 30px 0 12px!important;
+    border-radius:10px!important;border:1px solid var(--border)!important;
+    background:var(--surface-subtle)!important;font-size:13px!important;font-weight:600!important;
+  }
+  html body #main-app #top-nav #mobile-theme-toggle {display:none!important;}
+  html body #main-app #top-nav .topbar-theme-switch {
+    order:3!important;display:inline-flex!important;align-items:center!important;gap:2px!important;
+    height:38px!important;padding:3px!important;border-radius:10px!important;
+    background:var(--surface-muted)!important;border:1px solid var(--border)!important;flex:none;
+  }
+  html body #main-app #top-nav .topbar-theme-switch button {
+    display:grid;place-items:center;width:30px;height:30px;min-width:30px;min-height:30px;
+    padding:0;margin:0;border:0;border-radius:7px;background:transparent;color:var(--ink3);cursor:pointer;
+  }
+  html body #main-app #top-nav .topbar-theme-switch button:hover {color:var(--ink);}
+  html body #main-app #top-nav .topbar-theme-switch button[aria-pressed="true"] {
+    background:var(--paper)!important;color:var(--accent)!important;
+    box-shadow:0 1px 3px rgba(15,23,42,.12)!important;
+  }
+  html body #main-app #top-nav .top-bar .top-bar-left {
+    order:4!important;display:inline-flex!important;align-items:center!important;gap:8px!important;
+    height:38px!important;padding:0 10px 0 5px!important;border-radius:10px!important;
+    border:1px solid transparent!important;width:auto!important;flex:none;
+  }
+  html body #main-app #top-nav .top-bar .top-bar-left:hover {
+    background:var(--surface-muted)!important;border-color:var(--border)!important;
+  }
+  html body #main-app #top-nav .profile-avatar {
+    width:28px!important;height:28px!important;border-radius:50%!important;
+  }
+  html body #main-app #top-nav .top-bar .top-bar-right {
+    order:5!important;display:inline-flex!important;align-items:center!important;flex:none;
+  }
+  html body #main-app #top-nav .sync-badge {
+    height:32px!important;padding:0 10px!important;border-radius:999px!important;
+    background:var(--surface-subtle)!important;border:1px solid var(--border)!important;
+    font-size:12px!important;gap:6px!important;
+  }
+  #main-app #view-calendar #study-month .month-days {position:relative;}
+  #main-app #view-calendar #study-month .month-days > button[data-date]:not(.month-span) {min-height:calc(80px + var(--month-lanes,0) * 22px);}
+  #main-app #study-month .month-days .month-date-number {margin-block-end:calc(var(--month-lanes,0) * 22px);}
+  html body #main-app #view-calendar #study-month .month-days > button.month-span {
+    position:absolute;display:block;inset-inline:3px;top:calc(30px + var(--month-lane) * 22px);height:20px;min-height:20px;
+    padding:0 6px;border:0;border-inline-start:3px solid var(--accent);border-radius:6px;
+    background:var(--accent-light);color:var(--ink);font-size:11.5px;font-weight:600;
+    line-height:20px;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;z-index:1;
+  }
+  html body #main-app #view-calendar #study-month .month-days > button.month-span.is-cont-start {
+    inset-inline-start:0;border-inline-start:0;border-start-start-radius:0;border-end-start-radius:0;
+  }
+  html body #main-app #view-calendar #study-month .month-days > button.month-span.is-cont-end {
+    inset-inline-end:0;border-start-end-radius:0;border-end-end-radius:0;
+  }
   #main-app #view-calendar #study-month .month-days > button.month-span:is(:hover,:focus-visible) {
     background:var(--accent);color:var(--on-action);
   }
 }
-html body #settings-pin-setup.modal-overlay.open {
-  display:flex;align-items:center;justify-content:center;
-  background:var(--overlay,rgba(12,22,36,.45))!important;
+@keyframes sidebar-reg-spin { to { transform:rotate(360deg); } }
+
+/* iPadOS 27 & Standalone PWA Safe Area System (Full Screen, Split View, Slide Over, Windowed/Stage Manager). */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
 }
-html body #settings-pin-setup.modal-overlay > .modal-box {
-  position:relative!important;inset:auto!important;
-  padding:20px!important;margin:auto!important;background:var(--paper)!important;
+@media screen and (min-width:901px) {
+  html:is(.ipados-standalone,.pwa-standalone) body #main-app {
+    --topbar-safe-h: calc(var(--topbar-h, 60px) + var(--safe-top));
+    grid-template-rows: var(--topbar-safe-h) minmax(0, 1fr) !important;
+    grid-template-columns: calc(var(--rail-w, 224px) + var(--safe-left)) minmax(0, 1fr) !important;
+  }
+  html:is(.ipados-standalone,.pwa-standalone) body #main-app.sidebar-collapsed {
+    grid-template-columns: calc(var(--rail-collapsed, 72px) + var(--safe-left)) minmax(0, 1fr) !important;
+  }
+  html:is(.ipados-standalone,.pwa-standalone) body #main-app .app-brand {
+    height: var(--topbar-safe-h) !important;
+    padding-top: var(--safe-top) !important;
+    padding-left: max(18px, calc(var(--safe-left) + 12px)) !important;
+    box-sizing: border-box !important;
+  }
+  html:is(.ipados-standalone,.pwa-standalone) body #main-app.sidebar-collapsed .app-brand {
+    padding-top: var(--safe-top) !important;
+    padding-left: var(--safe-left) !important;
+  }
+  html:is(.ipados-standalone,.pwa-standalone) body #main-app.sidebar-collapsed #sidebar-toggle {
+    top: calc(var(--safe-top) + 15px) !important;
+    left: calc(var(--rail-collapsed, 72px) + var(--safe-left) - 13px) !important;
+  }
+  html:is(.ipados-standalone,.pwa-standalone) body #main-app .dock-container {
+    padding-left: var(--safe-left) !important;
+    padding-bottom: max(14px, calc(var(--safe-bottom) + 10px)) !important;
+    box-sizing: border-box !important;
+  }
+  html:is(.ipados-standalone,.pwa-standalone) body #main-app #top-nav,
+  html:is(.ipados-standalone,.pwa-standalone) body #main-app #top-nav.scrolled {
+    height: var(--topbar-safe-h) !important;
+    padding-top: var(--safe-top) !important;
+    padding-right: max(clamp(20px, 2.8vw, 36px), calc(var(--safe-right) + 16px)) !important;
+    box-sizing: border-box !important;
+  }
+  html:is(.ipados-standalone,.pwa-standalone) body #main-app #main-wrap {
+    padding-right: max(var(--desktop-gutter, 28px), calc(var(--safe-right) + 16px)) !important;
+    padding-bottom: max(28px, calc(var(--safe-bottom) + 20px)) !important;
+  }
+  html.ipados-standalone body #main-app {
+    /* Reserve breathing room for iPadOS 27 top window controls / status bar even when inset-top reports 0 in windowed mode. */
+    --topbar-safe-h: calc(var(--topbar-h, 60px) + max(var(--safe-top), 10px));
+  }
+  html.ipados-standalone body #main-app .app-brand,
+  html.ipados-standalone body #main-app #top-nav,
+  html.ipados-standalone body #main-app #top-nav.scrolled {
+    padding-top: max(var(--safe-top), 10px) !important;
+  }
+  html.ipados-standalone body #main-app.sidebar-collapsed #sidebar-toggle {
+    top: calc(max(var(--safe-top), 10px) + 15px) !important;
+  }
+}
+@media screen and (max-width:900px) {
+  html.ipados-standalone body #main-app #top-nav,
+  html.ipados-standalone body #main-app #top-nav.scrolled {
+    padding-top: max(12px, calc(var(--safe-top) + 6px)) !important;
+    padding-left: max(16px, calc(var(--safe-left) + 12px)) !important;
+    padding-right: max(12px, calc(var(--safe-right) + 12px)) !important;
+  }
+  html.ipados-standalone body #main-app .dock-container {
+    padding-bottom: max(10px, calc(var(--safe-bottom) + 6px)) !important;
+    padding-left: max(8px, var(--safe-left)) !important;
+    padding-right: max(8px, var(--safe-right)) !important;
+  }
+  html.ipados-standalone body #main-app #main-wrap {
+    padding-left: max(14px, var(--safe-left)) !important;
+    padding-right: max(14px, var(--safe-right)) !important;
+    padding-bottom: calc(96px + var(--safe-bottom)) !important;
+  }
+}
+html:is(.ipados-standalone,.pwa-standalone) body .modal-overlay {
+  padding-top: max(16px, calc(var(--safe-top) + 8px));
+  padding-bottom: max(16px, calc(var(--safe-bottom) + 8px));
+  padding-left: max(16px, var(--safe-left));
+  padding-right: max(16px, var(--safe-right));
+}
+html:is(.ipados-standalone,.pwa-standalone) body .modal-overlay.settings-fullscreen > .modal-box {
+  padding-top: max(20px, calc(var(--safe-top) + 12px)) !important;
+  padding-bottom: max(24px, calc(var(--safe-bottom) + 16px)) !important;
 }

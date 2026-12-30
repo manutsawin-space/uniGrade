@@ -13,7 +13,7 @@
   #desktop-settings-nav .desktop-settings-search{display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);border-radius:0;}
   .desktop-settings-group{display:grid;gap:3px;min-width:0;}
   .desktop-settings-group>span{padding-inline:13px;color:var(--ink3);font-size:11px;font-weight:650;}
-  html body #main-app.desktop-settings-mode.settings-detail-active #view-settings>.settings-panel{display:none!important;}
+  html body #main-app.desktop-settings-mode #view-settings>.settings-panel{display:none!important;}
   #desktop-settings-content{width:100%;min-width:0;max-width:900px;justify-self:start;}
   html body #desktop-settings-content .modal-overlay.desktop-settings-inline{
     position:relative!important;inset:auto!important;display:block!important;width:100%!important;height:auto!important;min-height:0!important;
@@ -76,7 +76,7 @@
   #view-settings .settings-body:has(.settings-directory.search-miss) .settings-directory:not(.search-miss){grid-column:1/-1}
   #desktop-settings-content{max-width:1000px}
   #desktop-settings-content .modal-title:focus{outline:none!important}
-  #desktop-settings-content .modal-title:focus-visible{outline:2px solid var(--accent)!important;outline-offset:4px}
+  #desktop-settings-content .modal-title:focus-visible{outline:none!important;text-decoration:none!important}
 }
 @media screen and (min-width:901px){
   #main-app.desktop-settings-mode #view-settings .settings-directory-list .settings-row::before{display:none!important}

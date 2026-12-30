@@ -427,7 +427,7 @@ document.addEventListener('keydown', event => {
     finder.close();
     return;
   }
-  if (!activeModal) { if(event.key==='Escape' && desktopSettings?.current) {event.preventDefault();desktopSettings.close();} return; }
+  if (!activeModal) { if(event.key==='Escape' && desktopSettings?.current) {event.preventDefault();document.querySelector('#desktop-settings-nav [data-settings-back]')?.click();} return; }
   if (event.key === 'Escape') { event.preventDefault(); activeModal.id === 'onboarding-overlay' ? dismissOnboard() : activeModal.id==='subject-score-editor' && window.cancelScoreEditor ? window.cancelScoreEditor() : ['subject-edit-modal','subject-note-editor'].includes(activeModal.id) ? window.cancelEditingModal(activeModal.id) : closeModal(activeModal.id); return; }
   if (event.key === 'Enter' && event.target.id === 'cm-input' && !event.isComposing) {
     event.preventDefault();
@@ -1430,6 +1430,119 @@ const placeDashboardActions = () => {
   else if (showInHeading) pageHeading.append(actions);
   else anchor.after(actions);
 };
+let dashboardRailSchedules = [];
+let dashboardRailSyncFrame = 0;
+const syncDashboardRail = () => {
+  const dashboard = document.getElementById('view-dashboard');
+  if (!dashboard || currentView !== 'dashboard' || dashboard.hidden || dashboard.getAttribute('aria-hidden') === 'true') return;
+  const ledger = dashboard.querySelector('.ledger-main');
+  const rail = dashboard.querySelector('.dash-rail');
+  const agenda = rail?.querySelector('.ledger-agenda');
+  const list = agenda?.querySelector('.reg-agenda-list');
+  if (!ledger || !rail || !agenda || !list || rail.hidden) return;
+  const history = rail.querySelector('.ledger-history');
+  const historyChart = history?.querySelector('.history-chart');
+  const advisor = rail.querySelector('.reg-advisor');
+  const hasHistory = !!(history && !history.hidden);
+  const hasAdvisor = !!(advisor && !advisor.hidden);
+  const schedules = dashboardRailSchedules;
+
+  agenda.style.flex = '';
+  agenda.style.minHeight = '';
+  if (history) history.style.flex = '';
+  if (historyChart) historyChart.style.height = '';
+  if (advisor) {
+    advisor.style.flex = '';
+    advisor.style.minHeight = '';
+  }
+
+  if (!window.matchMedia('(min-width: 901px)').matches) {
+    list.innerHTML = schedules.length
+      ? schedules.slice(0, 3).map(renderSchedule).join('')
+      : '<p class="ledger-none">ยังไม่มีกำหนดการเร็ว ๆ นี้</p>';
+    if (hasHistory) chartInstances.dashTrend?.resize();
+    return;
+  }
+
+  ledger.style.alignSelf = 'start';
+  rail.style.alignSelf = 'start';
+  const targetH = Math.ceil(ledger.getBoundingClientRect().height);
+  const historyNaturalH = hasHistory ? Math.ceil(history.getBoundingClientRect().height) : 0;
+  const chartNaturalH = hasHistory && historyChart ? Math.ceil(historyChart.getBoundingClientRect().height) : 0;
+  const advisorNaturalH = hasAdvisor ? Math.ceil(advisor.getBoundingClientRect().height) : 0;
+  const gap = parseFloat(getComputedStyle(rail).rowGap || getComputedStyle(rail).gap) || 16;
+  const visibleCards = 1 + (hasHistory ? 1 : 0) + (hasAdvisor ? 1 : 0);
+  const totalGaps = Math.max(0, visibleCards - 1) * gap;
+  const agendaBudget = targetH - historyNaturalH - advisorNaturalH - totalGaps;
+
+  if (schedules.length) {
+    const maxCandidates = Math.min(schedules.length, 12);
+    list.innerHTML = schedules.slice(0, maxCandidates).map(renderSchedule).join('');
+    const children = [...list.children];
+    const agendaChromeH = agenda.getBoundingClientRect().height - list.getBoundingClientRect().height;
+    let acc = agendaChromeH;
+    let keep = 0;
+    for (const child of children) {
+      const itemH = child.getBoundingClientRect().height;
+      if (keep === 0 || acc + itemH <= agendaBudget + 4) {
+        acc += itemH;
+        keep++;
+      } else {
+        break;
+      }
+    }
+    for (let i = keep; i < children.length; i++) children[i].remove();
+  } else {
+    list.innerHTML = '<p class="ledger-none">ยังไม่มีกำหนดการเร็ว ๆ นี้</p>';
+  }
+
+  const agendaNaturalH = Math.ceil(agenda.getBoundingClientRect().height);
+  const railNaturalH = agendaNaturalH + historyNaturalH + advisorNaturalH + totalGaps;
+  const deficit = targetH - railNaturalH;
+
+  ledger.style.alignSelf = '';
+  rail.style.alignSelf = '';
+
+  if (deficit > 2) {
+    const AGENDA_MAX_EXTRA = 120;
+    const HISTORY_MAX_EXTRA = 140;
+    const ADVISOR_MAX_EXTRA = 56;
+    let remaining = deficit;
+
+    const agendaExtra = (hasHistory || hasAdvisor) ? Math.min(remaining, AGENDA_MAX_EXTRA) : remaining;
+    remaining -= agendaExtra;
+
+    let historyExtra = 0;
+    if (remaining > 0 && hasHistory && historyChart) {
+      historyExtra = hasAdvisor ? Math.min(remaining, HISTORY_MAX_EXTRA) : remaining;
+      remaining -= historyExtra;
+    }
+
+    let advisorExtra = 0;
+    if (remaining > 0 && hasAdvisor) {
+      advisorExtra = Math.min(remaining, ADVISOR_MAX_EXTRA);
+      remaining -= advisorExtra;
+    }
+
+    agenda.style.flex = '1 0 auto';
+    if (historyExtra > 0 && historyChart) {
+      historyChart.style.height = `${chartNaturalH + historyExtra}px`;
+    }
+    if (advisorExtra > 0 && advisor) {
+      advisor.style.minHeight = `${advisorNaturalH + advisorExtra}px`;
+    }
+  }
+
+  if (hasHistory) chartInstances.dashTrend?.resize();
+};
+const scheduleDashboardRailSync = () => {
+  if (dashboardRailSyncFrame) cancelAnimationFrame(dashboardRailSyncFrame);
+  dashboardRailSyncFrame = requestAnimationFrame(() => {
+    dashboardRailSyncFrame = 0;
+    syncDashboardRail();
+  });
+};
+window.addEventListener('resize', scheduleDashboardRailSync);
 const mobileTitles = {assistant:'บลูด้า',dashboard:'UniGrade', subjects:'รายวิชา', targets:'เป้าหมาย', analytics:'วิเคราะห์', calendar:'ปฏิทิน', settings:'ตั้งค่า', subject:'รายละเอียดวิชา'};
 const placeTermSelector = () => {
   const nav = document.getElementById('top-nav');
@@ -1535,7 +1648,7 @@ const switchView = (view, subjId = null, fromHistory = false) => {
   
   const enteredSettings=desktopSettings?.sync(view,previousView);
   renderApp();
-  if(enteredSettings)openModal('settings-account-page');
+  if(enteredSettings)window.openStudentProfile();
   wrap.scrollTop = restoreY;
   // Keep the optical dock independent: animate only the first visible content
   // region on mobile rather than the full scrolling page.
@@ -1670,7 +1783,7 @@ sidebarToggle.addEventListener('click', () => {
 compactTermLayout.addEventListener('change', () => {
   const entered=desktopSettings.sync(currentView,{view:'dashboard',owner:dataKey()});
   updateSidebarToggle(desktopSettings.enabled?false:storageGet('st_sidebar_collapsed')==='true');
-  if(entered)openModal('settings-account-page');
+  if(entered)window.openStudentProfile();
 });
 
 const themeOptions = document.querySelectorAll('[data-theme-choice]');
@@ -1708,7 +1821,6 @@ document.getElementById('btn-theme-toggle-modal').addEventListener('click', () =
 });
 themeOptions.forEach(option => option.addEventListener('click', () => setThemeChoice(option.dataset.themeChoice)));
 mobileThemeToggle.addEventListener('click', () => {
-  if(matchMedia('(min-width:901px)').matches){openModal('settings-theme');return;}
   setThemeChoice(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 });
 window.openInfoTab = (tab = 'guide') => {
@@ -2169,7 +2281,7 @@ const renderDashboard = () => {
         </div>
         <div class="reg-agenda-body">
           ${overdueCount ? `<button class="btn btn-outline" type="button" id="show-overdue">มีงานเลยกำหนด ${overdueCount} รายการ ${UI_ICONS.chevron}</button>` : ''}
-          ${schedules.length ? schedules.slice(0,3).map(renderSchedule).join('') : '<p class="ledger-none">ยังไม่มีกำหนดการเร็ว ๆ นี้</p>'}
+          <div class="reg-agenda-list">${schedules.length ? schedules.slice(0,3).map(renderSchedule).join('') : '<p class="ledger-none">ยังไม่มีกำหนดการเร็ว ๆ นี้</p>'}</div>
         </div>
         <div class="reg-panel-foot">
           <button class="text-link agenda-export" type="button" onclick="openCalendarExport()">ส่งออกไฟล์ปฏิทิน (.ics) ${UI_ICONS.arrowUpRight}</button>
@@ -2252,6 +2364,7 @@ const renderDashboard = () => {
         row.hidden = (pending.getAttribute('aria-pressed') === 'true' && row.dataset.pending !== 'true') || ![subject.name,subject.regCode].some(text => (text || '').toLowerCase().includes(query));
       });
       dashboard.querySelector('.ledger-none').hidden = rows.some(row => !row.hidden);
+      scheduleDashboardRailSync();
     };
     search.value = filter;
     search.oninput = applyFilter;
@@ -2294,9 +2407,13 @@ const renderDashboard = () => {
       writeGrade(subject, {quickMode:true, quickGrade:select.value || null});
     };
   });
+  dashboardRailSchedules = schedules;
+  dashboard.querySelector('#toggle-course')?.addEventListener('click', scheduleDashboardRailSync);
+  dashboard.querySelector('.workspace-trend-values')?.addEventListener('toggle', scheduleDashboardRailSync);
   if (showTrend) renderGpaTrend('chart-dashboard-trend', 'dashTrend');
   else { chartInstances.dashTrend?.destroy(); delete chartInstances.dashTrend; }
   placeDashboardActions();
+  syncDashboardRail();
 };
 
 
@@ -2395,12 +2512,13 @@ const renderStudyCalendar = () => {
     const lanes=[];
     const bars=[];
     for(const e of spans){
+      const eStart=e.start.slice(0,10), eEnd=e.end.slice(0,10);
       let segment=null;
       for(const d of eventDates.get(e)){
         const slot=offset+Number(d.slice(-2))-1;
         const week=Math.floor(slot/7),column=slot%7+1;
-        if(segment&&segment.week===week&&segment.end===column-1){segment.end=column;continue;}
-        segment={week,start:column,end:column,date:d,title:e.title};bars.push(segment);
+        if(segment&&segment.week===week&&segment.end===column-1){segment.end=column;segment.endDate=d;continue;}
+        segment={week,start:column,end:column,date:d,endDate:d,title:e.title,eStart,eEnd};bars.push(segment);
       }
     }
     bars.sort((a,b)=>a.week-b.week||a.start-b.start||b.end-a.end);
@@ -2420,7 +2538,12 @@ const renderStudyCalendar = () => {
       const extra=hidden>0?'<span class="month-event-extra">+'+hidden+'</span>':'';
       return `<button type="button" data-date="${d}" style="--month-lanes:${Math.min(n,3)}" aria-label="${i+1} ${label}${dayEvents.length?' มีรายการ':''}" aria-pressed="${day===d}" class="${dayEvents.length?'has-event':''}" ${d===today?'aria-current="date"':''}><span class="month-date-number">${i+1}</span>${previews}${extra}</button>`;
     });
-    const spanMarkup=bars.filter(bar=>bar.lane<3).map(bar=>`<button type="button" class="month-span" data-date="${bar.date}" title="${escapeHTML(bar.title)}" style="grid-row:${bar.week+2};grid-column:${bar.start}/${bar.end+1};--month-lane:${bar.lane}">${escapeHTML(bar.title)}</button>`).join('');
+    const spanMarkup=bars.filter(bar=>bar.lane<3).map(bar=>{
+      const contStart=bar.date>bar.eStart;
+      const contEnd=bar.endDate<bar.eEnd;
+      const cls='month-span'+(contStart?' is-cont-start':'')+(contEnd?' is-cont-end':'');
+      return `<button type="button" class="${cls}" data-date="${bar.date}" title="${escapeHTML(bar.title)}" style="grid-row:${bar.week+2};grid-column:${bar.start}/${bar.end+1};--month-lane:${bar.lane}">${escapeHTML(bar.title)}</button>`;
+    }).join('');
     board.innerHTML = `<div class="month-bar"><button type="button" data-step="-1" aria-label="เดือนก่อน"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><strong>${label}</strong><button type="button" data-step="1" aria-label="เดือนถัดไป"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div>
       <div class="month-days">${['อา','จ','อ','พ','พฤ','ศ','ส'].map(n=>'<span>'+n+'</span>').join('')}${'<i></i>'.repeat(first.getDay())}${days.join('')}${spanMarkup}</div>
       <div class="calendar-date-tools">
@@ -2637,8 +2760,9 @@ const renderGpaTrend = (id, chartKey, {tooltip, spanGaps = true, xTick, emptyMes
   chartInstances[chartKey] = new Chart(canvas, {
     type: 'line',
     data: { labels, datasets: [{ label: 'GPA', data, borderColor: color, pointBackgroundColor: color,
-      pointBorderWidth: 0, pointRadius: 4, pointHoverRadius: 6, borderWidth: 2.5, spanGaps }] },
+      pointBorderWidth: 0, pointRadius: 4, pointHoverRadius: 6, borderWidth: 2.5, spanGaps, clip: false }] },
     options: { responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 10, right: 12, bottom: 2, left: 4 } },
       ...(useWideWorkspace && {animation: false}),
       scales: {
         y: { min, max: 4, border: {display:false}, grid: { color: chartCssColor('--chart-grid', '#d6ddce') },
@@ -5391,7 +5515,12 @@ const refreshInstallState = () => {
     ? 'เปิดข้อมูลการเรียนที่เคยบันทึกบนอุปกรณ์นี้ได้เมื่อบัญชีพร้อมใช้งาน การซิงก์ Google, BUU REG และวิเคราะห์การเรียนด้วย AIต้องใช้อินเทอร์เน็ต'
     : 'เชื่อมต่ออินเทอร์เน็ตแล้วเปิด UniGrade ให้โหลดเสร็จ หากยังไม่พร้อม เบราว์เซอร์นี้อาจยังเปิดแอปใหม่ขณะออฟไลน์ไม่ได้';
   document.getElementById('pwa-installed-message').hidden = !installed;
-  document.documentElement.classList.toggle('ios-standalone', navigator.standalone === true);
+  const isStandalone = navigator.standalone === true || standalone.matches;
+  const isAppleTouch = /iPhone|iPod|iPad/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const isWide = document.documentElement.classList.contains('wide-device');
+  document.documentElement.classList.toggle('pwa-standalone', isStandalone);
+  document.documentElement.classList.toggle('ios-standalone', navigator.standalone === true && !isWide);
+  document.documentElement.classList.toggle('ipados-standalone', isStandalone && isAppleTouch && isWide);
 };
 refreshInstallState();
 standalone.addEventListener?.('change', refreshInstallState);
