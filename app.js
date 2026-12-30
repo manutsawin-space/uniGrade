@@ -5905,3 +5905,26 @@ document.addEventListener('keydown',e=>{
   }
 });
 
+
+ // The visual viewport also shrinks on mobile browsers that keep the layout viewport fixed.
+ if(window.visualViewport){
+   const viewport=window.visualViewport;
+   const root=document.documentElement;
+   let restingHeight=viewport.height, previousWidth=window.innerWidth;
+   const syncKeyboardViewport=()=>{
+     const focused=document.activeElement;
+     const editing=focused?.matches('textarea,input:not([type=checkbox],[type=radio],[type=button],[type=submit],[type=file],[readonly]),[contenteditable=true]');
+     if(previousWidth!==window.innerWidth){previousWidth=window.innerWidth;restingHeight=viewport.height;}
+     if(!editing)restingHeight=Math.max(restingHeight,viewport.height);
+     const open=window.innerWidth<=900&&viewport.scale===1&&editing&&Math.max(restingHeight,window.innerHeight)-viewport.height>110;
+     root.classList.toggle('keyboard-open',!!open);
+     if(open){
+       root.style.setProperty('--keyboard-viewport-height',viewport.height+'px');
+       root.style.setProperty('--keyboard-viewport-top',viewport.offsetTop+'px');
+     }
+   };
+   viewport.addEventListener('resize',syncKeyboardViewport);
+   viewport.addEventListener('scroll',syncKeyboardViewport);
+   document.addEventListener('focusin',syncKeyboardViewport);
+   document.addEventListener('focusout',()=>requestAnimationFrame(syncKeyboardViewport));
+ }

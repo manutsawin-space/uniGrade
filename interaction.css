@@ -854,3 +854,24 @@ html body .modal-overlay .modal-box .screen-back {min-height:38px;}
 @media (max-width:430px) {
   html body #main-app #top-nav .top-bar {padding-inline:8px!important;}
 }
+
+@media (max-width:900px) {
+  html.keyboard-open body #main-app .dock-container {display:none!important;}
+  html.keyboard-open body #main-app #main-wrap[data-current-view=assistant] {
+    height:calc(var(--keyboard-viewport-height) - 66px)!important;
+    min-height:0!important;
+    padding-bottom:8px!important;
+  }
+  html.keyboard-open body #view-assistant :is(.assistant-heading,#assistant-welcome) {display:none!important;}
+  html.keyboard-open body #view-assistant #assistant-body {height:100%;gap:4px;}
+  html.keyboard-open body #view-assistant .assistant-conversation {min-height:0!important;}
+  html.keyboard-open body #view-assistant #assistant-input {max-height:64px!important;}
+  html.keyboard-open body #subject-score-editor {
+    inset-block-start:var(--keyboard-viewport-top,0px)!important;
+    bottom:auto!important;height:var(--keyboard-viewport-height)!important;
+  }
+  html.keyboard-open body #subject-score-editor > .modal-box {
+    max-height:var(--keyboard-viewport-height)!important;overflow-y:auto;
+    scroll-padding-block:8px 16px;
+  }
+}
