@@ -16,7 +16,7 @@ export const signInWithPopup=()=>{},signInWithCustomToken=()=>{},signOut=async()
     await page.route('**/vendor/zaki-glass-nav.js*',r=>r.abort()); // legacy fallback regression
     await page.route('**/vendor/firebase-11.6.1.js*',r=>r.fulfill({body:mock,contentType:'application/javascript'}));
     await page.addInitScript(theme=>{localStorage.st_theme=theme;localStorage['st_data:guest:reg-intro-dismissed']='true';localStorage['st_data:guest']=JSON.stringify({terms:[{id:1,name:'เทอมตัวอย่าง',subjects:[{id:2,name:'Software Engineering',credits:3,quickMode:true,quickGrade:'A'}]}],currentTermId:1});},theme);
-    await page.goto(process.env.TEST_URL||'http://127.0.0.1:8856');await page.locator('#btn-login-guest').click();await page.locator('#main-app').waitFor();await page.waitForTimeout(300);
+    await page.goto(process.env.TEST_URL||'http://127.0.0.1:8856');await page.locator('#access-other-methods > summary').click();await page.locator('#btn-login-guest').click();await page.locator('#main-app').waitFor();await page.waitForTimeout(300);
     const dock=page.locator('#apple-dock'),lens=dock.locator('.dock-lens');
     const measure=()=>dock.evaluate(el=>{
       const r=el.getBoundingClientRect(),l=el.querySelector('.dock-lens'),s=getComputedStyle(el),ls=getComputedStyle(l);

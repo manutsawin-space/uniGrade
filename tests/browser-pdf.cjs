@@ -24,7 +24,7 @@ const pagesIn=path=>Number(execFileSync('pdfinfo',[path],{encoding:'utf8'}).matc
       localStorage['st_data:guest']=JSON.stringify({terms:[{id:1,name:'ภาคเรียนที่ 2 / 2569',subjects:Array.from({length:35},(_,i)=>({id:i+2,name:i===0?'วิชาตัวอย่างภาษาไทยที่มีชื่อยาวสำหรับการทดสอบการจัดหน้าและการตัดคำ':i===1?'Data Structures and Algorithms':'รายวิชาจำลอง '+(i+1),regCode:String(10000000+i),credits:i%3+1,quickMode:true,quickGrade:['A','B+','','W','I','C'][i%6]}))},{id:50,name:'เทอมว่าง',subjects:[]}],currentTermId:1});
     },{theme});
     await page.goto(process.env.TEST_URL||'http://127.0.0.1:8856');
-    await page.locator('#btn-login-guest').click();
+    await page.locator('#access-other-methods > summary').click();await page.locator('#btn-login-guest').click();
     await page.locator('#main-app').waitFor();
     const animated=await page.evaluate(()=>{window.switchView('subjects');return document.querySelector('#view-subjects').getAnimations().length;});
     assert.equal(animated>0,reducedMotion!=='reduce');

@@ -6,7 +6,7 @@ const surface = '#main-app,#login-view,.modal-box,#launch-screen,#pin-entry-view
 const pointers = new Map();
 const keys = new Map();
 const pressed = new Map();
-const minimumPress = 110;
+const minimumPress = 130;
 const targetOf = target => {
   if (!(target instanceof Element)) return null;
   const label = target.closest('label');
@@ -93,8 +93,8 @@ function reveal(element, gentle = false) {
   if (!element.getClientRects().length) return;
   cancelMotion(element);
   const animation = element.animate(
-    [{opacity:gentle ? .86 : .92,translate:'0 3px'},{opacity:1,translate:'0 0'}],
-    {duration:gentle?140:180,easing:'cubic-bezier(.2,.75,.25,1)'}
+    [{opacity:gentle ? .65 : .78,translate:'0 9px'},{opacity:1,translate:'0 0'}],
+    {duration:gentle?210:240,easing:'cubic-bezier(.18,.8,.22,1)'}
   );
   running.set(element,animation);
   const cleanup = () => { if(running.get(element)===animation)running.delete(element); };

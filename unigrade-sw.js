@@ -1,17 +1,17 @@
 // The cache contains public app files only. API requests always go to the network.
-const CACHE = 'unigrade-shell-2026-12-30-pwa137';
+const CACHE = 'unigrade-shell-2026-12-30-pwa140';
 const CORE = [
-  './access.css?v=5', './interaction.css?v=11', './pdf-report.css?v=1', './motion.css?v=4', './gpa-planner.js', './design-system.css?v=1', './burapha.css?v=46', './assets/bangsaen-aerial.webp', './assets/shore-mark.svg',
+  './access.css?v=6', './assistant.css?v=3', './assets/bluda.webp', './smart-input.js', './assistant-ui.js', './assistant-voice.js', './interaction.css?v=11', './pdf-report.css?v=1', './motion.css?v=5', './gpa-planner.js', './design-system.css?v=1', './burapha.css?v=46', './assets/bangsaen-aerial.webp', './assets/shore-mark.svg',
   './assets/noto-sans-thai.woff2', './assets/plus-jakarta-sans.woff2',
-  './', './index.html', './app.js?v=pwa-studio-90', './legacy-base.css?v=1', './legacy-features.css?v=1', './legacy-layout.css?v=1', './draft-recovery.js',
-  './press-feedback.js?v=2', './liquid-glass.js?v=9', './zaki-dock.js?v=4', './zaki-dock.css?v=4',
+  './', './index.html', './app.js?v=pwa-studio-93', './legacy-base.css?v=1', './legacy-features.css?v=1', './legacy-layout.css?v=1', './draft-recovery.js',
+  './press-feedback.js?v=3', './liquid-glass.js?v=10', './zaki-dock.js?v=5', './zaki-dock.css?v=4',
   './buu-import.js?v=2', './buu-sync.js?v=2', './buu-calendar.js', './calendar-export.js?v=3',
   './vendor/firebase-11.6.1.js', './ai-context.js', './grade-share.js', './ai-history.js?v=2',
   './manifest.webmanifest?v=11', './icon-192.png?v=7', './icon-512.png?v=7',
   './icon-maskable-512.png?v=7', './apple-touch-icon.png?v=7', './favicon-32.png?v=7',
   './assets/login-google.svg', './vendor/chart.umd.min.js'
 ];
-const optionalGlass = ['./vendor/zaki-glass-nav.js?v=5.0.1-2', './vendor/zaki-glass-nav.css?v=5.0.1-2'];
+const optionalGlass = ['./vendor/zaki-glass-nav.js?v=5.0.1-3', './vendor/zaki-glass-nav.css?v=5.0.1-3'];
 const publicFiles = new Set([...CORE, ...optionalGlass].map(file => new URL(file, self.registration.scope).href));
 const firebaseBundle = new URL('./vendor/firebase-11.6.1.js', self.registration.scope).href;
 self.addEventListener('install', event => {

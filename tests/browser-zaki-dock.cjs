@@ -38,7 +38,7 @@ export const signInWithPopup=()=>{},signInWithCustomToken=()=>{},signOut=async()
         }
         requestAnimationFrame(sample);
       });
-      await page.locator('#btn-login-guest').click();
+      await page.locator('#access-other-methods > summary').click();await page.locator('#btn-login-guest').click();
       const original=page.locator('#apple-dock'),host=page.locator('#zaki-mobile-dock');
       assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
       if(mode==='enhanced'||mode==='ios-standalone'){

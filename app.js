@@ -1,3 +1,5 @@
+import {normalizeAssistantHistory, normalizeNav, NAV_PAGES, DEFAULT_NAV, buildSmartChanges} from './smart-input.js';
+import {mountAssistant} from './assistant-ui.js';
 import { createDraftStore } from './draft-recovery.js';
 import { buildGpaPlans } from './gpa-planner.js';
 import { SHARE_ID, SHARE_COLLECTION, SHARE_LIFETIME_MS, createGradeShareId, normalizeGradeReport } from './grade-share.js';
@@ -174,10 +176,10 @@ const normalizeAppData = (data, { strictDeadlines = false } = {}) => {
   return { schemaVersion:2, regSync:normalizeRegSync(data.regSync), calendar:normalizeCalendar(data.calendar), terms, currentTermId:terms.some(t=>t.id===Number(data.currentTermId)) ? Number(data.currentTermId) : terms[0].id,
     profileName: safeText(data.profileName || '',80),
     userProfilePic:typeof data.userProfilePic === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(data.userProfilePic) && data.userProfilePic.length <= 160000 ? data.userProfilePic : null,
-    gpaTarget:safeNumber(data.gpaTarget ?? 3,0,4), gpaxTarget:safeNumber(data.gpaxTarget ?? data.gpaTarget ?? 3,0,4) };
+    gpaTarget:safeNumber(data.gpaTarget ?? 3,0,4), gpaxTarget:safeNumber(data.gpaxTarget ?? data.gpaTarget ?? 3,0,4), assistantHistory:normalizeAssistantHistory(data.assistantHistory), mobileNav:normalizeNav(data.mobileNav) };
 };
 const termGoal = term => term?.gpaTarget ?? appData.gpaTarget ?? 3;
-const emptyAppData = () => ({schemaVersion:2,terms:[{id:1,name:'เทอม 1',subjects:[]}],currentTermId:1,userProfilePic:null,gpaTarget:3,gpaxTarget:3});
+const emptyAppData = () => ({schemaVersion:2,terms:[{id:1,name:'เทอม 1',subjects:[]}],currentTermId:1,userProfilePic:null,gpaTarget:3,gpaxTarget:3,assistantHistory:[],mobileNav:[...DEFAULT_NAV]});
 const isFinalized = s => {
   if (s.quickMode) return Number.isFinite(GP[s.quickGrade]);
   const items = (s.categories || []).flatMap(c=>c.items || []).filter(i=>Number(i.weight)>0);
@@ -291,10 +293,10 @@ const uiMotion = new WeakMap();
 const playUiMotion = (element, variant = 'surface') => {
   if (!element?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   uiMotion.get(element)?.cancel();
-  const distance = variant === 'update' ? 2 : 5;
+  const distance = variant === 'update' ? 5 : 10;
   const animation = element.animate(
-    [{opacity:.92, translate:`0 ${distance}px`}, {opacity:1, translate:'0 0'}],
-    {duration: variant === 'update' ? 140 : 180, easing:'cubic-bezier(.2,.75,.25,1)'}
+    [{opacity:variant === 'update' ? .84 : .72, translate:`0 ${distance}px`}, {opacity:1, translate:'0 0'}],
+    {duration: variant === 'update' ? 180 : 240, easing:'cubic-bezier(.18,.8,.22,1)'}
   );
   uiMotion.set(element, animation);
 };
@@ -846,6 +848,7 @@ const loginFeedback = (message = '', error = false) => {
 };
 const refreshAuthButtons = () => {
   const offline = !navigator.onLine;
+  if (offline) document.getElementById('access-other-methods').open = true;
   for (const id of ['btn-login-google', 'btn-login-reg', 'btn-sync-google']) document.getElementById(id).disabled = offline || authTransition;
   document.getElementById('btn-login-guest').disabled = authTransition;
   document.getElementById('btn-login-google').setAttribute('aria-busy', String(authTransition));
@@ -1397,7 +1400,7 @@ const placeDashboardActions = () => {
   else if (showInHeading) pageHeading.append(actions);
   else anchor.after(actions);
 };
-const mobileTitles = {dashboard:'UniGrade', subjects:'รายวิชา', targets:'เป้าหมาย', analytics:'วิเคราะห์', calendar:'ปฏิทิน', settings:'ตั้งค่า', subject:'รายละเอียดวิชา'};
+const mobileTitles = {assistant:'Assistant',dashboard:'UniGrade', subjects:'รายวิชา', targets:'เป้าหมาย', analytics:'วิเคราะห์', calendar:'ปฏิทิน', settings:'ตั้งค่า', subject:'รายละเอียดวิชา'};
 const placeTermSelector = () => {
   const nav = document.getElementById('top-nav');
   nav.dataset.screen = currentView;
@@ -1458,6 +1461,7 @@ const switchView = (view, subjId = null, fromHistory = false) => {
   document.getElementById('main-wrap').dataset.currentView = view;
   placeTermSelector();
   const pageCopy = {
+    assistant: ['Assistant', 'เพิ่มวิชาและคะแนนด้วยข้อความ'],
     dashboard: ['ภาพรวมการเรียน', ''],
     subjects: ['รายวิชา', ''],
     calendar: ['ปฏิทินการเรียน', new Intl.DateTimeFormat('th-TH', {month:'long', year:'numeric', timeZone:'Asia/Bangkok'}).format()],
@@ -1472,7 +1476,7 @@ const switchView = (view, subjId = null, fromHistory = false) => {
   }
 
   const targetId = view === 'subject' ? 'view-subject' : `view-${view}`;
-  ['view-dashboard', 'view-subjects', 'view-subject', 'view-targets', 'view-analytics', 'view-settings', 'view-calendar'].forEach(id => {
+  ['view-dashboard', 'view-subjects', 'view-subject', 'view-targets', 'view-analytics', 'view-settings', 'view-calendar', 'view-assistant'].forEach(id => {
     const el = document.getElementById(id);
     if (el && id !== targetId) {
       if (el.contains(document.activeElement)) {
@@ -1499,9 +1503,15 @@ const switchView = (view, subjId = null, fromHistory = false) => {
   
   renderApp();
   wrap.scrollTop = restoreY;
-  // GlassNav already supplies the transition on mobile. Animating the whole
-  // page simultaneously makes the optical backdrop rescan each frame.
-  if (changedView && !(mobile && document.querySelector('#zaki-mobile-dock[data-ready]'))) playUiMotion(targetEl);
+  // Keep the optical dock independent: animate only the first visible content
+  // region on mobile rather than the full scrolling page.
+  if (changedView) {
+    const compactRoute = mobile && document.querySelector('#zaki-mobile-dock[data-ready]');
+    const region = compactRoute ? [...(targetEl?.children || [])].find(node =>
+      !node.hidden && node.matches('section,article,.bento-card,.settings-panel,.analytics-content,.calendar-toolbar,.subject-identity,.dashboard-hero,.record-sheet,.settings-list') &&
+      node.getClientRects().length && getComputedStyle(node).visibility === 'visible') : targetEl;
+    playUiMotion(region || (compactRoute ? document.getElementById('page-title') : targetEl), 'route');
+  }
   if(!fromHistory && !subjectDraft && !location.hash.startsWith('#s=')){
     const route=new URLSearchParams({view,term:String(currentTermId)});if(view==='subject'&&currentSubjId)route.set('subject',String(currentSubjId));
     const hash='#'+route.toString(); rememberRoute(hash,location.hash!==hash);
@@ -1511,7 +1521,7 @@ window.switchView = switchView;
 const restoreRoute = () => {
   if(!isAppStarted||location.hash.startsWith('#s='))return;
   const route=new URLSearchParams(location.hash.slice(1));
-  const view=route.get('view') || 'dashboard';if(!['dashboard','subjects','subject','targets','analytics','settings','calendar'].includes(view))return;
+  const view=route.get('view') || 'dashboard';if(!['dashboard','subjects','subject','targets','analytics','settings','calendar','assistant'].includes(view))return;
   const term = Number(route.get('term'));
   const subject = Number(route.get('subject'));
   if (appData.terms.some(entry => entry.id === term)) currentTermId = term;
@@ -1664,6 +1674,7 @@ hideGradeControl.addEventListener('change', () => {
   if (currentView === 'analytics') renderAnalytics();
   if (currentView === 'dashboard') renderDashboard();
   if (currentView === 'targets') renderTargetView();
+  if (currentView === 'assistant') assistantUI.refresh();
 });
 
 const updateHideGradesUI = () => {
@@ -1766,6 +1777,9 @@ const renderApp = () => {
     }
     termSelect.value = String(currentTermId);
 
+    applyMobileNav();
+    assistantUI.refreshIfOwnerChanged();
+    if (currentView === 'assistant') assistantUI.refresh();
     if (currentView === 'dashboard') renderDashboard();
     else if (currentView === 'subjects') renderSubjectsList();
     else if (currentView === 'subject') renderSubjectDetail();
@@ -1843,6 +1857,7 @@ const courseCreateForm = (id,open,gradesHidden,code='')=>`<form id="${id}" ${ope
   <label><span class="field-name">หน่วยกิต</span><input name="credits" type="number" inputmode="decimal" min="0" max="20" step="any" required value="3"></label>
   <label class="fast-mode"><span class="field-name">การประเมิน</span><select name="mode"><option value="">คะแนนย่อย</option><option value="pending">รอเกรด</option>${gradesHidden?'':ENTRY_GRADES.map(g=>`<option value="${g}">${g}</option>`).join('')}</select></label>
   <details class="quick-course-optional" ${code?'open':''}><summary>รหัสวิชา (ถ้ามี)</summary><label><span class="sr-only">รหัสวิชา</span><input name="regCode" inputmode="numeric" pattern="[0-9]{6,12}" maxlength="12" placeholder="กรอกรหัสวิชา"></label></details>
+  <button type="button" class="text-link assistant-entry" onclick="openAssistant()">เพิ่มหลายวิชาด้วย Assistant</button>
   <p class="course-create-feedback" role="status"></p>
   <div class="course-create-actions">
     <div class="course-primary-actions"><button type="button" class="btn btn-outline" data-course-cancel>ยกเลิก</button><button type="submit" class="btn btn-accent">บันทึกวิชา</button></div>
@@ -5543,6 +5558,84 @@ window.addEventListener('pagehide',captureWorkspaceRecovery);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)captureWorkspaceRecovery();});
 window.addEventListener('storage',event=>{if(event.key?.startsWith('st_draft:v1:'))refreshDraftRecoveryBanner();});
 
+// Assistant uses the same owner-scoped, local-first Firestore document as the
+// rest of the app. Only explicit confirmation writes grades and chat history.
+const assistantContext = () => ({
+  owner:dataKey(),termId:currentTermId,subjects:getSubjects(),
+  history:appData.assistantHistory||[],guest:storageGet('guest_mode')==='true',
+  hidden:document.documentElement.classList.contains('hide-grades'),
+  signature:JSON.stringify(appData)
+});
+const assistantCommit = (rows,ctx) => {
+  const c=assistantContext();
+  if(!c.owner||c.owner!==dataOwner||c.owner!==ctx.owner||c.termId!==ctx.termId||c.signature!==ctx.signature||c.hidden||syncConflict||tabConflictKey===c.owner)
+    return {ok:false,message:'ข้อมูลหรือบัญชีเปลี่ยนแล้ว กรุณาตรวจคำสั่งใหม่'};
+  try {
+    const nextSubjects=buildSmartChanges(rows,getTerm(),{generateId,newCourseCategories,normalizeSubject,scoreProgress});
+    const before=c.signature, next=JSON.parse(before);
+    next.terms.find(t=>t.id===c.termId).subjects=nextSubjects;
+    const reply='บลูด้าบันทึกให้แล้ว '+rows.length+' รายการค่ะ';
+    next.assistantHistory=normalizeAssistantHistory([...(next.assistantHistory||[]),{text:ctx.text,reply,at:Date.now(),messages:[...(Array.isArray(ctx.messages)?ctx.messages:[]),{role:'assistant',text:reply}]}]);
+    if(!syncSizeOK(JSON.stringify(next)))return {ok:false,message:'ข้อมูลใหญ่เกินขนาดการซิงก์ กรุณาสำรองและล้างประวัติก่อน'};
+    if(!saveData({requireLocal:true,data:next}))return {ok:false,message:'บันทึกไม่ได้ ข้อมูลเดิมไม่เปลี่ยนแปลง'};
+    appData=next;bustCache();return {ok:true,message:reply,undo:{owner:c.owner,before,after:JSON.stringify(next)}};
+  } catch(error){return {ok:false,message:error.message};}
+};
+const assistantUndo = undo => {
+  const c=assistantContext();
+  if(c.owner!==undo.owner||c.signature!==undo.after||c.hidden||syncConflict||tabConflictKey===c.owner)return {ok:false,message:'ข้อมูลเปลี่ยนแล้ว ไม่สามารถย้อนกลับอย่างปลอดภัย'};
+  const previous=JSON.parse(undo.before);
+  if(!saveData({requireLocal:true,data:previous}))return {ok:false,message:'ย้อนกลับไม่ได้ ข้อมูลเดิมยังอยู่'};
+  appData=previous;bustCache();return {ok:true,message:'ย้อนกลับชุดล่าสุดแล้ว'};
+};
+const assistantUI=mountAssistant(document.getElementById('view-assistant'),{
+  context:assistantContext,owner:dataKey,subjects:getSubjects,commit:assistantCommit,undo:assistantUndo,
+  clearHistory:done=>{const owner=dataKey();showConfirm('ล้างประวัติ Assistant?','ลบเฉพาะประวัติข้อความ ไม่ลบรายวิชาหรือคะแนน','warn',()=>{
+    if(!dataKey()||dataKey()!==owner||dataKey()!==dataOwner||document.documentElement.classList.contains('hide-grades'))return;
+    const previous=appData.assistantHistory;appData.assistantHistory=[];
+    if(!saveData({requireLocal:true})){appData.assistantHistory=previous;toast('ล้างประวัติไม่ได้',true);return;}
+    done();
+  },{destructive:true,confirmLabel:'ล้างประวัติ',cancelLabel:'ยกเลิก'});}
+});
+window.openAssistant=(id=null)=>confirmWorkspaceLeave(()=>{while(activeModal)closeModal(activeModal.id);switchView('assistant');assistantUI.seed('',id);});
+window.openAssistantFromScore=()=>{const id=currentCourse(scoreEditing)?.id;window.openAssistant(id);};
+
+const navNames={dashboard:'ภาพรวม',subjects:'รายวิชา',assistant:'Assistant',targets:'เป้าหมาย',analytics:'วิเคราะห์',calendar:'ปฏิทิน',settings:'ตั้งค่า'};
+let appliedNav='', navDraft=[], navDraftOwner=null;
+const applyMobileNav=()=>{
+  const selected=normalizeNav(appData.mobileNav), signature=selected.join(',');
+  if(appliedNav===signature)return;
+  appliedNav=signature;
+  const dock=document.getElementById('apple-dock');
+  const nodes=new Map([...dock.querySelectorAll('.dock-item[data-view]')].map(b=>[b.dataset.view,b]));
+  for(const name of [...selected,...NAV_PAGES.filter(x=>!selected.includes(x))]){
+    const b=nodes.get(name);if(!b)continue;b.dataset.mobileVisible=String(selected.includes(name));dock.append(b);
+  }
+  dock.style.setProperty('--custom-dock-count',String(selected.length));
+  dock.dispatchEvent(new Event('unigrade-nav-change'));
+};
+const drawNavSettings=()=>{
+  const list=document.getElementById('nav-settings-list');list.replaceChildren();
+  for(const name of [...navDraft,...NAV_PAGES.filter(x=>!navDraft.includes(x))]){
+    const index=navDraft.indexOf(name),row=document.createElement('div');row.className='nav-settings-row';
+    const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=index>=0;
+    check.disabled=index<0&&navDraft.length>=5||index>=0&&navDraft.length<=2;
+    check.onchange=()=>{navDraft=check.checked?[...navDraft,name]:navDraft.filter(x=>x!==name);drawNavSettings();};
+    label.append(check,document.createTextNode(navNames[name]));row.append(label);
+    for(const delta of [-1,1]){const b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.textContent=delta<0?'↑':'↓';b.setAttribute('aria-label',(delta<0?'เลื่อนขึ้น ':'เลื่อนลง ')+navNames[name]);b.disabled=index<0||index+delta<0||index+delta>=navDraft.length;b.onclick=()=>{[navDraft[index],navDraft[index+delta]]=[navDraft[index+delta],navDraft[index]];drawNavSettings();};row.append(b);}
+    list.append(row);
+  }
+  document.getElementById('nav-settings-status').textContent=navDraft.length+' / 5 เมนู';
+};
+window.openNavSettings=()=>{navDraft=normalizeNav(appData.mobileNav);navDraftOwner=dataKey();drawNavSettings();openModal('settings-nav-page');};
+document.getElementById('nav-reset').onclick=()=>{navDraft=[...DEFAULT_NAV];drawNavSettings();};
+document.getElementById('nav-save').onclick=()=>{
+  if(!dataKey()||navDraftOwner!==dataKey()||navDraft.length<2||navDraft.length>5)return;
+  const previous=appData.mobileNav;appData.mobileNav=[...navDraft];
+  if(!saveData({requireLocal:true})){appData.mobileNav=previous;toast('บันทึกเมนูไม่ได้',true);return;}
+  applyMobileNav();closeModal('settings-nav-page');toast('ปรับแถบนำทางแล้ว');
+};
+
 if (!checkShareLink()) restoreAppSession();
 
 /* Search current term and navigate through the existing actions. */
@@ -5552,6 +5645,7 @@ window.showFinder = () => {
   const field = finder.querySelector('input');
   const results = finder.querySelector('#found');
   const options = [
+    ['Assistant เพิ่มรายวิชา กรอกคะแนนด้วยข้อความ',()=>window.openAssistant()],
     ['สมุดเกรด',()=>switchView('dashboard')],
     ['จัดการรายวิชา',()=>switchView('subjects')],
     ['วางแผนเป้าหมาย GPA',()=>switchView('targets')],

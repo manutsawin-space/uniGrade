@@ -12,7 +12,7 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
  const tap=async s=>{const l=p.locator(s).first();await l.waitFor();if(width<900)await l.tap();else await l.click();};
  const navigate=async v=>tap(v==='settings'&&width<900?'.mobile-settings':'.dock-item[data-view='+v+']');
  const confirm=async accept=>{await p.locator('#custom-modal').waitFor();await tap(accept?'#cm-confirm':'#cm-cancel');};
- await tap('#btn-login-guest');await navigate('subjects');await tap('#subjects-grid [data-id="2"]');await tap('#btn-add-score-direct');
+ await tap('#access-other-methods > summary');await tap('#btn-login-guest');await navigate('subjects');await tap('#subjects-grid [data-id="2"]');await tap('#btn-add-score-direct');
  await p.locator('#score-item-name').fill('First mock');await p.locator('#score-item-earned').fill('5');
  await tap('#score-save-next');await p.locator('#inline-score-editor').waitFor();
  assert.equal(await p.locator('#score-item-name').inputValue(),'');assert.equal(await p.locator('#score-item-earned').inputValue(),'');

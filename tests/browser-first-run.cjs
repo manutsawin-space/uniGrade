@@ -10,7 +10,7 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
     await page.route('**/vendor/firebase-11.6.1.js*',r=>r.fulfill({body:mock,contentType:'application/javascript'}));
     await page.addInitScript(theme=>{localStorage.st_theme=theme;localStorage['st_data:guest:reg-intro-dismissed']='true';},theme);
     await page.goto(process.env.TEST_URL||'http://127.0.0.1:8856');
-    await page.locator('#btn-login-guest').click();
+    await page.locator('#access-other-methods > summary').click();await page.locator('#btn-login-guest').click();
     const navigate=async view=>{await page.locator(view==='settings'&&width<=900?'.mobile-settings':'.dock-item[data-view='+view+']').click();await page.locator('#view-'+view).waitFor();assert.equal(await page.locator('#workspace-render-error').isVisible(),false);};
     await page.locator('.term-welcome.workspace-start').waitFor();
     assert.equal(await page.locator('#fast-course').isVisible(),false);

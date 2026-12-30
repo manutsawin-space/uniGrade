@@ -15,7 +15,7 @@ const median=xs=>[...xs].sort((a,b)=>a-b)[Math.floor(xs.length/2)];
    localStorage['st_data:guest']=JSON.stringify({terms:Array.from({length:4},(_,t)=>({id:t+1,name:'เทอม '+(t+1),subjects:Array.from({length:12},(_,i)=>({id:t*100+i+1,name:'วิชาตัวอย่าง '+(i+1),credits:i%3+1,quickMode:true,quickGrade:i%3?'A':null}))})),currentTermId:1});
   });
   await page.goto(process.env.TEST_URL||'http://127.0.0.1:8856');
-  await page.locator('#btn-login-guest').click();await page.locator('#zaki-mobile-dock[data-ready]').waitFor({timeout:20000});
+  await page.locator('#access-other-methods > summary').click();await page.locator('#btn-login-guest').click();await page.locator('#zaki-mobile-dock[data-ready]').waitFor({timeout:20000});
   const summary=[];
   for(const view of ['subjects','targets','analytics','calendar','dashboard','subjects','calendar','dashboard']){
    await page.waitForTimeout(500);

@@ -17,7 +17,7 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
    const save=()=>tap('#score-editor-form button[type=submit]');
    const options=p.locator('.score-more-options');
    const nav=async v=>tap('.dock-item[data-view='+v+']');
-   await tap('#btn-login-guest');await nav('subjects');await tap('#subjects-grid [data-id="2"]');await tap('#btn-add-score-direct');
+   await tap('#access-other-methods > summary');await tap('#btn-login-guest');await nav('subjects');await tap('#subjects-grid [data-id="2"]');await tap('#btn-add-score-direct');
    await p.locator('#inline-score-editor').waitFor();
    assert.equal(await p.locator('#score-editor-categories option').count(),3);
    assert.ok(await p.locator('#score-editor-categories').isVisible());
