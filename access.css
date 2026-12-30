@@ -26,7 +26,7 @@
   @keyframes launch-zoom { 0%{transform:scale(1);opacity:1} 12%{transform:scale(.96)} 100%{transform:scale(7);opacity:0} }
 
   html body #login-view:not([hidden]) {
-    display:block!important; position:fixed; inset:0; z-index:4000;
+    display:block!important; position:fixed; inset:0; z-index:2000;
     width:100%; height:100%; padding:0!important; overflow:auto!important;
     background:linear-gradient(100deg,#07364e10 25%,#06263868),url("assets/bangsaen-aerial.webp") #176e91!important;
     background-size:cover!important; background-position:center 42%!important;
@@ -62,12 +62,21 @@
   }
   #login-view .access-actions #btn-login-google { color:var(--on-action)!important; background:var(--blue-action)!important; border-color:var(--blue-action)!important; }
   #login-view .access-actions #btn-login-google img { position:static; border-radius:50%; padding:3px; background:#fff; width:26px; height:26px; flex:none; }
-  .access-choice small,.access-actions > small { text-align:center; color:var(--ink3); font-size:12px; line-height:1.5; }
-  .access-separator { display:flex; align-items:center; gap:12px; color:var(--ink3); font-size:12px; margin:16px 0; }
-  .access-separator::before,.access-separator::after { content:""; flex:1; border-top:1px solid var(--border); }
-  #login-view .access-actions #btn-login-reg { min-height:44px; margin-top:16px; padding:6px 8px; color:var(--accent)!important; background:var(--surface-subtle)!important; border:1px solid var(--border); }
+  .access-choice small,.access-other-content > small { text-align:center; color:var(--ink3); font-size:12px; line-height:1.5; }
+  .access-other-methods { min-width:0; margin-top:18px; border-top:1px solid var(--border); padding-top:6px; }
+  .access-other-methods > summary { display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:48px; padding:8px 6px; border-radius:12px; color:var(--ink2); font:650 14px/1.5 var(--body); cursor:pointer; list-style:none; }
+  .access-other-methods > summary::-webkit-details-marker { display:none; }
+  .access-other-methods > summary svg { flex:none; }
+  .access-other-methods[open] > summary svg { transform:rotate(180deg); }
+  .access-other-content { display:grid; gap:10px; padding:4px 0 2px; }
+  @media (prefers-reduced-motion:no-preference) {
+    #login-view:not([hidden]) .access-panel { animation:access-panel-in 360ms cubic-bezier(.18,.8,.22,1) both; }
+    .access-other-methods > summary svg { transition:transform 220ms cubic-bezier(.18,.8,.22,1); }
+    @keyframes access-panel-in { from { opacity:0; transform:translateY(14px) scale(.98); } to { opacity:1; transform:none; } }
+  }
+  #login-view .access-actions #btn-login-reg { min-height:44px; margin-top:0; padding:6px 8px; color:var(--accent)!important; background:var(--surface-subtle)!important; border:1px solid var(--border); }
   #login-view .access-actions #btn-login-reg [aria-hidden] { font-size:19px; margin-inline-start:4px; }
-  #login-view .access-actions #btn-login-reg + small { margin-top:6px; }
+  #login-view .access-actions #btn-login-reg + small { margin-top:-4px; }
   #login-view .access-actions button:enabled:hover { background:var(--surface-muted)!important; border-color:var(--accent); }
   #login-view .access-actions #btn-login-google:enabled:hover { background:var(--blue-action-hover)!important; }
   #login-view .access-actions button:disabled { opacity:.62; cursor:not-allowed; }
@@ -106,8 +115,8 @@
     #login-view #login-title { font-size:26px; }
     .access-brand p { font-size:12px; }
     #login-view .access-actions button { min-height:48px; padding:9px; }
-    #login-view .access-actions #btn-login-reg { margin-top:10px; min-height:44px; }
-    .access-separator { margin:10px 0; }
+    #login-view .access-actions #btn-login-reg { margin-top:0; min-height:44px; }
+    .access-other-methods { margin-top:12px; }
     .access-footer { padding-top:10px; padding-bottom:max(10px,env(safe-area-inset-bottom)); }
   }
   @media (prefers-reduced-motion:reduce) {

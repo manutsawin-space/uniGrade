@@ -1,0 +1,31 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+ for(const width of [320,390,1366]){
+  const context=await browser.newContext({viewport:{width,height:820},isMobile:width<600,reducedMotion:'reduce',serviceWorkers:'block'});
+  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('https://**',r=>r.abort());
+  await page.route('**/vendor/firebase-11.6.1.js*',r=>r.fulfill({contentType:'application/javascript',body:`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null}),getFirestore=()=>({}),onAuthStateChanged=(a,cb)=>{setTimeout(()=>cb(null),0);return ()=>{}};export class GoogleAuthProvider{};export const signInWithPopup=()=>{},signInWithCustomToken=()=>{},signOut=async()=>{},doc=()=>{},setDoc=()=>{},onSnapshot=()=>{},runTransaction=()=>{},getDocFromServer=()=>{},deleteDoc=()=>{},serverTimestamp=()=>{};`}));
+  await page.addInitScript(()=>{localStorage['st_data:guest:reg-intro-dismissed']='true';localStorage['st_data:guest']=JSON.stringify({terms:[{id:1,name:'Demo',subjects:[]}],currentTermId:1});});
+  await page.goto(process.env.TEST_URL||'http://127.0.0.1:8856');
+  await page.locator('#access-other-methods > summary').click();await page.locator('#btn-login-guest').click();
+  await page.locator('#main-app').waitFor();
+  await page.evaluate(()=>window.switchView('assistant'));
+  await page.locator('#assistant-input').fill('เพิ่มวิชา Test course 3 หน่วยกิต');
+  await page.locator('#assistant-analyze').click();assert.equal(await page.locator('#assistant-confirm').isEnabled(),true);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage['st_data:guest']).terms[0].subjects.length),0);
+  await page.locator('#assistant-confirm').click();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage['st_data:guest']).terms[0].subjects.length),1);
+  assert.equal(await page.locator('#assistant-history .assistant-user-message').count(),1);
+  await page.locator('#assistant-undo').click();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage['st_data:guest']).terms[0].subjects.length),0);
+  assert.equal(await page.locator('#view-assistant').evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
+  await page.evaluate(()=>window.switchView('settings'));await page.evaluate(()=>window.openNavSettings());
+  const label=page.locator('#nav-settings-list label').filter({hasText:'วิเคราะห์'});await label.locator('input').uncheck();
+  await page.locator('#nav-settings-list label').filter({hasText:'Assistant'}).locator('input').check();await page.locator('#nav-save').click();
+  assert.equal(await page.locator('#apple-dock [data-view=assistant]').getAttribute('data-mobile-visible'),'true');
+  assert.deepEqual(errors,[]);await context.close();
+ }
+ await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});

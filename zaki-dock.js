@@ -15,15 +15,16 @@ host.setAttribute('data-lg-mirror-skip','');
 original.after(host);
 const mobile = matchMedia('(max-width: 900px)');
 const quiet = matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)');
-const selected = () => original.querySelector('.dock-item[data-view]:not([data-view=settings])[aria-current=page]');
+const mobileTabs = () => [...original.querySelectorAll('.dock-item[data-view]')].filter(tab=>tab.dataset.mobileVisible===undefined? !['settings','assistant'].includes(tab.dataset.view):tab.dataset.mobileVisible==='true');
+const selected = () => mobileTabs().find(tab=>tab.getAttribute('aria-current')==='page');
 const eligible = () => mobile.matches && !quiet.matches && main.style.display !== 'none' &&
   !document.documentElement.classList.contains('hide-grades') && !original.closest('[inert]') && !!selected();
 let instance, loading = false, failed = false, modulePromise, frame, resourceFailure = false;
 const dockState = state => { if(container.dataset.dockState!==state)container.dataset.dockState=state; };
 const fallbackReason = () => !mobile.matches ? 'desktop' : quiet.matches ? 'reduced-effects' : document.documentElement.classList.contains('hide-grades') ? 'privacy' : !selected() ? 'no-selected-tab' : 'inactive';
 dockState('initial');
-const bundleURL = './vendor/zaki-glass-nav.js?v=5.0.1-2';
-const cssURL = './vendor/zaki-glass-nav.css?v=5.0.1-2';
+const bundleURL = './vendor/zaki-glass-nav.js?v=5.0.1-3';
+const cssURL = './vendor/zaki-glass-nav.css?v=5.0.1-3';
 function resources() {
   if (!modulePromise) {
     const link = document.createElement('link');
@@ -76,7 +77,7 @@ const fail = () => {
   queueMicrotask(reset);
 };
 function committedTabsReady(host,original) {
-  const expected = original.querySelectorAll('.dock-item[data-view]:not([data-view=settings])').length;
+  const expected = mobileTabs().length;
   const tabs = [...host.querySelectorAll('[role="tablist"] > button[data-view]')];
   return expected > 0 && tabs.length === expected &&
     tabs.every(tab => tab.getBoundingClientRect().width > 0 && tab.getBoundingClientRect().height > 0) &&
@@ -92,7 +93,7 @@ async function reconcile() {
     const {mountGlassNav} = await resources();
     if (!eligible() || failed) return;
     host.hidden = false;
-    instance = mountGlassNav(host,original,() => {
+    instance = mountGlassNav(host,{querySelectorAll:()=>mobileTabs()},() => {
       if (!eligible() || failed || host.hasAttribute('data-ready') || frame) return;
       const started = performance.now();
       const waitForPaint = () => {
@@ -116,6 +117,7 @@ async function reconcile() {
     fail();
   } finally { loading = false; }
 }
+original.addEventListener('unigrade-nav-change',()=>{if(instance)reset();reconcile();});
 const observer = new MutationObserver(reconcile);
 observer.observe(original,{subtree:true,attributes:true,attributeFilter:['aria-current']});
 observer.observe(main,{attributes:true,attributeFilter:['style']});

@@ -1,0 +1,46 @@
+@media screen {
+  #main-app #view-assistant { display:grid; gap:16px; max-width:780px; margin-inline:auto; width:100%; min-width:0; }
+  #view-assistant .assistant-heading { display:flex; gap:12px; align-items:center; justify-content:space-between; }
+  #view-assistant h2 { margin:0; font-size:clamp(22px,4vw,30px); }
+  #view-assistant p { margin:5px 0; line-height:1.65; overflow-wrap:anywhere; color:var(--ink2); }
+  #assistant-body { display:grid; gap:16px; min-width:0; }
+  .assistant-storage { font-size:12px; }
+  .assistant-history { display:grid; gap:8px; min-width:0; }
+  .assistant-history:empty { display:none; }
+  .assistant-user-message,.assistant-reply { padding:12px 15px; border-radius:18px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; line-height:1.6; max-width:90%; }
+  .assistant-user-message { background:var(--blue-action); color:var(--on-action); justify-self:end; border-end-end-radius:5px; }
+  .assistant-reply { background:var(--paper); border:1px solid var(--border); color:var(--ink); justify-self:start; border-end-start-radius:5px; }
+  .assistant-start,.assistant-composer,.assistant-row { background:var(--paper); border:1px solid var(--border); border-radius:18px; padding:16px; display:grid; gap:12px; min-width:0; }
+  .assistant-examples { display:flex; flex-wrap:wrap; gap:8px; }
+  .assistant-examples button { min-height:44px; color:var(--accent); background:var(--surface-subtle); border:1px solid var(--border); padding:8px 12px; border-radius:14px; font:600 13px var(--body); }
+  .assistant-composer textarea { resize:vertical; min-height:92px; }
+  #view-assistant :is(input,select,textarea) { width:100%; min-width:0; max-width:100%; box-sizing:border-box; min-height:44px; font-size:16px; color:var(--ink); border:1px solid var(--border); background:var(--surface-subtle); border-radius:12px; padding:10px; }
+  #view-assistant label { display:grid; gap:5px; font-size:13px; color:var(--ink2); min-width:0; }
+  #assistant-preview { display:grid; gap:12px; min-width:0; }
+  #assistant-preview:empty { display:none; }
+  .assistant-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .assistant-row-head,.assistant-actions { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .assistant-actions > button { flex:1 1 130px; min-height:44px; }
+  html.hide-grades #assistant-body { display:none!important; }
+  #assistant-body [hidden],#view-assistant [hidden] { display:none!important; }
+  #view-assistant .assistant-row-error { color:var(--red); font-size:13px; }
+  .assistant-match { color:var(--accent); overflow-wrap:anywhere; }
+  #assistant-suggestions { display:flex; flex-wrap:wrap; gap:8px; }
+  #nav-settings-list { display:grid; gap:8px; }
+  .nav-settings-row { display:grid; grid-template-columns:minmax(0,1fr) 44px 44px; gap:6px; align-items:center; padding:8px; border:1px solid var(--border); border-radius:12px; }
+  .nav-settings-row label { display:flex; align-items:center; gap:10px; min-height:44px; }
+  .nav-settings-row button { min-width:44px; min-height:44px; }
+  @media(max-width:900px) {
+    html body #main-app #apple-dock { grid-template-columns:repeat(var(--custom-dock-count,5),minmax(0,1fr))!important; }
+    html body #main-app #apple-dock .dock-item[data-mobile-visible=false] { display:none!important; }
+    html body #main-app #apple-dock .dock-item[data-view=settings][data-mobile-visible=true] { display:flex!important; }
+    #apple-dock .dock-lens { width:calc((100% - 8px)/var(--custom-dock-count,5)); }
+    #view-assistant .assistant-heading { align-items:flex-start; }
+    .assistant-row,.assistant-composer,.assistant-start { padding:12px; }
+  }
+  @media(max-width:360px) { .assistant-fields { grid-template-columns:minmax(0,1fr); } }
+  @media(prefers-reduced-motion:no-preference) {
+    .assistant-row,.assistant-user-message,.assistant-reply { animation:assistant-message-in 240ms cubic-bezier(.18,.8,.22,1) both; }
+    @keyframes assistant-message-in { from { opacity:.55;translate:0 8px; } to { opacity:1;translate:0 0; } }
+  }
+}

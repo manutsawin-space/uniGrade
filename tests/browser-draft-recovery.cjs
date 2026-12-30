@@ -15,7 +15,7 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
   const saved=async()=>page.evaluate(()=>JSON.parse(localStorage['st_data:guest']));
   const reopen=async()=>{await page.close({runBeforeUnload:false});page=await launch();await page.locator('#main-app').waitFor();};
   const recover=async()=>{await page.locator('#btn-draft-recovery').click();await page.locator('#draft-recovery-list .btn-accent').first().click();};
-  page=await launch();await page.locator('#btn-login-guest').click();
+  page=await launch();await page.locator('#access-other-methods > summary').click();await page.locator('#btn-login-guest').click();
   await page.locator('#toggle-course').click();await page.locator('#fast-course [name=course]').fill('Recover course');
   await page.locator('#fast-course [name=credits]').fill('2');
   assert.equal((await saved()).terms[0].subjects.length,1);

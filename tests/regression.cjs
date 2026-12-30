@@ -11,6 +11,7 @@ run(src.slice(src.indexOf('const GP ='),src.indexOf('const UI_ICONS =')));
 run(`const getBoundaries=s=>s?.customBoundaries||DEFAULT_BOUNDARY;`);
 const calendarExport = fs.readFileSync(path.join(__dirname,'../calendar-export.js'),'utf8');
 run(calendarExport.slice(0,calendarExport.indexOf('const compactDate')).replace('export ',''));
+run(fs.readFileSync(path.join(__dirname,'../smart-input.js'),'utf8').replace(/export /g,''));
 run(src.slice(src.indexOf('let lastGeneratedId'),src.indexOf('// ─── UI Component helpers')));
 run(src.slice(src.indexOf('let _calcCache ='),src.indexOf('// ─── SWIPE TO GO BACK')));
 run(src.slice(src.indexOf('const parseCSV ='),src.indexOf("document.getElementById('csv-upload')?.addEventListener")));
@@ -22,11 +23,11 @@ check('stylesheet and planner module versions are included in the offline shell'
   const sw=fs.readFileSync(path.join(__dirname,'../unigrade-sw.js'),'utf8');
   const links=[...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m=>m[1]);
   assert.ok(links.indexOf('design-system.css?v=1')<links.indexOf('burapha.css?v=46'));
-  assert.ok(links.includes('access.css?v=5'));
+  assert.ok(links.includes('access.css?v=6'));
   assert.ok(sw.includes("'./assets/bangsaen-aerial.webp'"));
   for(const link of links){assert.ok(fs.existsSync(path.join(__dirname,'..',link.split('?')[0])));assert.ok(sw.includes("'./"+link+"'"))}
   assert.ok(sw.includes("'./gpa-planner.js'"));
-  assert.ok(html.includes('press-feedback.js?v=2') && sw.includes("'./press-feedback.js?v=2'"));
+  assert.ok(html.includes('press-feedback.js?v=3') && sw.includes("'./press-feedback.js?v=3'"));
   assert.doesNotMatch(html,/<style(?:\s|>)/);
 });
 check('course goals survive a saved-data round trip and use weighted final scores',()=>{

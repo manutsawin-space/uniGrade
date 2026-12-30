@@ -27,13 +27,13 @@ test('render failure is visible and retry recovers without writing data',()=>{
   const el=id=>{if(!elements.has(id))elements.set(id,{hidden:true,addEventListener(_,fn){this.click=fn;}});return elements.get(id)};
   const term={id:1,name:'Mock',subjects:[]};
   const ctx=vm.createContext({hasAppInitialized:true,document:{getElementById:el,createDocumentFragment:()=>({append(){}}),createElement:()=>({})},getTerm:()=>term,termSelect:{replaceChildren(){}},termDescription:()=>term.name,currentView:'dashboard',currentTermId:1,
-    updateHideGradesUI(){},appData:{terms:[term]},regTermKey:()=>'',renderDashboard(){retries++;if(broken)throw new Error('synthetic failure')},renderRegSyncStatus(){},syncConflict:false,tabConflictKey:null,dataKey:()=> 'guest',renderSettingsTerms(){},placeDashboardActions(){},refreshDraftRecoveryBanner(){},console:{error(){errors++}},saveData(){writes++}});
+    updateHideGradesUI(){},applyMobileNav(){},assistantUI:{refreshIfOwnerChanged(){}},appData:{terms:[term]},regTermKey:()=>'',renderDashboard(){retries++;if(broken)throw new Error('synthetic failure')},renderRegSyncStatus(){},syncConflict:false,tabConflictKey:null,dataKey:()=> 'guest',renderSettingsTerms(){},placeDashboardActions(){},refreshDraftRecoveryBanner(){},console:{error(){errors++}},saveData(){writes++}});
   vm.runInContext(source.slice(source.indexOf('const renderApp ='),source.indexOf('const dateLabel =')),ctx);
   vm.runInContext('renderApp()',ctx);assert.equal(banner.hidden,false);assert.equal(errors,1);
   broken=false;el('workspace-retry').click();assert.equal(banner.hidden,true);assert.equal(retries,2);assert.equal(writes,0);
 });
 test('final shell uses matching versions of each changed runtime file',()=>{
-  for(const asset of ['burapha.css?v=46','interaction.css?v=11','app.js?v=pwa-studio-89','access.css?v=5','motion.css?v=4','press-feedback.js?v=2','zaki-dock.css?v=4','zaki-dock.js?v=4']){
+  for(const asset of ['burapha.css?v=46','interaction.css?v=11','app.js?v=pwa-studio-91','access.css?v=6','motion.css?v=5','press-feedback.js?v=3','zaki-dock.css?v=4','zaki-dock.js?v=5']){
     assert.ok(html.includes(asset));assert.ok(shell.includes('./'+asset));
   }
 });
@@ -100,7 +100,7 @@ test('login preserves authentication IDs and keeps legal links outside the card'
 
 test('motion covers semantic controls, native fields, switches and dynamic forms without touching the glass dock',()=>{
   const motion=fs.readFileSync('motion.css','utf8'), press=fs.readFileSync('press-feedback.js','utf8');
-  assert.ok(html.indexOf('motion.css?v=4')>html.indexOf('interaction.css?v=11'));
+  assert.ok(html.indexOf('motion.css?v=5')>html.indexOf('interaction.css?v=11'));
   for(const name of ['button','a[href]','summary','select','textarea','input:not([type=hidden])','[contenteditable=true]','[role=tab]','[role=switch]','[role=checkbox]','[role=radio]','[role=menuitem]','[role=option]'])assert.ok(motion.includes(name),name);
   assert.match(motion,/input\[role=switch\]::after\s*\{\s*transition:left/);
   assert.match(motion,/prefers-reduced-motion:reduce[\s\S]*?transition:none!important; scale:none!important/);
@@ -179,7 +179,7 @@ test('Zaki startup checks committed tabs, not the optical intro, and PWA caches 
   const ctx=vm.createContext({});
   vm.runInContext(js.slice(js.indexOf('function committedTabsReady'),js.indexOf('async function reconcile')),ctx);
   const tabs=Array.from({length:5},(_,i)=>({getBoundingClientRect:()=>({width:60,height:54}),getAttribute:()=>i===0?'true':'false'}));
-  ctx.original={querySelectorAll:()=>tabs};
+  ctx.original={querySelectorAll:()=>tabs};ctx.mobileTabs=()=>tabs;
   ctx.host={querySelectorAll:()=>tabs};
   assert.equal(vm.runInContext('committedTabsReady(host,original)',ctx),true);
   ctx.host={querySelectorAll:()=>tabs.slice(0,4)};assert.equal(vm.runInContext('committedTabsReady(host,original)',ctx),false);
@@ -187,4 +187,20 @@ test('Zaki startup checks committed tabs, not the optical intro, and PWA caches 
 test('iPhone standalone top bar clears status bar and does not refract its contents',()=>{
   assert.match(css,/html\.ios-standalone body #main-app \{\s*--glass-top:max\(18px,calc\(env\(safe-area-inset-top,0px\) \+ 12px\)\)/);
   assert.match(css,/html\.ios-standalone body #main-app #top-nav \.top-bar \{[\s\S]*?background:var\(--paper\)!important;[\s\S]*?backdrop-filter:none!important/);
+});
+
+test('login disclosures remain reachable above login, with a compact default sign-in and offline access',()=>{
+  const login=html.slice(html.indexOf('<div id="login-view"'),html.indexOf('<!-- ════ MAIN APP'));
+  const access=fs.readFileSync('access.css','utf8');
+  const legacy=fs.readFileSync('legacy-base.css','utf8');
+  const motion=fs.readFileSync('motion.css','utf8');
+  assert.match(login,/<details class="access-other-methods" id="access-other-methods">[\s\S]*?<summary>[\s\S]*?btn-login-guest[\s\S]*?btn-login-reg[\s\S]*?<\/details>/);
+  assert.match(login,/<small>© 2026 UniGrade<\/small>/);
+  assert.doesNotMatch(login,/เครื่องมือส่วนบุคคล/);
+  const loginZ=Number(access.match(/#login-view:not\(\[hidden\]\)\s*\{[^}]*z-index:(\d+)/)[1]);
+  const modalZ=Number(legacy.match(/\.modal-overlay\s*\{[^}]*z-index:\s*(\d+)/)[1]);
+  assert.ok(loginZ<modalZ);
+  assert.match(source,/if \(offline\) document.getElementById\('access-other-methods'\).open = true/);
+  assert.match(access,/prefers-reduced-motion:no-preference[\s\S]*?animation:access-panel-in/);
+  assert.match(motion,/scale:\.94/);
 });

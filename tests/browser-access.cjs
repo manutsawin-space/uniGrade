@@ -24,7 +24,7 @@ const fs=require('fs');fs.mkdirSync('evidence',{recursive:true});fs.mkdirSync('t
   const loginLayout=await page.locator('#login-view').evaluate(el=>{
     const card=el.querySelector('.access-panel'), r=card.getBoundingClientRect(), style=getComputedStyle(el);
     return {background:style.backgroundImage, scale:style.backgroundSize, viewport:el.clientWidth, height:el.clientHeight, cardWidth:r.width, cardHeight:r.height, x:r.x, footerSeparate:!card.contains(el.querySelector('.access-footer')),
-      buttons:[...el.querySelectorAll('button')].map(b=>({width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height}))};
+      buttons:[...el.querySelectorAll('button,summary')].filter(b=>b.getClientRects().length).map(b=>({width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height}))};
   });
   assert.match(loginLayout.background,/bangsaen-aerial\.webp/);
   assert.match(loginLayout.scale,/cover/);
@@ -37,9 +37,18 @@ const fs=require('fs');fs.mkdirSync('evidence',{recursive:true});fs.mkdirSync('t
   assert.ok(await page.evaluate(async()=>{const image=new Image();image.src='assets/bangsaen-aerial.webp';try{await image.decode();return image.naturalWidth>0}catch{return false}}),'sea image loaded');
   await page.screenshot({path:`evidence/login-${theme}-${width}.png`,animations:'disabled'});
   if((width===390 || width===1366 || width===320) && (theme==='light'||width===390)) await page.screenshot({path:`tests/evidence/login-airy-${theme}-${width}.jpg`,quality:88,animations:'disabled'});
-  if(width===390 && theme==='light'){
-    await page.locator('.access-footer button').first().click();await page.locator('#info-modal').waitFor();await page.locator('#info-modal .screen-back').click();
+  assert.equal(await page.locator('#btn-login-guest').isVisible(),false);
+  assert.equal(await page.locator('#btn-login-reg').isVisible(),false);
+  assert.match(await page.locator('.access-footer small').innerText(),/© 2026 UniGrade/);
+  for(const [i,tab] of ['guide','privacy','terms'].entries()){
+    const trigger=page.locator('.access-footer button').nth(i);
+    await trigger.click();
+    await page.locator('#info-modal.open').waitFor();
+    assert.ok(await page.locator('[data-info-tab="'+tab+'"]').isVisible());
+    const back=page.locator('#info-modal .screen-back');
+    await back.click(); // Playwright checks hit testing, not only visibility.
     assert.ok(await page.locator('#login-view').isVisible());
+    assert.equal(await trigger.evaluate(el=>document.activeElement===el),true);
   }
   await page.locator('#btn-login-google').focus();await page.keyboard.press('Enter');
   await page.locator('#btn-login-google[aria-busy="true"]').waitFor();assert.equal(await page.locator('#btn-login-guest').isDisabled(),true);
@@ -47,7 +56,7 @@ const fs=require('fs');fs.mkdirSync('evidence',{recursive:true});fs.mkdirSync('t
   await page.locator('#login-feedback').getByText('ยกเลิกการเข้าสู่ระบบแล้ว').waitFor();
   assert.equal(await page.locator('#btn-login-google').isEnabled(),true);
   assert.equal(await page.locator('#btn-login-google').evaluate(el=>document.activeElement===el),true);
-  await context.setOffline(true);await page.locator('#access-offline').waitFor();assert.equal(await page.locator('#btn-login-reg').isDisabled(),true);assert.equal(await page.locator('#btn-login-guest').isEnabled(),true);await context.setOffline(false);
+  await context.setOffline(true);await page.locator('#access-offline').waitFor();assert.ok(await page.locator('#access-other-methods').evaluate(el=>el.open));assert.equal(await page.locator('#btn-login-reg').isDisabled(),true);assert.equal(await page.locator('#btn-login-guest').isEnabled(),true);await context.setOffline(false);
   if(width===390 && theme==='light'){
     await page.locator('#btn-login-reg').click();await page.locator('#buu-modal').waitFor();await page.locator('#buu-modal .screen-back').click();
   }else await page.locator('#btn-login-guest').click();

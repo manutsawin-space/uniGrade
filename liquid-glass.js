@@ -96,7 +96,8 @@ if (context && 'ResizeObserver' in window && CSS.supports('backdrop-filter', 'ur
 }
 
 const dock = document.getElementById('apple-dock');
-const tabs = [...dock.querySelectorAll('.dock-item[data-view]')].filter(tab => tab.dataset.view !== 'settings');
+const mobileTabs = () => [...dock.querySelectorAll('.dock-item[data-view]')].filter(tab => tab.dataset.mobileVisible===undefined ? !['settings','assistant'].includes(tab.dataset.view) : tab.dataset.mobileVisible==='true');
+let tabs = mobileTabs();
 function syncLens() {
   const index = tabs.findIndex(tab => tab.classList.contains('active'));
   dock.style.setProperty('--dock-offset', Math.max(0,index) * 100 + '%');
@@ -182,6 +183,7 @@ function refract(offset,lift,stretch) {
 }
 
 let gesture;
+dock.addEventListener('unigrade-nav-change',()=>{finishDockDrag();tabs=mobileTabs();optics=null;syncLens();});
 let suppressClick = false;
 let frame;
 

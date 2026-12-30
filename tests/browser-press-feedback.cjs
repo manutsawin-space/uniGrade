@@ -20,8 +20,8 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
    const release=async()=>{if(mobile)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else await p.mouse.up();};
    assert.equal((await state(google)).pressed,false);
    await press(google);
-   let down=await state(google);assert.equal(down.pressed,true);assert.match(down.filter,/brightness\(0\.88\)/);
-   if(reducedMotion==='reduce')assert.equal(down.scale,'none');else assert.equal(down.scale,'0.97');
+   let down=await state(google);assert.equal(down.pressed,true);assert.match(down.filter,/brightness\(0\.85\)/);
+   if(reducedMotion==='reduce')assert.equal(down.scale,'none');else assert.equal(down.scale,'0.94');
    if(width===390&&theme==='light')await p.screenshot({path:'tests/evidence/press-login.jpg',quality:86});
    await release();await p.locator('#btn-login-google[aria-busy="true"]').waitFor();assert.equal(await p.locator('#login-google-label').innerText(),'กำลังเข้าสู่ระบบ…');
    assert.ok(await p.locator('#btn-login-guest').isDisabled());
@@ -34,6 +34,7 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
      return el.hasAttribute('data-ui-pressed');
    });assert.equal(short,true);await p.waitForFunction(()=>!document.querySelector('#btn-login-google').hasAttribute('data-ui-pressed'));
    // A drag/cancel clears visual feedback without navigating or activating.
+   await p.locator('#access-other-methods > summary').click();
    const guest=p.locator('#btn-login-guest');await guest.evaluate(el=>{
      el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,isPrimary:true,pointerId:998,clientX:10,clientY:10,button:0}));
      el.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,isPrimary:true,pointerId:998,clientX:10,clientY:35}));
