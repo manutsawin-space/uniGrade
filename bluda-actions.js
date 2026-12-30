@@ -26,7 +26,22 @@ export function prepareAction(action,ctx,api) {
     return {answer:[(cumulative?'GPAX':'GPA')+' เป้าหมาย '+goal+' · สูงสุด '+p.max.toFixed(2),
       p.feasible?'แผนที่ถึงเป้าหมาย':'ยังไม่ถึงเป้าหมาย',...lines].join('\n')};
   }
-  if(op==='target'){
+  if(op==='switchTerm'){
+    fields(['termId']);
+    const dest=next.terms.find(t=>t.id===v.termId);
+    check(dest);next.currentTermId=dest.id;summary='เลือกเทอม '+dest.name;
+  }else if(op==='addTerm'||op==='renameTerm'){
+    fields(['name']);check(v.name.length<=80);
+    if(op==='addTerm'){
+      check(next.terms.length<50);
+      next.terms.push({id:api.generateId(),name:v.name.trim(),subjects:[]});
+      summary='เพิ่มเทอม '+v.name;
+    }else{term.name=v.name.trim();summary='เปลี่ยนชื่อเทอมเป็น '+v.name;}
+  }else if(op==='menu'){
+    fields(['pages']);
+    check(Array.isArray(v.pages)&&JSON.stringify(api.normalizeNav(v.pages))===JSON.stringify(v.pages));
+    next.mobileNav=v.pages;summary='ตั้งเมนู '+v.pages.join(', ');
+  }else if(op==='target'){
     fields(['gpa','gpax']);
     if('gpa' in v){check(number(v.gpa,0,4));term.gpaTarget=v.gpa;}
     if('gpax' in v){check(number(v.gpax,0,4));next.gpaxTarget=v.gpax;}
@@ -46,12 +61,22 @@ export function prepareAction(action,ctx,api) {
       Object.assign(s,{quickMode:true,quickGrade:v.grade});
       return {answer:summary+'ถ้าได้ '+v.grade+' GPA เทอมนี้รวมวิชาที่มีเกรดแล้ว '+(api.calcTermGPA(term).gpa?.toFixed(2)??'—')+' (จำลองเท่านั้น)'};
     }
-    if(op==='deleteCourse'){
+    if(op==='forecast'){
+      fields(['grade']);check(api.GRADES.includes(v.grade));
+      term.forecastGrades={...term.forecastGrades,[s.id]:v.grade};
+      summary+='ล็อกเกรดจำลอง '+v.grade;
+    }else if(op==='deleteCourse'){
       term.subjects.splice(term.subjects.indexOf(s),1);
       if(term.forecastGrades)delete term.forecastGrades[s.id];
       summary+='ลบวิชาพร้อมคะแนน งาน และวันสอบทั้งหมด';
     }else if(op==='editCourse'){
-      fields(['name','credits','goalGrade']);
+      fields(['name','credits','goalGrade','note','quickGrade']);
+      if('note' in v)check(typeof v.note==='string'&&v.note.length<=2000);
+      if('quickGrade' in v){
+        check(api.GRADES.includes(v.quickGrade));
+        s.quickMode=true;
+        summary+='ใช้เกรดตรงแทนคะแนนย่อย · ';
+      }
       if('credits' in v)check(number(v.credits,0,20));
       if('goalGrade' in v)check(api.GRADES.includes(v.goalGrade));
       Object.assign(s,v);summary+='แก้ไข '+JSON.stringify(v);

@@ -659,8 +659,8 @@ const flushSync = async () => {
   if(localDirty && !syncConflict && ok)syncTimer=setTimeout(flushSync,300);
   return ok;
 };
-const saveData = ({ requireLocal = false, data = appData } = {}) => {
-  bustCache();data.currentTermId=currentTermId;
+const saveData = ({ requireLocal = false, data = appData, selectedTermId = currentTermId } = {}) => {
+  bustCache();data.currentTermId=selectedTermId;
   const key=dataKey(), payload=JSON.stringify(data);
   if(!key){setSyncStatus('error','ยังไม่ได้เลือกบัญชี');return false;}
   if(tabConflictKey===key){toast('ข้อมูลจากอีกแท็บเปลี่ยนแล้ว กรุณาตรวจและโหลดใหม่',true);return false;}
@@ -5552,7 +5552,7 @@ function learningContext(){
           grade:s.quickMode?s.quickGrade:resultGrade(result.score,s).letter};
       })})),
     calendar:appData.calendar?.events?.map(({title,start,end})=>({title,start,end})),
-    navigation:appData.mobileNav
+    theme:themeChoice,navigation:appData.mobileNav
   });
 }
 const assistantContext = () => ({
@@ -5591,7 +5591,23 @@ const assistantNavigate = (action,owner,termId) => {
   const pages=['dashboard','subjects','targets','calendar','analytics','settings'];
   if(pages.includes(action.id)){switchView(action.id);return true;}
   if(action.id==='subject'){const s=c.subjects.find(s=>String(s.id)===String(action.courseId));if(!s)return false;switchView('subject',s.id);return true;}
-  const routes={profile:()=>window.openStudentProfile(),importGrades:()=>window.openBuuImport(),createCourse:()=>window.openCourseCreate(),guide:()=>window.openInfoTab(),finder:()=>window.showFinder(),pdf:()=>document.getElementById('btn-export-pdf').click(),share:()=>document.getElementById('btn-share').click(),calendarExport:()=>window.openCalendarExport(),data:()=>openModal('settings-data-page'),reg:()=>openModal('settings-reg-page'),nav:()=>window.openNavSettings(),account:()=>openModal('settings-account-page'),terms:()=>openModal('settings-term-page'),theme:()=>document.getElementById('btn-theme-toggle-modal').click(),privacy:()=>document.getElementById('btn-hide-grades-settings').click(),install:()=>openModal('pwa-install-modal'),assistant:()=>{}};
+  const tools={editSubject:'edit-subject',grade:'open-grade',note:'subject-note',score:'add-score-direct'};
+  if(Object.hasOwn(tools,action.id)){
+    const s=c.subjects.find(s=>s.id===action.courseId);
+    if(!s)return false;
+    switchView('subject',s.id);
+    const button=document.getElementById('btn-'+tools[action.id]);
+    if(!button||button.disabled)return false;
+    button.click();return true;
+  }
+  const buttons={pin:'pin-toggle',backup:'backup',restore:'restore',recovery:'recovery',draft:'recover-draft-settings',
+    addTerm:'add-term',renameTerm:'rename-term',deleteTerm:'delete-term',sync:'sync-google',conflict:'resolve-sync'};
+  if(Object.hasOwn(buttons,action.id)){
+    const button=document.getElementById('btn-'+buttons[action.id]);
+    if(!button||button.disabled||button.hidden)return false;
+    button.click();return true;
+  }
+  const routes={photo:()=>openModal('settings-profile-picture'),csv:()=>openModal('csv-modal'),help:()=>openModal('settings-help-page'),profile:()=>window.openStudentProfile(),importGrades:()=>window.openBuuImport(),createCourse:()=>window.openCourseCreate(),guide:()=>window.openInfoTab(),finder:()=>window.showFinder(),pdf:()=>document.getElementById('btn-export-pdf').click(),share:()=>document.getElementById('btn-share').click(),calendarExport:()=>window.openCalendarExport(),data:()=>openModal('settings-data-page'),reg:()=>openModal('settings-reg-page'),nav:()=>window.openNavSettings(),account:()=>openModal('settings-account-page'),terms:()=>openModal('settings-term-page'),theme:()=>document.getElementById('btn-theme-toggle-modal').click(),privacy:()=>document.getElementById('btn-hide-grades-settings').click(),install:()=>openModal('pwa-install-modal'),assistant:()=>{}};
   if(!Object.hasOwn(routes,action.id))return false;
   routes[action.id]();return true;
 };
@@ -5605,20 +5621,26 @@ const assistantCommit = (rows,ctx,prepared=null) => {
     const reply='บลูด้าบันทึกให้แล้ว '+rows.length+' รายการค่ะ';
     next.assistantHistory=normalizeAssistantHistory([...(next.assistantHistory||[]),{text:ctx.text,reply,at:Date.now(),messages:[...(Array.isArray(ctx.messages)?ctx.messages:[]),{role:'assistant',text:reply}]}]);
     if(!syncSizeOK(JSON.stringify(next)))return {ok:false,message:'ข้อมูลใหญ่เกินขนาดการซิงก์ กรุณาสำรองและล้างประวัติก่อน'};
-    if(!saveData({requireLocal:true,data:next}))return {ok:false,message:'บันทึกไม่ได้ ข้อมูลเดิมไม่เปลี่ยนแปลง'};
-    appData=next;bustCache();return {ok:true,message:reply,undo:{owner:c.owner,before,after:JSON.stringify(next)}};
+    if(!saveData({requireLocal:true,data:next,selectedTermId:next.currentTermId}))return {ok:false,message:'บันทึกไม่ได้ ข้อมูลเดิมไม่เปลี่ยนแปลง'};
+    appData=next;bustCache();if(prepared)refreshNativeChanges();return {ok:true,message:reply,undo:{owner:c.owner,before,after:JSON.stringify(next)}};
   } catch(error){return {ok:false,message:error.message};}
 };
+function refreshNativeChanges(){
+  currentTermId=appData.currentTermId;
+  applyMobileNav();
+  renderProfile(storageGet('guest_mode')==='true'?null:auth?.currentUser);
+  renderApp();
+}
 const assistantUndo = undo => {
   const c=assistantContext();
   if(c.owner!==undo.owner||c.signature!==undo.after||c.hidden||syncConflict||tabConflictKey===c.owner)return {ok:false,message:'ข้อมูลเปลี่ยนแล้ว ไม่สามารถย้อนกลับอย่างปลอดภัย'};
   const previous=JSON.parse(undo.before);
-  if(!saveData({requireLocal:true,data:previous}))return {ok:false,message:'ย้อนกลับไม่ได้ ข้อมูลเดิมยังอยู่'};
-  appData=previous;bustCache();return {ok:true,message:'ย้อนกลับชุดล่าสุดแล้ว'};
+  if(!saveData({requireLocal:true,data:previous,selectedTermId:previous.currentTermId}))return {ok:false,message:'ย้อนกลับไม่ได้ ข้อมูลเดิมยังอยู่'};
+  appData=previous;bustCache();refreshNativeChanges();return {ok:true,message:'ย้อนกลับชุดล่าสุดแล้ว'};
 };
 const assistantUI=mountAssistant(document.getElementById('view-assistant'),{
   learningContext,
-  prepare:(a,c)=>prepareAction(a,c,{plan:assistantRead().plan,normalizeSubject,newCourseCategories,generateId,GRADES,calcTermGPA,scoreProgress,isCalendarDate}),
+  prepare:(a,c)=>prepareAction(a,c,{plan:assistantRead().plan,normalizeNav,normalizeSubject,newCourseCategories,generateId,GRADES,calcTermGPA,scoreProgress,isCalendarDate}),
   apply:(prepared,c)=>assistantCommit([prepared.summary],{...c,text:prepared.summary},prepared),
   get:storageGet,set:storageSet,remove:storageRemove,
   status:async()=>{const res=await fetch('/api/ai/analyze',{cache:'no-store'});return res.json();},

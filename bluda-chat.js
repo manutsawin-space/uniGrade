@@ -1,3 +1,4 @@
+import {pageTitle} from './bluda-pages.js';
 import {matchCourse} from './smart-input.js';
 
 const labels={auto:'อัตโนมัติ',cloudflare:'Llama 3.3 70B','openai/gpt-oss-120b':'GPT-OSS 120B','qwen/qwen3.8-27b':'Qwen 3.8 27B',google:'Gemini',local:'เฉพาะในเครื่อง'};
@@ -99,8 +100,11 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
        if(a.op==='undo'){undoLast();return;}
        if(a.op==='navigate'){
          const id=a.values?.page;
-         if(!['dashboard','subjects','targets','calendar','analytics','settings','subject','profile','importGrades','createCourse','guide','finder','pdf','share','calendarExport','data','reg','nav','account','terms','install','coachHistory'].includes(id))throw Error('ไม่พบหน้านี้');
-         choices('เปิดหน้า '+id+' ไหม?', [['เปิด',()=>host.navigate({id,courseId:a.courseId},c.owner,c.termId)],['ยกเลิก',exit]]);
+         const name=pageTitle(id);
+         const course=c.subjects.find(x=>x.id===a.courseId);
+         choices('เปิด '+name+(course?' · '+course.name:'')+' ไหม?', [['ยืนยันเปิด',()=>{
+           if(!host.navigate({id,courseId:a.courseId},c.owner,c.termId))respond('เปิดไม่ได้ กรุณาตรวจสอบวิชาและสถานะของระบบ');
+         }],['ยกเลิก',exit]]);
          return;
        }
        const prepared=host.prepare(a,c);
