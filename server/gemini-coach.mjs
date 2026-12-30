@@ -1,3 +1,4 @@
+import {firstAvailable,externalPart} from './coach-routing.mjs';
 import { generateText, Output } from 'ai';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { z } from 'zod';
@@ -19,22 +20,24 @@ export const COACH_SYSTEM=`คุณคือที่ปรึกษากา�
 เมื่อใช้ Google Search ให้ค้นเฉพาะชื่อวิชา รหัสวิชา หัวข้อ และเอกสารการเรียนจากแหล่งต้นฉบับ เช่น มหาวิทยาลัย เอกสารทางการ และตำรา ห้ามใช้เกรด ผลงานส่วนตัว ข้อความ focus หรือข้อมูลผู้ใช้เป็นคำค้น ห้ามแต่ง URL
 ให้คำแนะนำส่วนตัวที่มีเหตุผลอ้างอิงข้อเท็จจริงที่เห็น: จุดแข็ง จุดที่ข้อมูลยังขาด ความเสี่ยง สิ่งที่ควรเริ่มก่อน รายละเอียดทุกวิชา หัวข้อ 2–4 เรื่องต่อวิชาพร้อมเหตุผลและแบบฝึกที่ตรวจผลได้ ขั้นเตรียมตัว 3 ขั้นต่อวิชา และแผน 4 สัปดาห์ที่รวมเวลาไม่เกิน studyHoursPerWeek ในแต่ละสัปดาห์ ระบุวิธีวัดความคืบหน้าและสิ่งที่ต้องถามอาจารย์ แยกคำแนะนำกับข้อเท็จจริง ใช้ภาษาที่เข้าใจง่าย ไม่กล่าวโทษ
 ตอบตาม schema เท่านั้น ไม่ต้องใส่ Markdown fences เนื้อหาส่วนใหญ่เป็นภาษาไทย ใช้ชื่อวิชาตามต้นฉบับ`;
-export async function generateCoachReport(input,{generate=generateText,apiKey=globalThis.process?.env?.GOOGLE_GENERATIVE_AI_API_KEY,modelId=globalThis.process?.env?.GEMINI_MODEL || 'gemini-3.6-flash',searchEnabled=globalThis.process?.env?.GEMINI_ENABLE_SEARCH==='true'}={}){
-  if(!apiKey)throw Object.assign(new Error('Gemini ยังไม่ได้เปิดใช้งาน กำลังรอผู้ดูแลเชื่อมต่อ API key'),{status:503,code:'AI_NOT_CONFIGURED'});
-  const context=coachInput.parse(input),google=createGoogleGenerativeAI({apiKey});
+export async function generateCoachReport(input,{models,env={},signal,generate=generateText,apiKey=globalThis.process?.env?.GOOGLE_GENERATIVE_AI_API_KEY,modelId=globalThis.process?.env?.GEMINI_MODEL || 'gemini-3.6-flash',searchEnabled=globalThis.process?.env?.GEMINI_ENABLE_SEARCH==='true'}={}){
+  if(!apiKey&&!models?.length)throw Object.assign(new Error('Gemini ยังไม่ได้เปิดใช้งาน กำลังรอผู้ดูแลเชื่อมต่อ API key'),{status:503,code:'AI_NOT_CONFIGURED'});
+  const context=coachInput.parse(input),google=apiKey?createGoogleGenerativeAI({apiKey}):null;
+  const choices=models??[...new Set([modelId,'gemini-3.5-flash-lite'])].map(model=>({provider:'google',model}));
   const searchRequested=context.search;context.search=context.search && searchEnabled;
   async function generatePart(partContext,kind){
     const schema=kind==='overview'?coachReport.omit({courses:true}):kind==='courses'?z.object({courses:coachReport.shape.courses}):coachReport;
     const instruction=kind==='overview'?'\nสำหรับรอบนี้เขียนเฉพาะภาพรวม ลำดับความสำคัญ และแผนรวมจากทุกวิชา ไม่ต้องเขียนรายละเอียด courses':kind==='courses'?'\nสำหรับรอบนี้ตอบเฉพาะรายละเอียด courses ให้ครบทุก id ใน terms โดยคงหัวข้อ แบบฝึก และแผนเตรียมตัว ไม่ต้องเขียนส่วนภาพรวม': '';
-    const request=chosen=>generate({model:google(chosen),system:COACH_SYSTEM+instruction,prompt:JSON.stringify({...partContext,reportPart:kind}),output:Output.object({schema}),
-      ...(context.search?{tools:{google_search:google.tools.googleSearch({})}}:{}),providerOptions:{google:{thinkingConfig:{thinkingLevel:'low'}}},maxOutputTokens:kind==='overview'?6500:kind==='courses'?11000:16000,maxRetries:0,timeout:chosen===modelId?105000:55000});
-    let result,usedModel=modelId;
-    try{result=await request(usedModel);}catch(error){
-      if(![404,408,429,500,502,503,504].includes(error.statusCode || error.status) && error.name!=='TimeoutError')throw error;
-      usedModel='gemini-3.5-flash-lite';if(usedModel===modelId)throw error;
-      result=await request(usedModel);
-    }
-    return {output:result.output,sources:result.sources,providerMetadata:result.providerMetadata,usedModel};
+    const prompt=JSON.stringify({...partContext,reportPart:kind});
+    return firstAvailable(choices,async(route,abortSignal)=>{
+      if(route.provider!=='google'){
+        const system=COACH_SYSTEM+instruction+'\nไม่ค้นเว็บ ใช้ basis provided หรือ inferred เท่านั้น ตอบ JSON ตาม schema นี้ '+JSON.stringify(z.toJSONSchema(schema));
+        return externalPart(route,env,[{role:'system',content:system},{role:'user',content:prompt}],schema,abortSignal);
+      }
+      const result=await generate({model:google(route.model),system:COACH_SYSTEM+instruction,prompt,abortSignal,output:Output.object({schema}),
+        ...(context.search?{tools:{google_search:google.tools.googleSearch({})}}:{}),providerOptions:{google:{thinkingConfig:{thinkingLevel:'low'}}},maxOutputTokens:kind==='overview'?6500:kind==='courses'?11000:16000,maxRetries:0});
+      return {output:result.output,sources:result.sources,providerMetadata:result.providerMetadata,usedModel:route.model};
+    },signal);
   }
   const selected=context.terms.flatMap(t=>t.subjects.map(subject=>({label:t.label,subject}))),ids=new Set(selected.map(x=>x.subject.id));
   let parts,report;
@@ -58,3 +61,4 @@ export async function generateCoachReport(input,{generate=generateText,apiKey=gl
   const searchEntryPoint=context.search?parts.map(p=>p.providerMetadata?.google?.groundingMetadata?.searchEntryPoint?.renderedContent || '').filter(Boolean).join('<hr>').slice(0,30000):'';
   return {report,sources,searchEntryPoint,model:[...new Set(parts.map(p=>p.usedModel))].join(' + '),generatedAt:new Date().toISOString(),courseCount:ids.size};
 }
+
