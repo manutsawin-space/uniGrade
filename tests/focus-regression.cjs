@@ -19,7 +19,7 @@ elements.get('view-dashboard').children.push(trigger);
 elements.get('grade').children.push(modalButton);
 elements.get('nested').children.push(nestedButton);
 const ctx = vm.createContext({document, window:{}, console, Intl, URLSearchParams, location:{hash:''}, history:{pushState(){},replaceState(){}}, matchMedia:()=>({matches:false,addEventListener(){}}), requestAnimationFrame:fn=>fn(),
-  isDraftSubject:()=>false, scoreEditorVisible:()=>false, workspaceFormDirty:()=>false, openWorkspaceForm:()=>null, placeTermSelector(){}, renderApp(){}, currentView:'dashboard', currentSubjId:null, currentTermId:1, subjectDraft:null, selectedFinalTarget:null,
+  dataKey:()=> 'guest',isDraftSubject:()=>false, scoreEditorVisible:()=>false, workspaceFormDirty:()=>false, openWorkspaceForm:()=>null, placeTermSelector(){}, renderApp(){}, currentView:'dashboard', currentSubjId:null, currentTermId:1, subjectDraft:null, selectedFinalTarget:null,
   pinSetup:{clear(){}}, pinVerify:{clear(){}}, pendingPinAction:null });
 vm.runInContext(source.slice(source.indexOf('const uiMotion = new WeakMap();'), source.indexOf("document.querySelectorAll('.modal-overlay')")),ctx);
 vm.runInContext(source.slice(source.indexOf('let committedRoute ='), source.indexOf('const restoreRoute =')),ctx);

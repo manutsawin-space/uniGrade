@@ -1,0 +1,32 @@
+/* Desktop uses the primary app rail for settings, not a second navigation column or full-screen dialog. */
+#desktop-settings-nav[hidden],#desktop-settings-content[hidden]{display:none!important;}
+@media screen and (min-width:901px){
+  html body #main-app.desktop-settings-mode #apple-dock,
+  html body #main-app.desktop-settings-mode .sidebar-reg,
+  html body #main-app.desktop-settings-mode #sidebar-toggle{display:none!important;}
+  #desktop-settings-nav{display:flex;flex-direction:column;gap:18px;padding:8px 12px 20px;min-width:0;width:100%;box-sizing:border-box;}
+  #desktop-settings-nav button{min-height:44px;width:100%;border:0;border-radius:var(--control-radius,12px);text-align:start;padding:10px 13px;background:transparent;color:var(--ink2);font:600 13px var(--body);line-height:1.5;cursor:pointer;white-space:normal;overflow-wrap:anywhere;}
+  #desktop-settings-nav button:hover{background:var(--surface-muted);}
+  #desktop-settings-nav button[aria-current=page]{background:var(--accent-light);color:var(--accent);font-weight:750;}
+  #desktop-settings-nav button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+  #desktop-settings-nav .desktop-settings-back{display:flex;align-items:center;gap:9px;color:var(--accent);font-size:14px;border:1px solid var(--border);}
+  #desktop-settings-nav .desktop-settings-search{display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);border-radius:0;}
+  .desktop-settings-group{display:grid;gap:3px;min-width:0;}
+  .desktop-settings-group>span{padding-inline:13px;color:var(--ink3);font-size:11px;font-weight:650;}
+  html body #main-app.desktop-settings-mode.settings-detail-active #view-settings>.settings-panel{display:none!important;}
+  #desktop-settings-content{width:100%;min-width:0;max-width:900px;justify-self:start;}
+  html body #desktop-settings-content .modal-overlay.desktop-settings-inline{
+    position:relative!important;inset:auto!important;display:block!important;width:100%!important;height:auto!important;min-height:0!important;
+    padding:0!important;margin:0!important;z-index:auto!important;background:transparent!important;backdrop-filter:none!important;overflow:visible!important;opacity:1!important;visibility:visible!important;
+  }
+  html body #desktop-settings-content .modal-overlay.desktop-settings-inline>.modal-box{
+    position:relative!important;inset:auto!important;width:100%!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;
+    padding:clamp(20px,3vw,32px)!important;border:1px solid var(--border)!important;border-radius:var(--panel-radius,18px)!important;background:var(--paper)!important;box-shadow:none!important;overflow:visible!important;transform:none!important;
+    display:flex!important;flex-direction:column;align-items:stretch!important;
+  }
+  #desktop-settings-content .desktop-settings-inline>.modal-box>.screen-back{display:none!important;}
+  html body #desktop-settings-content .desktop-settings-inline .modal-title{font-size:clamp(22px,2vw,28px);margin:0 0 7px;font-weight:750;}
+  #desktop-settings-content .detail-settings-list{min-width:0;max-width:100%;overflow-wrap:anywhere;}
+  #desktop-settings-content :is(.settings-row,.detail-form,.settings-term-actions){min-width:0;max-width:100%;}
+}
+@media (max-width:900px){#desktop-settings-nav,#desktop-settings-content{display:none!important;}}

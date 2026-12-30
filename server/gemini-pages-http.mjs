@@ -1,0 +1,47 @@
+// Fetch-native HTTP boundary, shared by the Pages route and mock tests.
+// No credentials, request body, or provider response body is logged.
+const LIMIT=250000;
+const json=(status,body,headers={})=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, private','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff',...headers}});
+async function limitedJson(request){
+ const size=Number(request.headers.get('content-length')||0);
+ if(size>LIMIT)throw Object.assign(new Error('ข้อมูลมากเกินไป กรุณาเลือกทีละเทอม'),{status:413});
+ const reader=request.body?.getReader();if(!reader)throw new Error('empty');
+ const decoder=new TextDecoder();let bytes=0,text='';
+ try{for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>LIMIT){await reader.cancel();throw Object.assign(new Error('ข้อมูลมากเกินไป กรุณาเลือกทีละเทอม'),{status:413});}text+=decoder.decode(value,{stream:true});}}finally{reader.releaseLock();}
+ return JSON.parse(text+decoder.decode());
+}
+export function createGeminiPagesHandler({load,now=Date.now}){
+ const rates=new Map();
+ return async ({request,env={}})=>{
+   const configured=typeof env.GOOGLE_GENERATIVE_AI_API_KEY==='string'&&!!env.GOOGLE_GENERATIVE_AI_API_KEY.trim();
+   const searchAvailable=configured&&env.GEMINI_ENABLE_SEARCH==='true';
+   if(request.method==='GET')return json(200,{configured,searchAvailable});
+   if(request.method!=='POST')return json(405,{error:'ใช้ POST เพื่อวิเคราะห์ข้อมูล'},{Allow:'GET, POST'});
+   if(request.headers.get('origin')!==new URL(request.url).origin)return json(403,{error:'กรุณาวิเคราะห์จากหน้า UniGrade โดยตรง'});
+   if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))return json(415,{error:'รูปแบบคำขอไม่ถูกต้อง'});
+   if(!configured)return json(503,{error:'Gemini ยังไม่ได้ตั้งค่า API key บน Cloudflare',code:'AI_NOT_CONFIGURED'});
+   let body;try{body=await limitedJson(request);}catch(e){return json(e.status===413?413:400,{error:e.status===413?e.message:'ข้อมูลไม่ถูกต้อง'});}
+   if(body?.consent!==true)return json(400,{error:'ยืนยันการส่งข้อมูลที่เลือกให้ Gemini ก่อน'});
+   try{
+     const {coachInput,generateCoachReport}=await load();
+     const parsed=coachInput.safeParse(body);if(!parsed.success)return json(400,{error:'ตรวจข้อมูลรายวิชา ชั่วโมงอ่านหนังสือ และขอบเขตการวิเคราะห์อีกครั้ง'});
+     const time=now();for(const [key,bucket] of rates)if(bucket.until<=time)rates.delete(key);
+     const ip=request.headers.get('CF-Connecting-IP')||'unknown';
+     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip));
+     const key=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+     const bucket=rates.get(key)||{count:0,last:0,until:time+3600000};
+     if((bucket.count&&time-bucket.last<60000)||bucket.count>=10||rates.size>=10000)return json(429,{error:'กรุณารอก่อนวิเคราะห์อีกครั้ง'},{'Retry-After':String(bucket.count>=10?Math.ceil((bucket.until-time)/1000):60)});
+     bucket.count++;bucket.last=time;rates.set(key,bucket);
+     const result=await generateCoachReport(parsed.data,{apiKey:env.GOOGLE_GENERATIVE_AI_API_KEY.trim(),modelId:env.GEMINI_MODEL||'gemini-3.6-flash',searchEnabled:searchAvailable});
+     return json(200,result);
+   }catch(e){
+     const status=Number(e.statusCode||e.status);
+     let invalidKey=false;try{invalidKey=JSON.parse(e.responseBody||'{}').error?.details?.some(d=>['API_KEY_INVALID','API_KEY_SERVICE_BLOCKED'].includes(d.reason))===true;}catch{}
+     if(status===429)return json(429,{error:'โควตา Gemini เต็มชั่วคราว กรุณาลองใหม่ภายหลัง',code:'AI_QUOTA'});
+     if(invalidKey||[401,403].includes(status))return json(503,{error:'Gemini ไม่อนุญาตการเชื่อมต่อ ผู้ดูแลต้องตรวจ API key',code:'AI_AUTH'});
+     if(status===404)return json(503,{error:'ไม่พบโมเดล Gemini ที่ตั้งค่า ผู้ดูแลต้องตรวจ GEMINI_MODEL',code:'AI_MODEL'});
+     if(e.code==='AI_INCOMPLETE_REPORT'||e.code==='AI_INVALID_PLAN')return json(502,{error:e.message,code:e.code});
+     return json(502,{error:'Gemini วิเคราะห์ไม่สำเร็จ กรุณาลองใหม่หรือลดขอบเขตเป็นทีละเทอม',code:'AI_UNAVAILABLE'});
+   }
+ };
+}

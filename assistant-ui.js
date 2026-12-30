@@ -1,3 +1,4 @@
+import {answerAssistant} from './assistant-knowledge.js';
 import {createVoiceInput} from './assistant-voice.js';
 import {ruleBasedProvider,validateSmartRows,applyAssistantReply,assistantQuestion,configurePendingDefaults} from './smart-input.js';
 
@@ -6,8 +7,8 @@ import {ruleBasedProvider,validateSmartRows,applyAssistantReply,assistantQuestio
 export function mountAssistant(root,host){
  const $=id=>root.querySelector('#'+id);
  const input=$('assistant-input'), preview=$('assistant-preview'), status=$('assistant-status'), history=$('assistant-history'), submit=$('assistant-confirm'), scope=$('assistant-course');
- let proposal=null, context=null, undo=null, owner=null, timer, lastHistory='', lastScope='', thread=[];
- const turns=$('assistant-turns'), welcome=$('assistant-welcome');
+ let proposal=null, context=null, undo=null, owner=null, timer, lastHistory='', lastScope='', thread=[], followup=null, thinkingTimer=null;
+ const turns=$('assistant-turns'), welcome=$('assistant-welcome'), thinking=$('assistant-thinking'), send=$('assistant-analyze');
  const mic=$('assistant-mic'), voicePanel=$('assistant-voice-panel'), voiceLang=$('assistant-voice-lang'), voiceStatus=$('assistant-voice-status'), voiceInstall=$('assistant-voice-install');
  const voice=createVoiceInput({
    Recognition:window.SpeechRecognition||window.webkitSpeechRecognition,
@@ -26,28 +27,42 @@ export function mountAssistant(root,host){
  $('assistant-voice-keyboard').onclick=()=>{closeVoice();input.focus();};
  $('assistant-voice-close').onclick=()=>{voice.cancel();voicePanel.hidden=true;mic.focus();};
  const closeVoice=()=>{voice.cancel();voicePanel.hidden=true;};
- document.addEventListener('visibilitychange',()=>{if(document.hidden)closeVoice();});
- window.addEventListener('pagehide',closeVoice);
- new MutationObserver(()=>{if(!root.getClientRects().length)closeVoice();}).observe(root,{attributes:true,attributeFilter:['style','hidden','class']});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){closeVoice();cancelThinking();}});
+ window.addEventListener('pagehide',()=>{closeVoice();cancelThinking();});
+ new MutationObserver(()=>{if(!root.getClientRects().length){closeVoice();cancelThinking();}}).observe(root,{attributes:true,attributeFilter:['style','hidden','class']});
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
  const button=(text,fn,cls='btn btn-outline')=>{const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;};
  const options=(items,selected)=>{const s=el('select');for(const [v,t] of items){const o=el('option',t);o.value=v;s.append(o);}s.value=String(selected??'');return s;};
  const field=(name,control,change)=>{const wrapper=el('label',name);wrapper.append(control);control.addEventListener('change',()=>change(control.value));return wrapper;};
  const textInput=(value,type='text')=>{const x=el('input');x.type=type;x.value=value??'';x.autocomplete='off';if(type==='number'){x.step='any';x.inputMode='decimal';}return x;};
- function reset(){proposal=null;context=null;preview.replaceChildren();submit.disabled=true;submit.hidden=true;$('assistant-discard').hidden=true;status.textContent='';}
+ function cancelThinking(){if(thinkingTimer!==null){clearTimeout(thinkingTimer);thinkingTimer=null;thinking.hidden=true;send.disabled=false;if(proposal)validation();}}
+ function reset(){cancelThinking();proposal=null;context=null;preview.replaceChildren();submit.disabled=true;submit.hidden=true;$('assistant-discard').hidden=true;status.textContent='';}
  function message(container,role,text){
    const row=el('div',null,'assistant-message '+(role==='user'?'from-user':'from-bluda'));
    if(role!=='user'){const img=el('img');img.src='assets/bluda.webp';img.alt='';img.width=32;img.height=32;row.append(img);}
-   row.append(el('div',text,role==='user'?'assistant-user-message':'assistant-reply'));container.append(row);
+   row.append(el('div',text,role==='user'?'assistant-user-message':'assistant-reply'));container.append(row);return row;
  }
  function updateWelcome(){welcome.hidden=!!(history.childElementCount||turns.childElementCount);}
- function append(role,text){thread.push({role,text});if(thread.length>60){thread.shift();turns.firstElementChild?.remove();}message(turns,role,text);updateWelcome();$('assistant-clear').disabled=false;}
- function clearThread(){thread=[];turns.replaceChildren();updateWelcome();}
+ function append(role,text){thread.push({role,text});if(thread.length>60){thread.shift();turns.firstElementChild?.remove();}const row=message(turns,role,text);updateWelcome();$('assistant-clear').disabled=false;return row;}
+ function clearThread(){followup=null;thread=[];turns.replaceChildren();updateWelcome();}
  function revealLatest(){
-   requestAnimationFrame(()=>{const target=preview.childElementCount?preview:(turns.lastElementChild||history.lastElementChild);target?.scrollIntoView({block:'nearest',behavior:'instant'});});
+   requestAnimationFrame(()=>{const target=!thinking.hidden?thinking:preview.childElementCount?preview:(turns.lastElementChild||history.lastElementChild);target?.scrollIntoView({block:'nearest',behavior:'instant'});});
  }
  function updateScope(){ $('assistant-scope-label').textContent=scope.value?scope.selectedOptions[0]?.textContent||'':''; }
- function reply(text){append('assistant',text);}
+ function reply(text){return append('assistant',text);}
+ function showAnswer(result,c){
+   followup=result.followup||null;
+   const row=reply(result.text);
+   if(result.actions.length){
+     const links=el('div',null,'assistant-answer-actions');
+     for(const a of result.actions)links.append(button(a.label,()=>{
+       if(proposal||thinkingTimer!==null){status.textContent='รอคำตอบ หรือยืนยัน/ยกเลิกรายการก่อนเปิดหน้าอื่น';return;}
+       if(!host.navigate(a.id==='coach'?{...a,courseId:scope.value||null}:a,c.owner,c.termId))status.textContent='ข้อมูลหรือเทอมเปลี่ยนแล้ว กรุณาถามอีกครั้ง';
+     },'btn btn-outline'));
+     row.querySelector('.assistant-reply').append(links);
+   }
+   revealLatest();
+ }
  function conversationText(){return thread.filter(m=>m.role==='user').map(m=>m.text).join('\n').slice(-4000);}
 
  function current(){return host.context();}
@@ -57,7 +72,7 @@ export function mountAssistant(root,host){
    if(!c.owner){history.replaceChildren();clearThread();return;}
    const scopeSig=JSON.stringify([c.termId,c.subjects.map(s=>[s.id,s.name])]);
    if(scopeSig!==lastScope){
-     if(lastScope)closeVoice();
+     if(lastScope){closeVoice();cancelThinking();followup=null;}
      const prev=scope.value;scope.replaceChildren();
      for(const [v,t] of [['','ทุกวิชาในเทอมนี้'],...c.subjects.map(s=>[s.id,s.name])]){const o=el('option',t);o.value=v;scope.append(o);}
      if([...scope.options].some(o=>o.value===prev))scope.value=prev;lastScope=scopeSig;updateScope();
@@ -76,7 +91,7 @@ export function mountAssistant(root,host){
    if(!proposal)return;
    const errors=validateSmartRows(proposal.rows,current().subjects);
    status.textContent=proposal.issues.length?proposal.issues.join(' · '):errors.length?'ตรวจข้อมูลที่ยังขาดในรายการด้านบน':'พร้อมบันทึก '+proposal.rows.length+' รายการ';
-   submit.disabled=!!(proposal.issues.length||errors.length||current().signature!==context.signature);submit.hidden=!proposal.rows.length;
+   submit.disabled=!!(thinkingTimer!==null||proposal.issues.length||errors.length||current().signature!==context.signature);submit.hidden=!proposal.rows.length;
    preview.querySelectorAll('[data-row]').forEach((node,i)=>{const msg=node.querySelector('.assistant-row-error');msg.textContent=errors.filter(e=>e.row===i).map(e=>e.message).join(' · ');});
  }
  function render(){
@@ -117,10 +132,22 @@ export function mountAssistant(root,host){
    $('assistant-discard').hidden=false;validation();
  }
  function analyze(){
-   const c=current();if(!c.owner||c.hidden)return;
+   const c=current();if(!c.owner||c.hidden||thinkingTimer!==null)return;
    closeVoice();const text=input.value.trim();if(!text){input.focus();return;}
    input.value='';clearTimeout(timer);$('assistant-suggestions').replaceChildren();
    append('user',text);
+   thinking.hidden=false;send.disabled=true;revealLatest();
+   thinkingTimer=setTimeout(()=>{
+     thinkingTimer=null;thinking.hidden=true;send.disabled=false;
+     const now=current();
+     if(now.owner!==c.owner||now.hidden||!root.getClientRects().length)return;
+     if(now.termId!==c.termId||now.signature!==c.signature){reset();reply('ข้อมูลเปลี่ยนแล้วค่ะ กรุณาส่งคำสั่งอีกครั้ง');revealLatest();return;}
+     if(proposal)validation();
+     processText(text,now);
+   },1100);
+   if(proposal)validation();
+ }
+ function processText(text,c){
    if(proposal){
      if(c.signature!==context.signature||c.termId!==context.termId){reset();reply('ข้อมูลเปลี่ยนแล้วค่ะ ส่งคำสั่งใหม่เพื่อความถูกต้องนะ');}
      else if(/^(?:ยกเลิก|cancel)$/iu.test(text)){reset();reply('ยกเลิกแล้วค่ะ ข้อมูลเดิมไม่เปลี่ยนแปลง');}
@@ -130,17 +157,21 @@ export function mountAssistant(root,host){
      }else{reply('บลูด้ายังจับคู่คำตอบนี้กับรายการที่กำลังแก้ไม่ได้ค่ะ ลองตอบข้อมูลที่ถาม หรือแก้ไขรายละเอียดในรายการ หากจะเริ่มคำสั่งใหม่ ให้ยกเลิกชุดนี้ก่อนนะ');}
      revealLatest();return;
    }
-   if(/^(?:สวัสดี|หวัดดี|ดีจ้า|hello|hi|hey)(?:ครับ|ค่ะ|จ้า)?[! ]*$/iu.test(text)){
-     reply('สวัสดีค่ะ! บลูด้าช่วยเพิ่มวิชา จัดเกณฑ์คะแนน หรือบันทึกคะแนนให้ได้ ลองพิมพ์สิ่งที่ต้องการทำเลย');revealLatest();return;
-   }
-   if(/^(?:ช่วยอะไรได้บ้าง|ทำอะไรได้บ้าง|วิธีใช้|help|ขอความช่วยเหลือ)[? ]*$/iu.test(text)){
-     reply('บอกชื่อวิชาและสิ่งที่ต้องการ เช่น “เพิ่มวิชา OOP 3 หน่วยกิต” หรือ “OOP กลางภาค รอคะแนน” บลูด้าจะถามข้อมูลที่ขาดและให้ตรวจรายการก่อนบันทึก');revealLatest();return;
-   }
+   const result=answerAssistant(text,host.read(),followup);
+   if(result){showAnswer(result,c);return;}
+   followup=null;
    const parsed=ruleBasedProvider.parse(text,{subjects:c.subjects,courseId:scope.value||null});
-   if(!parsed.rows.length){reply('บลูด้ายังไม่เข้าใจคำสั่งนี้ค่ะ ลองพิมพ์ชื่อวิชาและสิ่งที่ต้องการเพิ่ม เช่น OOP กลางภาค รอคะแนน');revealLatest();return;}
+   if(!parsed.rows.length){reply('บลูด้ายังไม่เข้าใจคำสั่งนี้ค่ะ ลองถาม “GPA เท่าไหร่” หรือบอกสิ่งที่ต้องการเพิ่ม เช่น “OOP กลางภาค รอคะแนน”');revealLatest();return;}
    context={...c,text:conversationText()};proposal=parsed;
    reply(assistantQuestion(proposal.rows,c.subjects));render();revealLatest();
  }
+ function openCoachAction(id){
+   const c=current();if(!c.owner||c.hidden)return;
+   if(proposal||thinkingTimer!==null){status.textContent='ยืนยันหรือยกเลิกรายการก่อนเริ่มวางแผน';return;}
+   host.navigate({id,courseId:scope.value||null},c.owner,c.termId);
+ }
+ $('assistant-coach-open').onclick=()=>openCoachAction('coach');
+ $('assistant-coach-history').onclick=()=>openCoachAction('coachHistory');
  $('assistant-analyze').onclick=analyze;
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();analyze();}});
  input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>{const term=input.value.trim().split(/\s+/).at(-1)?.toLowerCase();const matches=term&&term.length>=2?host.subjects().filter(s=>s.name.toLowerCase().includes(term)).slice(0,3):[];const target=$('assistant-suggestions');target.replaceChildren();for(const s of matches)target.append(button(s.name,()=>{if(proposal){input.value=s.name;analyze();}else{scope.value=String(s.id);updateScope();target.replaceChildren();input.focus();}},'text-link'));},180);});
@@ -156,5 +187,13 @@ export function mountAssistant(root,host){
  $('assistant-undo').onclick=()=>{if(!undo)return;const result=host.undo(undo);status.textContent=result.message;if(result.ok){undo=null;refresh();}};
  $('assistant-clear').onclick=()=>host.clearHistory(()=>{undo=null;reset();clearThread();refresh();status.textContent='ล้างประวัติแล้ว';});
  root.querySelectorAll('[data-assistant-example]').forEach(b=>b.onclick=()=>{closeVoice();input.value=b.dataset.assistantExample;input.focus();});
- return {refresh,refreshIfOwnerChanged(){if(owner!==host.owner())refresh();},seed(text='',id=''){closeVoice();refresh();if(proposal&&scope.value!==String(id||'')){reply('เก็บรายการก่อนหน้าไว้ค่ะ ยืนยันหรือยกเลิกก่อนเริ่มคำสั่งใหม่');return;}input.value=text;scope.value=String(id||'');updateScope();input.focus();}};
+ return {refresh,showCoachResult(entry,ownerId){
+   const c=current();if(c.owner!==ownerId||c.hidden)return;
+   // Deliberately not added to the persisted Smart Input conversation.
+   const row=message(turns,'assistant','บลูด้าจัดแผนการเรียนให้แล้วค่ะ 🐋\n'+entry.headline);
+   const actions=el('div',null,'assistant-answer-actions');actions.append(button('เปิดแผนฉบับเต็ม',()=>{
+     if(proposal||thinkingTimer!==null){status.textContent='ยืนยันหรือยกเลิกรายการก่อนเปิดแผน';return;}
+     host.navigate({id:'coachReport',logId:entry.id},c.owner,c.termId);
+   }));row.querySelector('.assistant-reply').append(actions);updateWelcome();revealLatest();
+ },refreshIfOwnerChanged(){if(owner!==host.owner())refresh();},seed(text='',id=''){closeVoice();refresh();if(proposal&&scope.value!==String(id||'')){reply('เก็บรายการก่อนหน้าไว้ค่ะ ยืนยันหรือยกเลิกก่อนเริ่มคำสั่งใหม่');return;}input.value=text;scope.value=String(id||'');updateScope();input.focus();}};
 }

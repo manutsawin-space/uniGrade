@@ -73,7 +73,8 @@
 <link rel="stylesheet" href="zaki-dock.css?v=4">
 <link rel="stylesheet" href="interaction.css?v=11">
 <link rel="stylesheet" href="motion.css?v=5">
-<link rel="stylesheet" href="assistant.css?v=3">
+<link rel="stylesheet" href="assistant.css?v=5">
+<link rel="stylesheet" href="desktop-settings.css?v=1">
 </head>
 <body>
 
@@ -164,6 +165,7 @@
       </section>
     </div><!-- /settings-body -->
   </div><!-- /settings-panel -->
+  <div id="desktop-settings-content" hidden></div>
 </div>
 
 <!-- Custom Generic Modal -->
@@ -243,15 +245,17 @@
 <!-- CSV Info Modal -->
 <div id="gemini-modal" class="modal-overlay" hidden aria-hidden="true">
  <div class="bento-card modal-box gemini-modal-box" role="dialog" aria-modal="true" aria-labelledby="gemini-title">
-  <div class="buu-head"><button type="button" class="screen-back" onclick="closeModal('gemini-modal')"><span aria-hidden="true">←</span> กลับ</button><h2 class="modal-title" id="gemini-title">วางแผนการอ่าน</h2><button type="button" class="btn-icon" onclick="closeModal('gemini-modal')" aria-label="ปิดแผนการอ่าน">✕</button></div>
-  <p class="buu-description">จัดทำแผนการอ่านจากผลการเรียนและเวลาที่มีด้วย Gemini AI</p>
+  <div class="buu-head"><button type="button" class="screen-back" onclick="closeModal('gemini-modal')"><span aria-hidden="true">←</span> กลับ</button><h2 class="modal-title" id="gemini-title">บลูด้า · วางแผนการเรียน</h2><button type="button" class="btn-icon" onclick="closeModal('gemini-modal')" aria-label="ปิดแผนการอ่าน">✕</button></div>
+  <p class="buu-description">บลูด้าช่วยจัดแผนจากผลการเรียนและเวลาที่มี โดยใช้ Gemini เฉพาะโหมดวางแผนนี้</p>
   <form id="gemini-form">
    <div class="gemini-input-grid"><label for="gemini-scope"><span>วิเคราะห์อะไร</span><select id="gemini-scope" class="modal-input app-select"><option value="term">เทอมที่กำลังดู</option><option value="all">ทุกเทอม</option><option value="subject">วิชาที่กำลังเปิด</option></select></label><label for="gemini-hours"><span>เวลาที่มีต่อสัปดาห์</span><div class="gemini-hours-control"><input id="gemini-hours" class="modal-input" type="number" min="1" max="80" value="8" required><span>ชั่วโมง</span></div></label></div>
    <label class="gemini-focus-label" for="gemini-focus"><span>อยากให้ช่วยเรื่องไหน <small>ไม่กรอกก็ได้</small></span><textarea id="gemini-focus" class="modal-input" rows="2" maxlength="2000" placeholder="เช่น SQL ยังไม่แน่น หรืออยากวางแผนก่อนสอบ"></textarea></label>
    <details class="gemini-options"><summary>ตัวเลือกเพิ่มเติม <span aria-hidden="true">＋</span></summary><div><label class="buu-options"><input type="checkbox" id="gemini-notes"><span>ใช้บันทึกในรายวิชาประกอบการวิเคราะห์</span></label><label class="buu-options"><input type="checkbox" id="gemini-search"><span>ค้นข้อมูลรายวิชาเพิ่มเติมด้วย Google Search</span></label></div></details>
    <p class="gemini-data-summary" id="gemini-data-summary"></p>
-   <label class="buu-options gemini-consent"><input type="checkbox" id="gemini-consent" required><span>ยินยอมส่งข้อมูลการเรียนและสรุปเกรดจริงให้ Gemini <small>ไม่ส่งบัญชีหรือรหัสผ่าน REG</small></span></label>
-   <button type="submit" class="btn btn-accent" id="gemini-generate">วิเคราะห์การเรียนด้วย AI</button>
+   <label class="buu-options gemini-consent" id="gemini-consent-label"><input type="checkbox" id="gemini-consent" required><span>อนุญาตให้บลูด้าใช้ Gemini เพื่อวางแผนการเรียน <small>จดจำสิทธิ์บนอุปกรณ์นี้ ส่งข้อมูลเฉพาะเมื่อกดวิเคราะห์ ไม่ส่งบัญชีหรือรหัสผ่าน REG</small></span></label>
+   <div id="gemini-consent-saved" class="surface-callout" hidden><span>อนุญาต Gemini สำหรับการวางแผนแล้ว</span> <button type="button" class="text-link" id="gemini-consent-revoke">ถอนสิทธิ์</button></div>
+   <button type="submit" class="btn btn-accent" id="gemini-generate" disabled>วิเคราะห์การเรียนด้วย AI</button>
+   <button type="button" class="btn btn-outline" id="gemini-check" hidden>ตรวจการเชื่อมต่ออีกครั้ง</button>
   </form>
   <section id="gemini-processing" class="gemini-processing" hidden aria-live="polite" aria-busy="true">
    <div class="gemini-thinking" aria-hidden="true">
@@ -704,7 +708,7 @@
 
       <div class="subject-utility-actions col-12">
         <button type="button" class="btn btn-outline" id="btn-subject-note" aria-haspopup="dialog">โน้ตรายวิชา</button>
-        <button type="button" class="btn btn-outline" onclick="openGeminiCoach('subject')">วิเคราะห์การเรียนด้วย AI</button>
+        <button type="button" class="btn btn-outline" onclick="openGeminiCoach('subject')">วางแผนกับบลูด้า</button>
       </div>
       <div class="subject-draft-actions col-12"><p id="subject-draft-feedback" role="status"></p><div class="course-primary-actions"><button type="button" class="btn btn-outline" id="btn-cancel-subject" hidden>ยกเลิก</button><button type="button" class="btn btn-accent" id="btn-save-subject" style="display:none;gap:6px;">บันทึกรายวิชา</button></div></div>
     </div>
@@ -720,20 +724,25 @@
           <div id="assistant-history" class="assistant-history"></div>
           <div class="assistant-start" id="assistant-welcome">
             <img class="assistant-hero-mascot" src="assets/bluda.webp" width="112" height="112" alt="บลูด้า วาฬสีฟ้า">
-            <h3>สวัสดี! บลูด้าเอง 🐋</h3><p>อยากเพิ่มวิชา บันทึกคะแนน หรือจัดเกณฑ์คะแนนอะไร พิมพ์หรือพูดบอกได้เลยนะ</p>
+            <h3>สวัสดี! บลูด้าเอง 🐋</h3><p>ถามเรื่องเกรด งาน หรือวิธีใช้ UniGrade ได้เลย บลูด้าช่วยเพิ่มข้อมูลให้ด้วยนะ</p>
             <div class="assistant-examples">
+              <button type="button" data-assistant-example="GPA ตอนนี้เท่าไหร่">ดู GPA</button>
+              <button type="button" data-assistant-example="งานที่ใกล้ถึง">งานใกล้ถึง</button>
+              <button type="button" data-assistant-example="ช่วยอะไรได้บ้าง">ถามวิธีใช้</button>
               <button type="button" data-assistant-example="เพิ่มวิชา OOP 3 หน่วยกิต">เพิ่มวิชาใหม่</button>
               <button type="button" data-assistant-example="OOP กลางภาค 24/30">บันทึกคะแนน</button>
               <button type="button" data-assistant-example="OOP กลางภาค ยังไม่ได้คะแนน">สร้างรายการรอคะแนน</button>
             </div>
           </div>
           <div id="assistant-turns" class="assistant-history" role="log" aria-live="polite" aria-relevant="additions"></div>
+          <div class="assistant-message from-bluda" id="assistant-thinking" role="status" aria-live="polite" hidden><img src="assets/bluda.webp" alt="" width="32" height="32"><div class="assistant-reply assistant-thinking-bubble"><span>บลูด้ากำลังตรวจข้อมูล</span><span class="assistant-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>
           <div id="assistant-preview" aria-label="ตรวจและแก้ไขรายการก่อนบันทึก"></div>
           <p id="assistant-status" role="status" aria-live="polite"></p>
           <div class="assistant-actions assistant-confirm-actions"><button class="btn btn-outline" type="button" id="assistant-discard" hidden>ยกเลิก</button><button class="btn btn-accent" type="button" id="assistant-confirm" hidden disabled>ยืนยันบันทึก</button><button class="btn btn-outline" type="button" id="assistant-undo" hidden>ย้อนกลับชุดล่าสุด</button></div>
         </div>
         <div class="assistant-composer">
           <details class="assistant-context"><summary>เลือกวิชา <span id="assistant-scope-label"></span></summary><label class="sr-only" for="assistant-course">บริบทวิชา</label><select id="assistant-course" class="w-input"></select></details>
+          <div class="assistant-coach-actions"><button type="button" class="text-link" id="assistant-coach-open">✦ วางแผนการเรียน</button><button type="button" class="text-link" id="assistant-coach-history">ประวัติแผน</button></div>
           <div id="assistant-suggestions" aria-label="รายวิชาที่เกี่ยวข้อง"></div>
           <div class="assistant-input-row">
             <label for="assistant-input" class="sr-only">ข้อความถึงบลูด้า</label><textarea id="assistant-input" class="w-input" rows="1" maxlength="4000" placeholder="ถามหรือบอกบลูด้า..." enterkeyhint="send"></textarea>
@@ -811,7 +820,7 @@
           </details>
         </section>
         <section class="analytics-coach">
-          <div><h2>วางแผนการอ่าน</h2><p>เลือกผลการเรียนที่ต้องการวิเคราะห์ใน Gemini</p></div>
+          <div><h2>วางแผนกับบลูด้า</h2><p>เลือกผลการเรียนที่ต้องการให้ Gemini ช่วยวิเคราะห์</p></div>
           <button type="button" class="btn btn-accent" onclick="openGeminiCoach('all')">เริ่มวิเคราะห์ <span aria-hidden="true">↗</span></button>
         </section>
       </div>
@@ -843,6 +852,27 @@
   
   <!-- Apple Dock -->
   <div class="dock-container no-print">
+    <nav id="desktop-settings-nav" aria-label="เมนูการตั้งค่า" hidden>
+      <button type="button" class="desktop-settings-back" data-settings-back><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg> กลับเมนูหลัก</button>
+      <div class="desktop-settings-group"><span>บัญชีและการเรียน</span>
+        <button type="button" data-settings-target="settings-profile-page">โปรไฟล์นิสิต</button>
+        <button type="button" data-settings-target="settings-account-page">บัญชีและการซิงก์</button>
+        <button type="button" data-settings-target="settings-reg-page">BUU REG</button>
+        <button type="button" data-settings-target="settings-term-page">เทอมการศึกษา</button>
+      </div>
+      <div class="desktop-settings-group"><span>การใช้งานแอป</span>
+        <button type="button" data-settings-target="settings-theme">ธีมแอป</button>
+        <button type="button" data-settings-target="settings-nav-page">แถบนำทางมือถือ</button>
+        <button type="button" data-settings-target="settings-hide-grades">ซ่อนเกรด</button>
+        <button type="button" data-settings-target="pin">ล็อกด้วย PIN</button>
+        <button type="button" data-settings-target="pwa-install-modal">ติดตั้ง UniGrade</button>
+      </div>
+      <div class="desktop-settings-group"><span>ข้อมูลและช่วยเหลือ</span>
+        <button type="button" data-settings-target="settings-data-page">นำเข้า ส่งออกและสำรอง</button>
+        <button type="button" data-settings-target="settings-help-page">แผนการอ่านและช่วยเหลือ</button>
+      </div>
+      <button type="button" class="desktop-settings-search" data-settings-search><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg> ค้นหาการตั้งค่า</button>
+    </nav>
     <nav class="apple-dock" id="apple-dock" data-lg-mirror-skip aria-label="เมนูหลัก">
       <span class="dock-lens" aria-hidden="true"></span>
       <button type="button" class="dock-item dock-primary active" data-view="dashboard" aria-current="page" data-tooltip="ภาพรวม">
@@ -1036,7 +1066,7 @@
     <button type="button" class="screen-back" onclick="closeModal('settings-help-page')"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> ตั้งค่า</button>
     <h2 class="modal-title" id="settings-help-page-title">ช่วยเหลือและประวัติ</h2>
     <p class="screen-subtitle">เรียนรู้การใช้แอปและดูคำแนะนำที่ผ่านมา</p>
-<div class="detail-settings-list"><button type="button" class="settings-row" onclick="openGeminiCoach()"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13m0-13c-2-2-5-2-9-1v13c4-1 7-1 9 1 2-2 5-2 9-1V6c-4-1-7-1-9 1Z"/></svg></span><span class="settings-row-label">วางแผนการอ่านด้วย AI<small>เลือกวิชาหรือเทอมที่ต้องการวิเคราะห์</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="settings-row" onclick="openModal('settings-gemini-history')"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13m0-13c-2-2-5-2-9-1v13c4-1 7-1 9 1 2-2 5-2 9-1V6c-4-1-7-1-9 1Z"/></svg></span><span class="settings-row-label">ประวัติคำแนะนำการอ่าน<small>บันทึกในเครื่องสูงสุด 8 ครั้ง</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="settings-row" id="btn-info-center"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg></span><span class="settings-row-label">คู่มือการใช้งาน<small>การบันทึกคะแนนและนำเข้าข้อมูล</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="settings-row" onclick="openInfoTab('privacy')"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 1 1 6 0v3m-3 3v4"/></svg></span><span class="settings-row-label">ความเป็นส่วนตัว<small>ข้อมูลและสิทธิ์ที่แอปใช้</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="settings-row" onclick="openInfoTab('terms')"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13m0-13c-2-2-5-2-9-1v13c4-1 7-1 9 1 2-2 5-2 9-1V6c-4-1-7-1-9 1Z"/></svg></span><span class="settings-row-label">ข้อกำหนดการใช้งาน<small>ขอบเขตการใช้งาน UniGrade</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></div>
+<div class="detail-settings-list"><button type="button" class="settings-row" onclick="openGeminiCoach()"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13m0-13c-2-2-5-2-9-1v13c4-1 7-1 9 1 2-2 5-2 9-1V6c-4-1-7-1-9 1Z"/></svg></span><span class="settings-row-label">วางแผนการเรียนกับบลูด้า<small>เลือกวิชาหรือเทอมที่ต้องการวิเคราะห์</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="settings-row" onclick="openBludaHistory()"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13m0-13c-2-2-5-2-9-1v13c4-1 7-1 9 1 2-2 5-2 9-1V6c-4-1-7-1-9 1Z"/></svg></span><span class="settings-row-label">ประวัติคำแนะนำการอ่าน<small>บันทึกในเครื่องสูงสุด 8 ครั้ง</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="settings-row" id="btn-info-center"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></svg></span><span class="settings-row-label">คู่มือการใช้งาน<small>การบันทึกคะแนนและนำเข้าข้อมูล</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="settings-row" onclick="openInfoTab('privacy')"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 1 1 6 0v3m-3 3v4"/></svg></span><span class="settings-row-label">ความเป็นส่วนตัว<small>ข้อมูลและสิทธิ์ที่แอปใช้</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="settings-row" onclick="openInfoTab('terms')"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13m0-13c-2-2-5-2-9-1v13c4-1 7-1 9 1 2-2 5-2 9-1V6c-4-1-7-1-9 1Z"/></svg></span><span class="settings-row-label">ข้อกำหนดการใช้งาน<small>ขอบเขตการใช้งาน UniGrade</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></div>
   </div>
 </div>
 <div id="settings-gemini-history" class="modal-overlay detail-screen settings-screen settings-fullscreen" hidden aria-hidden="true">
@@ -1275,7 +1305,7 @@
 <script type="module" src="liquid-glass.js?v=10"></script>
 <script type="module" src="zaki-dock.js?v=5"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-93');
+  import('./app.js?v=pwa-studio-95');
 </script>
 </body>
 </html>

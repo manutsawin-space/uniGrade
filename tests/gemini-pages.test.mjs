@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createGeminiPagesHandler} from '../server/gemini-pages-http.mjs';
+import {onRequest} from '../functions/api/ai/analyze.js';
+const url='https://unigpa.pages.dev/api/ai/analyze',env={GOOGLE_GENERATIVE_AI_API_KEY:'fake-secret',GEMINI_MODEL:'example-model',GEMINI_ENABLE_SEARCH:'true'};
+const req=(method='GET',body,headers={})=>new Request(url,{method,headers:{Origin:new URL(url).origin,'Content-Type':'application/json',...headers},...(body===undefined?{}:{body:JSON.stringify(body)})});
+test('live route implementation reports missing secret and never returns key in GET',async()=>{
+ const missing=await onRequest({request:req(),env:{}});assert.equal(missing.status,200);assert.deepEqual(await missing.json(),{configured:false,searchAvailable:false});
+ const ready=await onRequest({request:req(),env});assert.deepEqual(await ready.json(),{configured:true,searchAvailable:true});assert.match(ready.headers.get('cache-control'),/no-store/);
+});
+test('rejects wrong origin, consent, content type, oversize and missing key without invoking model',async()=>{
+ let calls=0;const handler=createGeminiPagesHandler({load:async()=>{calls++;throw Error('unexpected');}});
+ assert.equal((await handler({request:req('POST',{consent:true},{Origin:'https://other.test'}),env})).status,403);
+ assert.equal((await handler({request:req('POST',{consent:false}),env})).status,400);
+ assert.equal((await handler({request:req('POST',{consent:true},{'Content-Type':'text/plain'}),env})).status,415);
+ assert.equal((await handler({request:req('POST',{consent:true,text:'x'.repeat(250001)}),env})).status,413);
+ assert.equal((await handler({request:req('POST',{consent:true}),env:{}})).status,503);assert.equal(calls,0);
+});
+test('valid request forwards explicit server settings, validates input and limits repeated calls',async()=>{
+ let calls=0;const handler=createGeminiPagesHandler({now:()=>100000,load:async()=>({coachInput:{safeParse:b=>({success:b.valid===true,data:b})},generateCoachReport:async(data,opts)=>{calls++;assert.equal(opts.apiKey,env.GOOGLE_GENERATIVE_AI_API_KEY);assert.equal(opts.modelId,'example-model');assert.equal(opts.searchEnabled,true);return {report:{headline:'Demo'},courseCount:1};}})});
+ assert.equal((await handler({request:req('POST',{consent:true}),env})).status,400);
+ const ok=await handler({request:req('POST',{consent:true,valid:true}),env});assert.equal(ok.status,200);assert.equal((await ok.json()).report.headline,'Demo');
+ assert.equal((await handler({request:req('POST',{consent:true,valid:true}),env})).status,429);assert.equal(calls,1);
+});
+test('provider quota, permissions and missing model return actionable safe errors',async()=>{
+ for(const [error,status,code] of [[429,429,'AI_QUOTA'],[403,503,'AI_AUTH'],[404,503,'AI_MODEL'],[500,502,'AI_UNAVAILABLE']]){
+  const h=createGeminiPagesHandler({load:async()=>({coachInput:{safeParse:b=>({success:true,data:b})},generateCoachReport:async()=>{throw Object.assign(Error('private-secret'),{statusCode:error});}})});
+  const r=await h({request:req('POST',{consent:true}),env});assert.equal(r.status,status);const b=await r.json();assert.equal(b.code,code);assert.ok(!JSON.stringify(b).includes('private-secret'));
+ }
+});

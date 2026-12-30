@@ -29,7 +29,7 @@ const pagesIn=path=>Number(execFileSync('pdfinfo',[path],{encoding:'utf8'}).matc
     const animated=await page.evaluate(()=>{window.switchView('subjects');return document.querySelector('#view-subjects').getAnimations().length;});
     assert.equal(animated>0,reducedMotion!=='reduce');
     await page.locator(width<=900?'.mobile-settings':'.dock-item[data-view=settings]').click();
-    await page.locator('button[onclick="openModal(\'settings-data-page\')"]').click();
+    await page.locator(width>900?'#desktop-settings-nav [data-settings-target="settings-data-page"]':'button[onclick="openModal(\'settings-data-page\')"]').click();
     await page.locator('#btn-export-pdf').click();
     await page.locator('.pdf-sheet-frame .grade-report').waitFor();
     await page.waitForTimeout(400);
