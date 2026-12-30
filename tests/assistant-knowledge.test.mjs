@@ -19,20 +19,21 @@ test('host shares goal engine; read-only UI buttons check owner and term',()=>{c
 
 test('thinking feedback is bounded, disabled during reply and cancels on reset',()=>{
  const ui=fs.readFileSync(new URL('../assistant-ui.js',import.meta.url),'utf8'),html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),css=fs.readFileSync(new URL('../assistant.css',import.meta.url),'utf8');
- assert.match(ui,/thinking\.hidden=false;send\.disabled=true/);assert.match(ui,/},1100\)/);assert.match(ui,/clearTimeout\(thinkingTimer\)/);assert.match(html,/id="assistant-thinking" role="status"/);assert.match(css,/@media\(prefers-reduced-motion:no-preference\)\s*\{\s*\.assistant-typing-dots/);
+ assert.match(ui,/thinking\.hidden=false;send\.disabled=true/);assert.match(ui,/},100\)/);assert.match(ui,/clearTimeout\(thinkingTimer\)/);assert.match(html,/id="assistant-thinking" role="status"/);assert.match(css,/@media\(prefers-reduced-motion:no-preference\)\s*\{\s*\.assistant-typing-dots/);
 });
 
-test('study planning keywords route to optional Gemini only; local GPA and input never use it',()=>{
+test('study planning keywords route to the conversational planner; local GPA and input never use it',()=>{
  for(const q of ['วางแผนการเรียน','ช่วยจัดตารางอ่านหนังสือ','ช่วยเตรียมสอบ','study plan'])assert.equal(ask(q,read).actions[0].id,'coach',q);
  assert.equal(ask('ประวัติแผนการอ่าน',read).actions[0].id,'coachHistory');
  assert.equal(ask('GPA ตอนนี้เท่าไหร่',read).actions[0].id,'dashboard');
  assert.equal(ask('เพิ่มวิชา OOP 3 หน่วยกิต',read),null);
 });
-test('Gemini consent is owner-scoped and revocable; only explicit submit sends',()=>{
- const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8'),ui=fs.readFileSync(new URL('../assistant-ui.js',import.meta.url),'utf8');
- assert.match(app,/owner\+':coach-consent:v2:'\+coachPicker.value/);assert.match(app,/gemini-consent-revoke/);assert.match(app,/storageRemove\(owner\+':coach-consent:v2:'\+option.value\).*refreshGeminiConsent/);
- assert.match(app,/if\(!geminiConsentGranted\(owner\)&&context\.consent\)/);assert.match(app,/if\(!context\.consent\)throw/);
- assert.match(app,/switchView\('assistant'\)/);assert.match(ui,/showCoachResult/);assert.doesNotMatch(ui,/fetch\(/);
+test('chat and planning have separate consent scoped to owner and model',()=>{
+ const ui=fs.readFileSync(new URL('../bluda-chat.js',import.meta.url),'utf8');
+ assert.ok(ui.includes("c.owner+':bluda-v1:'+type+':'+model.value"));
+ assert.ok(ui.includes("confirmConsent('chat'")&&ui.includes("confirmConsent('plan'"));
+ assert.match(ui,/assistant-revoke/);assert.match(ui,/host.remove/);
+ assert.doesNotMatch(ui,/innerHTML/);
 });
 
 test('generic Gemini questions, negated AI requests and local queries never offer AI analysis',()=>{
@@ -46,13 +47,20 @@ test('explicit study plan synonyms preserve the exact requested focus',()=>{
   const result=ask(q,read);assert.equal(result.actions[0].id,'coach',q);assert.equal(result.actions[0].focus,q);
  }
 });
-test('a newly opened planning form resets previous focus and private optional notes',()=>{
- const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
- assert.match(app,/gemini-focus'\)\.value=typeof focus==='string'\?focus\.slice\(0,2000\):''/);
- assert.match(app,/gemini-notes'\)\.checked=false/);
- assert.match(app,/gemini-hours'\)\.value='8'/);
+import {weeklyHours,chatMessages} from '../bluda-chat.js';
+test('plan steps use natural hours without a form and notes start off',()=>{
+ const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ assert.doesNotMatch(html,/id="gemini-form"|id="gemini-modal"/);
+ assert.match(html,/id="assistant-model"/);
+ assert.match(fs.readFileSync(new URL('../bluda-chat.js',import.meta.url),'utf8'),/includeNotes:false,search:false/);
+ assert.equal(weeklyHours('วันละ 2 ชั่วโมง'),14);assert.equal(weeklyHours('6 ชม.'),6);
+ for(const text of ['0','81','2 สัปดาห์'])assert.equal(weeklyHours(text),null);
 });
-
+test('bounded context holds only the latest five AI exchanges',()=>{
+ const messages=chatMessages(Array.from({length:8},(_,i)=>[String(i),'a'.repeat(5000)]),'next');
+ assert.equal(messages.length,11);assert.equal(messages[0].content,'3');assert.equal(messages[1].content.length,4000);
+ assert.deepEqual(messages.at(-1),{role:'user',content:'next'});
+});
 test('short planning command asks which plan instead of falling back to Smart Input',()=>{
  for(const q of ['วางแผน','วางแผนหน่อย','ช่วยวางแผน','plan']){
   const result=ask(q,read);assert.deepEqual(result.actions.map(a=>a.id),['coach','targets']);assert.equal(result.actions[0].focus,'');

@@ -54,13 +54,13 @@ export function answerAssistant(text,read,followup=null){
  if(/^(?:สวัสดี|หวัดดี|ดีจ้า|hello|hi|hey)(?:ครับ|ค่ะ|จ้า)?[! ]*$/i.test(t))return answer('สวัสดีค่ะ! บลูด้าช่วยดู GPA งานใกล้ถึง รายวิชา เป้าหมาย และวิธีใช้ UniGrade ได้ ลองถามได้เลย');
  if(/^(?:ขอบคุณ|thank(?:s| you)|โอเค|ok)(?:ครับ|ค่ะ|นะ)?[! ]*$/i.test(t))return answer('ยินดีค่ะ 🐋');
  if(/ช่วยอะไรได้บ้าง|ทำอะไรได้บ้าง|วิธีใช้$|^help$|^ขอความช่วยเหลือ$/.test(t))return answer('บลูด้าช่วยดู GPA/GPAX, คะแนนและเกรดแต่ละวิชา, หน่วยกิต, งานใกล้ถึง, เป้าหมายเกรด และแนะนำการใช้ฟีเจอร์ได้ค่ะ รวมถึงวางแผนการเรียนด้วย AI เมื่อเลือกใช้\nลอง “GPA ตอนนี้เท่าไหร่”, “งานที่ใกล้ถึง”, “ทำเป้า 3.50 ได้ไหม” หรือ “ส่งออก PDF ยังไง”');
- // Gemini is opt-in and only used by a specific study-planning request.
+ // Study planning and free conversation have separate permission scopes.
  const study=/วางแผน\s*(?:การเรียน|การอ่าน|อ่าน|ทบทวน|เตรียมสอบ)|แผน(?:การอ่าน|อ่านหนังสือ|ทบทวน|เตรียมสอบ|การเรียน)|(?:จัด|สร้าง|ทำ)\s*ตาราง\s*(?:การอ่าน|อ่าน|ทบทวน)|เตรียมตัวสอบ|ช่วย(?:เตรียมสอบ|อ่านหนังสือ)|\b(?:study|revision|exam prep)\s+(?:plan|schedule)\b|\bplan\s+(?:my\s+|a\s+)?(?:study|revision|exam prep)\b/i;
  const history=/ประวัติ(?:แผนการเรียน|แผนการอ่าน|แผนอ่านหนังสือ|คำแนะนำการอ่าน)|แผน(?:การอ่าน|การเรียน|อ่านหนังสือ)เก่า|(?:history|previous)\s+(?:(?:of|my)\s+)?(?:study|revision)\s+plans?|\b(?:study|revision)\s+plan\s+history\b/i;
  const noAI=/(?:ไม่(?:ต้อง)?(?:การ|อยาก)?\s*(?:ให้)?\s*ใช้|ไม่ส่ง.*ให้)\s*(?:gemini|ai|api)|\b(?:without|no|don['’]?t use)\s+(?:gemini|ai|api)\b/i;
  const helpAI=/(?:gemini|แผนการเรียน|แผนการอ่าน).*(?:คืออะไร|ทำงานยังไง|ใช้ยังไง|ใช้ไม่ได้|ไม่ทำงาน|เสียเงิน|ส่งข้อมูลอะไร|ปลอดภัยไหม|ถอนสิทธิ์|ยกเลิกสิทธิ์|ขออนุญาต|privacy)|(?:วิธีใช้|ทำไม|ถอนสิทธิ์|ยกเลิกสิทธิ์|อนุญาต|what is|how does|how to use|revoke|privacy|permission).*gemini/i;
  if(history.test(t))return open('coachHistory','เปิดประวัติแผนการอ่าน','บลูด้าเปิดประวัติแผนการอ่านที่เก็บในเครื่องได้โดยไม่เรียก AI ใหม่ค่ะ');
- if(helpAI.test(t)||/^gemini[?？ ]*$/i.test(t))return answer('เลือก Cloudflare, Groq หรือ Google Gemini ได้ในหน้าวางแผน โหมดอัตโนมัติจะส่งข้อมูลไปบริการถัดไปเมื่อเรียกไม่ได้ ระบบใช้ AI เฉพาะการวางแผนการเรียนในบลูด้าค่ะ คำถามทั่วไปและการกรอกคะแนนไม่ใช้ API ภายนอก การวิเคราะห์ต้องกดเริ่มและอนุญาตครั้งแรกก่อนส่งข้อมูลที่เลือก สามารถถอนสิทธิ์ในฟอร์มวางแผนได้ หากเชื่อมต่อไม่ได้ ให้ตรวจสถานะบริการและลองอีกครั้งค่ะ');
+ if(helpAI.test(t)||/^gemini[?？ ]*$/i.test(t))return answer('เลือกโมเดลได้ใต้ช่องพิมพ์ โหมดอัตโนมัติจะตอบเรื่องในแอปจากเครื่องก่อน ส่วนคำถามทั่วไปส่งให้ AI เมื่ออนุญาตครั้งแรก ถอนสิทธิ์ได้จากเมนูจุดสามจุดด้านบน ถ้าไม่ต้องการใช้ AI ให้เลือกเฉพาะในเครื่อง');
  if(/^(?:ช่วย\s*)?(?:วางแผน|plan)(?:หน่อย|ให้หน่อย|ครับ|ค่ะ|คะ|นะ|[?？! ])*$/i.test(t))return answer('อยากให้บลูด้าช่วยวางแผนแบบไหนคะ? วางแผนอ่านหนังสือด้วย AI หรือคำนวณเป้าหมาย GPA/GPAX ในเครื่อง',[{...action('coach','วางแผนการเรียน'),focus:''},action('targets','วางแผนเป้าหมายเกรด')]);
  if(study.test(t)){
    if(noAI.test(t))return answer('ได้ค่ะ จะไม่เรียก AI หากไม่ต้องการใช้ AI บลูด้าช่วยดูงานที่ใกล้ถึงและคำนวณเป้าหมายเกรดในเครื่องได้',[action('calendar','ดูงานและวันสอบ'),action('targets','ดูเป้าหมายเกรด')]);
@@ -94,7 +94,7 @@ export function answerAssistant(text,read,followup=null){
    const kind=/หน่วยกิต|credits?/i.test(t)?'courseCredits':/เกรด|grade/i.test(t)?'courseGrade':'courseScore';return findCourse(courseQuery(t),kind,read);
  }
  if(followup&&!question&&!mutation(t))return findCourse(t,followup.kind,read);
- if(question){for(const [re,id,label,description] of topics)if(re.test(t))return open(id,label,description);return answer('บลูด้ายังไม่มีคำตอบเรื่องนี้ค่ะ ช่วยได้เฉพาะข้อมูลและฟีเจอร์ UniGrade ลองถาม GPA, รายวิชา หรือวิธีใช้งานนะคะ');}
+ if(question){for(const [re,id,label,description] of topics)if(re.test(t))return open(id,label,description);return {...answer('ในเครื่องยังไม่มีคำตอบนี้ เลือกโมเดล AI ใต้ช่องพิมพ์เพื่อถามต่อได้เลย'),unmatched:true};}
  return null;
 }
 function openSubject(id,read){const s=read.subjects.find(s=>String(s.id)===String(id));return s?openCourse(s):answer('ไม่พบรายวิชาค่ะ');}

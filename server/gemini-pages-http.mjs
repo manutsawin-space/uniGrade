@@ -25,18 +25,23 @@ export function createGeminiPagesHandler({load,now=Date.now}){
    let body;try{body=await limitedJson(request);}catch(e){return json(e.status===413?413:400,{error:e.status===413?e.message:'ข้อมูลไม่ถูกต้อง'});}
    if(body?.consent!==true)return json(400,{error:'ยืนยันการส่งข้อมูลที่เลือกให้ AI ก่อน'});
    try{
-     const {coachInput,generateCoachReport}=await load();
-     const parsed=coachInput.safeParse(body);if(!parsed.success)return json(400,{error:'ตรวจข้อมูลรายวิชา ชั่วโมงอ่านหนังสือ และขอบเขตการวิเคราะห์อีกครั้ง'});
+     const {coachInput,generateCoachReport,chatInput,generateChat}=await load();
+     const chat=body.kind==='chat';
+     const parsed=(chat?chatInput:coachInput).safeParse(body);if(!parsed.success)return json(400,{error:chat?'ตรวจข้อความแล้วลองใหม่': 'ตรวจข้อมูลรายวิชา ชั่วโมงอ่านหนังสือ และขอบเขตการวิเคราะห์อีกครั้ง'});
      const models=routes(env,body.coachProvider,parsed.data.search&&searchAvailable);
      if(!models.length)return json(503,{error:'ผู้ให้บริการที่เลือกยังไม่พร้อม กรุณาเปลี่ยนตัวเลือกหรือปิดการค้นเว็บ',code:'AI_NOT_CONFIGURED'});
      const time=now();for(const [key,bucket] of rates)if(bucket.until<=time)rates.delete(key);
      const ip=request.headers.get('CF-Connecting-IP')||'unknown';
      const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip));
-     const key=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+     const key=(chat?'chat:':'plan:')+Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
      const bucket=rates.get(key)||{count:0,last:0,until:time+3600000};
-     if((bucket.count&&time-bucket.last<60000)||bucket.count>=10||rates.size>=10000)return json(429,{error:'กรุณารอก่อนวิเคราะห์อีกครั้ง'},{'Retry-After':String(bucket.count>=10?Math.ceil((bucket.until-time)/1000):60)});
+     const gap=chat?1500:60000,limit=chat?60:10;
+     if((bucket.count&&time-bucket.last<gap)||bucket.count>=limit||rates.size>=10000){
+       const seconds=Math.max(1,Math.ceil((bucket.count>=limit?bucket.until-time:gap)/1000));
+       return json(429,{error:'ลองอีกครั้งใน '+seconds+' วินาที'},{'Retry-After':String(seconds)});
+     }
      bucket.count++;bucket.last=time;rates.set(key,bucket);
-     const result=await generateCoachReport(parsed.data,{models,env:{AI:env.AI,GROQ_API_KEY:env.GROQ_API_KEY},signal:request.signal,apiKey:env.GOOGLE_GENERATIVE_AI_API_KEY?.trim(),modelId:env.GEMINI_MODEL||'gemini-3.6-flash',searchEnabled:searchAvailable});
+     const result=await (chat?generateChat:generateCoachReport)(parsed.data,{models,env:{AI:env.AI,GROQ_API_KEY:env.GROQ_API_KEY},signal:request.signal,apiKey:env.GOOGLE_GENERATIVE_AI_API_KEY?.trim(),modelId:env.GEMINI_MODEL||'gemini-3.6-flash',searchEnabled:searchAvailable});
      return json(200,result);
    }catch(e){
      const status=Number(e.statusCode||e.status);
@@ -45,7 +50,7 @@ export function createGeminiPagesHandler({load,now=Date.now}){
      if(invalidKey||[401,403].includes(status))return json(503,{error:'AI ไม่อนุญาตการเชื่อมต่อ ผู้ดูแลต้องตรวจ API key',code:'AI_AUTH'});
      if(status===404)return json(503,{error:'ไม่พบโมเดล AI ที่ตั้งค่า',code:'AI_MODEL'});
      if(e.code==='AI_INCOMPLETE_REPORT'||e.code==='AI_INVALID_PLAN')return json(502,{error:e.message,code:e.code});
-     return json(502,{error:'AI วิเคราะห์ไม่สำเร็จ กรุณาลองใหม่หรือลดขอบเขตเป็นทีละเทอม',code:'AI_UNAVAILABLE'});
+     return json(502,{error:'AI ยังตอบไม่ได้ ลองเปลี่ยนโมเดลหรือส่งใหม่อีกครั้ง',code:'AI_UNAVAILABLE'});
    }
  };
 }

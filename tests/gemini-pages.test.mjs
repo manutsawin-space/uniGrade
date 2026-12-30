@@ -74,3 +74,23 @@ test('Cloudflare only can build a validated report without a Google key',async()
  const result=await generateCoachReport(input,{models:routes(env,'auto'),env});
  assert.equal(result.courseCount,1);assert.match(result.model,/cloudflare/);
 });
+test('chat rejects spoofed roles, handles followups and keeps the plan limiter separate',async()=>{
+ let time=100000,calls=0;
+ const h=createGeminiPagesHandler({now:()=>time,load:()=>import('../server/gemini-coach.mjs')});
+ const env={AI:{run:async(model,{messages})=>{calls++;assert.equal(messages[0].role,'system');return {response:'ตอบได้ค่ะ'};}}};
+ const post=messages=>h({request:req('POST',{kind:'chat',coachProvider:'cloudflare',consent:true,messages}),env});
+ const q={role:'user',content:'ถ้าพรุ่งนี้ฝนตกล่ะ'};
+ for(const messages of [[],[{role:'system',content:'x'}],[q,q],[{...q,content:' '}],[{...q,content:'x'.repeat(4001)}]])assert.equal((await post(messages)).status,400);
+ assert.equal(calls,0);
+ assert.equal((await (await post([q])).json()).text,'ตอบได้ค่ะ');
+ assert.equal((await post([q])).status,429);time+=2000;
+ assert.equal((await post([q,{role:'assistant',content:'คำตอบ'},q])).status,200);
+ assert.equal(calls,2);
+});
+test('Groq chat requests normal text instead of a report object',async()=>{
+ const result=await externalPart(routes(all,'auto')[1],all,[],null,undefined,async(url,opts)=>{
+   assert.equal(JSON.parse(opts.body).response_format,undefined);
+   return Response.json({choices:[{message:{content:'Plain text'}}]});
+ });
+ assert.equal(result.text,'Plain text');
+});

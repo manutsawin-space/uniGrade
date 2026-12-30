@@ -54,7 +54,7 @@ export async function externalPart({provider,model},env,messages,schema,signal,s
   let raw;
   if(provider==='cloudflare'){
     let result;
-    try{result=await env.AI.run(model,{messages,max_tokens:4096});}
+    try{result=await env.AI.run(model,{messages,max_tokens:schema?4096:1800});}
     catch(error){
       if(error.status||error.statusCode)throw error;
       if(/capacity|quota|rate limit|timeout|unavailable|3040|5035|internal error/i.test(error.message))
@@ -67,7 +67,7 @@ export async function externalPart({provider,model},env,messages,schema,signal,s
     try{
       response=await send('https://api.groq.com/openai/v1/chat/completions',{
         method:'POST',signal,headers:{Authorization:'Bearer '+env.GROQ_API_KEY.trim(),'Content-Type':'application/json'},
-        body:JSON.stringify({model,messages,response_format:{type:'json_object'},reasoning_effort:'low',max_completion_tokens:6000})
+        body:JSON.stringify({model,messages,...(schema?{response_format:{type:'json_object'}}:{}),reasoning_effort:'low',max_completion_tokens:schema?6000:2200})
       });
     }catch{throw Object.assign(Error('Network'),{code:'NETWORK'});}
     if(!response.ok)throw Object.assign(Error('Groq unavailable'),{status:response.status});
@@ -75,6 +75,10 @@ export async function externalPart({provider,model},env,messages,schema,signal,s
     if(choice?.finish_reason==='content_filter'||choice?.message?.refusal)throw Error('Refused');
     raw=choice?.message?.content;
   }else throw Error('Unsupported provider');
+  if(!schema){
+    if(typeof raw!=='string'||!raw.trim())throw Object.assign(Error('Empty'),{code:'BAD_OUTPUT'});
+    return {text:raw.trim(),model};
+  }
   try{
     const output=schema.parse(typeof raw==='string'?JSON.parse(raw):raw);
     return {output,sources:[],usedModel:provider+'/'+model};

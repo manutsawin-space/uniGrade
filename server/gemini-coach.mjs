@@ -62,3 +62,23 @@ export async function generateCoachReport(input,{models,env={},signal,generate=g
   return {report,sources,searchEntryPoint,model:[...new Set(parts.map(p=>p.usedModel))].join(' + '),generatedAt:new Date().toISOString(),courseCount:ids.size};
 }
 
+
+// Free conversation accepts text only. Never accept client-supplied system or tool messages.
+export const chatInput=z.object({
+  consent:z.literal(true),kind:z.literal('chat'),
+  messages:z.array(z.object({role:z.enum(['user','assistant']),content:z.string().trim().min(1).max(4000)}).strict()).min(1).max(11)
+}).refine(x=>x.messages.every((m,i)=>m.role===(i%2?'assistant':'user'))&&x.messages.length%2===1);
+
+const chatSystem='คุณคือบลูด้า ผู้ช่วยใน UniGrade ตอบได้ทุกหัวข้อ ใช้ภาษาเดียวกับผู้ถามหรือภาษาที่ขอ ตอบให้ตรงคำถามอย่างเป็นธรรมชาติ ใช้บริบทบทสนทนาต่อเนื่อง ถ้าไม่มีข้อมูลให้บอกตรง ๆ คุณไม่มีสิทธิ์เปิดหรือแก้ข้อมูลในแอป ห้ามอ้างว่าบันทึกหรือดำเนินการแล้ว ตอบเป็นข้อความธรรมดา ใช้รายการสั้นเมื่อเหมาะสม';
+export async function generateChat({messages},{models,env,apiKey,signal,generate=generateText}){
+  return firstAvailable(models,async(route,abortSignal)=>{
+    if(route.provider==='google'){
+      const google=createGoogleGenerativeAI({apiKey});
+      const answer=await generate({model:google(route.model),system:chatSystem,messages,maxOutputTokens:1800,maxRetries:0,abortSignal});
+      if(answer.finishReason==='content-filter')throw Error('Refused');
+      if(!answer.text?.trim())throw Object.assign(Error('Empty'),{code:'BAD_OUTPUT'});
+      return {text:answer.text.trim(),model:route.model};
+    }
+    return externalPart(route,env,[{role:'system',content:chatSystem},...messages],null,abortSignal);
+  },signal);
+}
