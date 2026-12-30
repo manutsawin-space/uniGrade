@@ -30,7 +30,7 @@ test('study planning keywords route to optional Gemini only; local GPA and input
 });
 test('Gemini consent is owner-scoped and revocable; only explicit submit sends',()=>{
  const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8'),ui=fs.readFileSync(new URL('../assistant-ui.js',import.meta.url),'utf8');
- assert.match(app,/owner\+':gemini-consent:v1'/);assert.match(app,/gemini-consent-revoke/);assert.match(app,/storageRemove\(key\);refreshGeminiConsent/);
+ assert.match(app,/owner\+':coach-consent:v2:'\+coachPicker.value/);assert.match(app,/gemini-consent-revoke/);assert.match(app,/storageRemove\(owner\+':coach-consent:v2:'\+option.value\).*refreshGeminiConsent/);
  assert.match(app,/if\(!geminiConsentGranted\(owner\)&&context\.consent\)/);assert.match(app,/if\(!context\.consent\)throw/);
  assert.match(app,/switchView\('assistant'\)/);assert.match(ui,/showCoachResult/);assert.doesNotMatch(ui,/fetch\(/);
 });
@@ -58,3 +58,4 @@ test('short planning command asks which plan instead of falling back to Smart In
   const result=ask(q,read);assert.deepEqual(result.actions.map(a=>a.id),['coach','targets']);assert.equal(result.actions[0].focus,'');
  }
 });
+

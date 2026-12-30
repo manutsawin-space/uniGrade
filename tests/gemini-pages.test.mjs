@@ -28,3 +28,49 @@ test('provider quota, permissions and missing model return actionable safe error
   const r=await h({request:req('POST',{consent:true}),env});assert.equal(r.status,status);const b=await r.json();assert.equal(b.code,code);assert.ok(!JSON.stringify(b).includes('private-secret'));
  }
 });
+
+
+import {routes,firstAvailable,externalPart} from '../server/coach-routing.mjs';
+import {generateCoachReport} from '../server/gemini-coach.mjs';
+const all={...env,AI:{run:async()=>({response:'{}'})},GROQ_API_KEY:'test'};
+test('four routes, legacy consent stays on Google, search stays on Google',()=>{
+ assert.deepEqual(routes(all,'auto').map(x=>x.model),['@cf/meta/llama-3.3-70b-instruct-fp8-fast','openai/gpt-oss-120b','qwen/qwen3.8-27b','example-model']);
+ assert.deepEqual(routes(all),routes(all,'auto',true));
+ assert.equal(routes(all,'qwen/qwen3.8-27b').length,1);
+ assert.deepEqual(routes(all,'unknown'),[]);
+});
+test('quota, timeout and outage advance to Gemini, bad input stops immediately',async()=>{
+ const calls=[];
+ const result=await firstAvailable(routes(all,'auto'),async r=>{
+   calls.push(r.model);
+   if(calls.length===2)throw new DOMException('timeout','TimeoutError');
+   if(calls.length<4)throw Object.assign(Error(),{status:calls.length===1?429:503});
+   return r.model;
+ });
+ assert.equal(result,'example-model');assert.equal(calls.length,4);
+ let count=0;
+ await assert.rejects(firstAvailable(routes(all,'auto'),async()=>{count++;throw Object.assign(Error(),{status:400});}));
+ assert.equal(count,1);
+});
+test('Groq auth skips sibling, canceled requests never advance',async()=>{
+ const calls=[];
+ await firstAvailable(routes(all,'auto'),async r=>{calls.push(r.provider);if(r.provider!=='google')throw Object.assign(Error(),{status:401});});
+ assert.deepEqual(calls,['cloudflare','groq','google']);
+ await assert.rejects(firstAvailable(routes(all,'auto'),async()=>calls.push('bad'),AbortSignal.abort()),{name:'AbortError'});
+ assert.equal(calls.length,3);
+});
+test('Groq adapter returns parsed JSON and uses fixed endpoint',async()=>{
+ const result=await externalPart(routes(all,'auto')[2],all,[],{parse:x=>x},undefined,async(url,opts)=>{
+   assert.equal(url,'https://api.groq.com/openai/v1/chat/completions');
+   assert.equal(JSON.parse(opts.body).model,'qwen/qwen3.8-27b');
+   return Response.json({choices:[{message:{content:'{"ok":true}'}}]});
+ });
+ assert.equal(result.output.ok,true);
+});
+test('Cloudflare only can build a validated report without a Google key',async()=>{
+ const report={headline:'Test',overview:'',strengths:[],blindSpots:[],priorities:[],courses:[{courseId:'a',summary:'',observedFacts:[],topics:[],prepSteps:[],targetAdvice:''}],weeklyPlan:[],followUpQuestions:[],limitations:[]};
+ const env={AI:{run:async()=>({response:JSON.stringify(report)})}};
+ const input={consent:true,scope:'term',terms:[{label:'1',subjects:[{id:'a',code:'a',name:'Math',credits:3,grade:'',score:null,finalized:false,categories:[]}]}],historicalSummary:[],gpaTarget:3,studyHoursPerWeek:5,focus:'',today:'2026-12-30',search:false};
+ const result=await generateCoachReport(input,{models:routes(env,'auto'),env});
+ assert.equal(result.courseCount,1);assert.match(result.model,/cloudflare/);
+});

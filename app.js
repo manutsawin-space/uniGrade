@@ -5151,7 +5151,7 @@ document.getElementById('calendar-export-download')?.addEventListener('click',as
   finally{calendarExportBusy = false; updateCalendarExportCount();}
 });
 
-// Gemini receives only an explicit learning-data projection after the user opts in.
+// AI receives only an explicit learning-data projection after the user opts in.
 let geminiController=null,geminiProgressTimer=null,geminiOpenGeneration=0,geminiStatusReady=false,geminiSubjectId=null;
 const geminiProgressMessages=[['กำลังวิเคราะห์ข้อมูลการเรียน','รวบรวมเกรด คะแนน และเป้าหมายที่เลือก'],['กำลังมองหารูปแบบ','เปรียบเทียบจุดแข็งและวิชาที่ควรโฟกัส'],['กำลังจัดลำดับสิ่งสำคัญ','เลือกหัวข้อและแบบฝึกที่เหมาะกับเวลาของคุณ'],['กำลังสร้างแผนส่วนตัว','เรียบเรียงคำแนะนำและแผนอ่านหนังสือรายสัปดาห์']];
 function setGeminiProcessing(state='idle'){
@@ -5167,25 +5167,42 @@ function cancelGeminiRequest(){geminiStatusReady=false;geminiOpenGeneration++;ge
 const geminiFeedback=message=>document.getElementById('gemini-feedback').textContent=message;
 async function readGeminiJson(response){
  const type=response.headers.get('content-type')||'';
- if(!type.includes('application/json'))throw new Error('API Gemini ไม่ตอบ JSON กรุณาตรวจการติดตั้งเซิร์ฟเวอร์');
- try{return await response.json();}catch{throw new Error('API Gemini ส่งข้อมูลไม่สมบูรณ์ กรุณาลองใหม่');}
+ if(!type.includes('application/json'))throw new Error('API AI ไม่ตอบ JSON กรุณาตรวจการติดตั้งเซิร์ฟเวอร์');
+ try{return await response.json();}catch{throw new Error('API AI ส่งข้อมูลไม่สมบูรณ์ กรุณาลองใหม่');}
 }
 async function checkGeminiService(generation=geminiOpenGeneration){
  const button=document.getElementById('gemini-generate'),retry=document.getElementById('gemini-check'),search=document.getElementById('gemini-search');
- geminiStatusReady=false;button.disabled=true;retry.hidden=true;search.disabled=true;search.checked=false;geminiFeedback('กำลังตรวจการเชื่อมต่อ Gemini…');
+ geminiStatusReady=false;button.disabled=true;retry.hidden=true;search.disabled=true;search.checked=false;geminiFeedback('กำลังตรวจการเชื่อมต่อ AI…');
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
  try{
    const response=await fetch('/api/ai/analyze',{cache:'no-store',signal:controller.signal}),status=await readGeminiJson(response);
    if(generation!==geminiOpenGeneration)return;
-   if(!response.ok||typeof status.configured!=='boolean')throw new Error(status.error||'ตรวจสถานะ Gemini ไม่สำเร็จ');
-   if(!status.configured){geminiFeedback('Gemini ยังไม่ได้ตั้งค่า API key บนเซิร์ฟเวอร์ กรุณาแจ้งผู้ดูแล');retry.hidden=false;return;}
-   geminiStatusReady=true;button.disabled=false;search.disabled=!status.searchAvailable;search.checked=false;geminiFeedback('');
+   if(!response.ok||typeof status.configured!=='boolean')throw new Error(status.error||'ตรวจสถานะ AI ไม่สำเร็จ');
+   if(!status.configured){geminiFeedback('ยังไม่ได้ตั้งค่าบริการ AI บนเซิร์ฟเวอร์ กรุณาแจ้งผู้ดูแล');retry.hidden=false;return;}
+   geminiStatusReady=true;button.disabled=false;search.checked=false;
+   const available=status.models||['google'];
+   coachPicker.dataset.search=String(status.searchAvailable);
+   for(const option of coachPicker.options)option.disabled=option.value!=='auto'&&!available.includes(option.value);
+   const saved=storageGet(dataKey()+':coach-mode');
+   coachPicker.value=available.includes(saved)||saved==='auto'?saved:available.length===1?available[0]:'auto';
+   updateCoachChoice();geminiFeedback('');
    search.closest('label').title=status.searchAvailable?'':'บัญชีบริการนี้ยังไม่เปิดใช้การค้นเว็บ';
- }catch(e){if(generation===geminiOpenGeneration){geminiFeedback(e.name==='AbortError'?'ตรวจการเชื่อมต่อ Gemini ใช้เวลานานเกินไป':e.message||'ตรวจการเชื่อมต่อ Gemini ไม่สำเร็จ');retry.hidden=false;}}
+ }catch(e){if(generation===geminiOpenGeneration){geminiFeedback(e.name==='AbortError'?'ตรวจการเชื่อมต่อ AI ใช้เวลานานเกินไป':e.message||'ตรวจการเชื่อมต่อ AI ไม่สำเร็จ');retry.hidden=false;}}
  finally{clearTimeout(timer);}
 }
 document.getElementById('gemini-check').addEventListener('click',()=>checkGeminiService());
-const geminiConsentKey=owner=>owner?owner+':gemini-consent:v1':null;
+const coachPicker=document.getElementById('coach-provider');
+const geminiConsentKey=owner=>owner?owner+':coach-consent:v2:'+coachPicker.value:null;
+function updateCoachChoice(){
+ const search=document.getElementById('gemini-search');
+ search.disabled=coachPicker.dataset.search!=='true'||!['auto','google'].includes(coachPicker.value);
+ if(search.disabled)search.checked=false;
+ document.getElementById('coach-routing-note').textContent=coachPicker.value==='auto'
+ ?'เมื่อเรียกไม่ได้ ระบบจะส่งข้อมูลที่เลือกไปยังบริการถัดไปตามลำดับ Cloudflare → Groq GPT-OSS → Groq Qwen → Google AI โดยข้ามตัวที่ยังไม่ได้ตั้งค่า เมื่อเปิดค้นเว็บจะใช้เฉพาะ Google'
+ :'ส่งข้อมูลที่เลือกให้ '+coachPicker.selectedOptions[0].textContent+' เท่านั้น';
+ refreshGeminiConsent();
+}
+coachPicker.addEventListener('change',updateCoachChoice);
 const geminiConsentGranted=owner=>!!owner&&storageGet(geminiConsentKey(owner))==='true';
 function refreshGeminiConsent(){
  const grant=geminiConsentGranted(dataKey()),control=document.getElementById('gemini-consent');
@@ -5193,7 +5210,7 @@ function refreshGeminiConsent(){
  document.getElementById('gemini-consent-label').hidden=grant;document.getElementById('gemini-consent-saved').hidden=!grant;
 }
 document.getElementById('gemini-consent-revoke').onclick=()=>{
- const key=geminiConsentKey(dataKey());if(key)storageRemove(key);refreshGeminiConsent();geminiFeedback('ถอนสิทธิ์แล้ว ต้องอนุญาตอีกครั้งก่อนวิเคราะห์');
+ const owner=dataKey();if(owner){for(const option of coachPicker.options)storageRemove(owner+':coach-consent:v2:'+option.value);storageRemove(owner+':gemini-consent:v1');storageRemove(owner+':coach-mode');}refreshGeminiConsent();geminiFeedback('ถอนสิทธิ์แล้ว ต้องอนุญาตอีกครั้งก่อนวิเคราะห์');
 };
 const geminiSelectedScope=()=>document.getElementById('gemini-scope').value;
 const getGeminiContext=()=>({...buildCoachContext(appData,{scope:geminiSelectedScope(),termId:currentTermId,subjectId:geminiSubjectId,
@@ -5320,8 +5337,9 @@ function renderGeminiReport(payload,context,rootId='gemini-result',scroll=true){
 }
 document.getElementById('gemini-form')?.addEventListener('submit',async event=>{
   event.preventDefault();if(geminiController||!geminiStatusReady||document.documentElement.classList.contains('hide-grades')||dataKey()!==dataOwner||!dataKey())return;
-  let context;try{context=getGeminiContext();if(!context.consent)throw new Error('ยืนยันการส่งข้อมูลที่เลือกให้ Gemini ก่อนเริ่มวิเคราะห์');}catch(error){geminiFeedback(error.message);return;}
+  let context;try{context=getGeminiContext();if(!context.consent)throw new Error('ยืนยันการส่งข้อมูลที่เลือกให้ AI ก่อนเริ่มวิเคราะห์');}catch(error){geminiFeedback(error.message);return;}
   const owner=dataKey(),controller=new AbortController();
+  context.coachProvider=coachPicker.value;storageSet(owner+':coach-mode',coachPicker.value);
   if(!geminiConsentGranted(owner)&&context.consent){storageSet(geminiConsentKey(owner),'true');refreshGeminiConsent();}
   geminiController=controller;document.getElementById('gemini-generate').disabled=true;
   document.getElementById('gemini-result').replaceChildren();document.getElementById('gemini-result-actions').hidden=true;geminiFeedback('');setGeminiProcessing('loading');
