@@ -1311,22 +1311,28 @@ html body :is(#settings-pin-setup,#settings-pin-verify).modal-overlay > .modal-b
     padding-bottom: max(28px, calc(var(--safe-bottom) + 20px)) !important;
   }
   html.ipados-standalone body #main-app {
-    /* Reserve breathing room for iPadOS 27 top window controls / status bar even when inset-top reports 0 in windowed mode. */
-    --topbar-safe-h: calc(var(--topbar-h, 60px) + max(var(--safe-top), 10px));
+    /* Reserve generous clearance for iPadOS 27 status bar, window traffic lights, and multitasking pill. */
+    --ipad-top-clearance: max(calc(var(--safe-top) + 18px), 34px);
+    --topbar-safe-h: calc(var(--topbar-h, 60px) + var(--ipad-top-clearance));
   }
   html.ipados-standalone body #main-app .app-brand,
+  html.ipados-standalone body #main-app.sidebar-collapsed .app-brand,
   html.ipados-standalone body #main-app #top-nav,
   html.ipados-standalone body #main-app #top-nav.scrolled {
-    padding-top: max(var(--safe-top), 10px) !important;
+    padding-top: var(--ipad-top-clearance) !important;
   }
   html.ipados-standalone body #main-app.sidebar-collapsed #sidebar-toggle {
-    top: calc(max(var(--safe-top), 10px) + 15px) !important;
+    top: calc(var(--ipad-top-clearance) + 15px) !important;
   }
 }
 @media screen and (max-width:900px) {
+  html.ipados-standalone body #main-app {
+    --ipad-top-clearance: max(calc(var(--safe-top) + 18px), 34px);
+    --glass-top: var(--ipad-top-clearance);
+  }
   html.ipados-standalone body #main-app #top-nav,
   html.ipados-standalone body #main-app #top-nav.scrolled {
-    padding-top: max(12px, calc(var(--safe-top) + 6px)) !important;
+    padding-top: var(--ipad-top-clearance) !important;
     padding-left: max(16px, calc(var(--safe-left) + 12px)) !important;
     padding-right: max(12px, calc(var(--safe-right) + 12px)) !important;
   }
@@ -1341,13 +1347,22 @@ html body :is(#settings-pin-setup,#settings-pin-verify).modal-overlay > .modal-b
     padding-bottom: calc(96px + var(--safe-bottom)) !important;
   }
 }
+html.ipados-standalone #login-view .access-coast {
+  padding-block-start: calc(max(calc(var(--safe-top) + 18px), 34px) + 20px) !important;
+}
 html:is(.ipados-standalone,.pwa-standalone) body .modal-overlay {
   padding-top: max(16px, calc(var(--safe-top) + 8px));
   padding-bottom: max(16px, calc(var(--safe-bottom) + 8px));
   padding-left: max(16px, var(--safe-left));
   padding-right: max(16px, var(--safe-right));
 }
+html.ipados-standalone body .modal-overlay {
+  padding-top: calc(max(calc(var(--safe-top) + 18px), 34px) + 8px);
+}
 html:is(.ipados-standalone,.pwa-standalone) body .modal-overlay.settings-fullscreen > .modal-box {
   padding-top: max(20px, calc(var(--safe-top) + 12px)) !important;
   padding-bottom: max(24px, calc(var(--safe-bottom) + 16px)) !important;
+}
+html.ipados-standalone body .modal-overlay.settings-fullscreen > .modal-box {
+  padding-top: calc(max(calc(var(--safe-top) + 18px), 34px) + 12px) !important;
 }
