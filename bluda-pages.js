@@ -15,3 +15,16 @@ export function pageTitle(id){
   if(typeof id!=='string'||!Object.hasOwn(nativePages,id))throw Error('ไม่พบหน้านี้');
   return nativePages[id];
 }
+
+const coursePages=new Set(['subject','editSubject','grade','note','score']);
+export function resolveNavigation(action,text,subjects=[]){
+  const id=action.values?.page??action.page;
+  pageTitle(id);
+  if(!coursePages.has(id))return {id};
+  const requested=action.courseId??action.values?.courseId;
+  const normalized=text.normalize().toLowerCase();
+  const matches=subjects.filter(s=>[s.name,s.regCode].some(v=>v&&normalized.includes(String(v).normalize().toLowerCase())));
+  const subject=requested!=null?subjects.find(s=>String(s.id)===String(requested)):matches.length===1?matches[0]:null;
+  if(!subject||(matches.length===1&&matches[0]!==subject))throw Error('กรุณาระบุชื่อหรือรหัสวิชาในเทอมนี้ให้ชัดเจน');
+  return {id,courseId:subject.id};
+}

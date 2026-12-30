@@ -1,4 +1,4 @@
-import {pageTitle} from './bluda-pages.js';
+import {pageTitle,resolveNavigation} from './bluda-pages.js';
 import {matchCourse} from './smart-input.js';
 
 const labels={auto:'อัตโนมัติ',cloudflare:'Llama 3.3 70B','openai/gpt-oss-120b':'GPT-OSS 120B','qwen/qwen3.8-27b':'Qwen 3.8 27B',google:'Gemini',local:'เฉพาะในเครื่อง'};
@@ -99,11 +99,11 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
        const a=JSON.parse(raw);
        if(a.op==='undo'){undoLast();return;}
        if(a.op==='navigate'){
-         const id=a.values?.page;
+         const {id,courseId}=resolveNavigation(a,text,c.subjects);
          const name=pageTitle(id);
-         const course=c.subjects.find(x=>x.id===a.courseId);
+         const course=c.subjects.find(x=>x.id===courseId);
          choices('เปิด '+name+(course?' · '+course.name:'')+' ไหม?', [['ยืนยันเปิด',()=>{
-           if(!host.navigate({id,courseId:a.courseId},c.owner,c.termId))respond('เปิดไม่ได้ กรุณาตรวจสอบวิชาและสถานะของระบบ');
+           if(!host.navigate({id,courseId},c.owner,c.termId))respond('เปิดไม่ได้ กรุณาตรวจสอบวิชาและสถานะของระบบ');
          }],['ยกเลิก',exit]]);
          return;
        }

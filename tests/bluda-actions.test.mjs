@@ -1,4 +1,4 @@
-import {pageTitle} from '../bluda-pages.js';
+import {pageTitle,nativePages,resolveNavigation} from '../bluda-pages.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {prepareAction} from '../bluda-actions.js';
@@ -32,4 +32,19 @@ test('native actions require a known page, term and grade',()=>{
  assert.throws(()=>run('editCourse',{quickGrade:'Z'}));
  assert.equal(run('forecast',{grade:'A'}).next.terms[0].forecastGrades[2],'A');
  assert.equal(run('renameTerm',{name:'Fall'}).next.terms[0].name,'Fall');
+});
+test('all 42 destinations accept nested and flat navigation output',()=>{
+ const subjects=[{id:742,name:'Physics'}];
+ assert.equal(Object.keys(nativePages).length,42);
+ for(const id of Object.keys(nativePages)){
+   for(const a of [{page:id},{values:{page:id}},{values:{page:id,courseId:'742'}}]){
+     const target=resolveNavigation(a,'เปิด '+pageTitle(id)+' วิชา Physics',subjects);
+     assert.equal(target.id,id);
+     if(['subject','editSubject','grade','note','score'].includes(id))assert.equal(target.courseId,742);
+   }
+ }
+ assert.throws(()=>resolveNavigation({page:'constructor'},'',subjects));
+ assert.throws(()=>resolveNavigation({page:'score'},'เปิดคะแนน',subjects));
+ assert.throws(()=>resolveNavigation({page:'grade'},'Physics',[...subjects,{id:200,name:'Physics'}]));
+ assert.throws(()=>resolveNavigation({page:'note',courseId:200},'Physics',[...subjects,{id:200,name:'Thai'}]));
 });

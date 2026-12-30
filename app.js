@@ -1509,7 +1509,7 @@ const switchView = (view, subjId = null, fromHistory = false) => {
   
   const enteredSettings=desktopSettings?.sync(view,previousView);
   renderApp();
-  if(enteredSettings&&!activeModal)openModal('settings-account-page');
+  if(enteredSettings)updateSettingsSearch();
   wrap.scrollTop = restoreY;
   // Keep the optical dock independent: animate only the first visible content
   // region on mobile rather than the full scrolling page.
@@ -1609,7 +1609,15 @@ const updateSidebarToggle = (collapsed, persist = false) => {
 updateSidebarToggle(storageGet('st_sidebar_collapsed') === 'true');
 desktopSettings=createDesktopSettings({
  root:mainApp,content:document.getElementById('desktop-settings-content'),nav:document.getElementById('desktop-settings-nav'),media:matchMedia('(min-width:901px)'),
- onMode:enabled=>updateSidebarToggle(enabled?false:storageGet('st_sidebar_collapsed')==='true'),
+ onMode:enabled=>{
+   updateSidebarToggle(enabled?false:storageGet('st_sidebar_collapsed')==='true');
+   const groups=document.querySelectorAll('#view-settings .settings-directory-list');
+   const rows=document.querySelectorAll('#view-settings .settings-row[onclick*="settings-data-page"],#view-settings .settings-row[onclick*="settings-help-page"]');
+   for(const row of rows)groups[enabled?0:1].append(row);
+   const headings=document.querySelectorAll('#view-settings .settings-section-label');
+   headings[0].textContent=enabled?'บัญชี การเรียน และข้อมูล':'การเรียนและบัญชี';
+   headings[1].textContent=enabled?'แอปและความเป็นส่วนตัว':'แอปและข้อมูล';
+ },
  onBack:previous=>{
    const valid=previous&&previous.owner===dataKey()&&previous.view!=='settings';
    const view=valid?previous.view:'dashboard';
@@ -1634,7 +1642,7 @@ sidebarToggle.addEventListener('click', () => {
 compactTermLayout.addEventListener('change', () => {
   const entered=desktopSettings.sync(currentView,{view:'dashboard',owner:dataKey()});
   updateSidebarToggle(desktopSettings.enabled?false:storageGet('st_sidebar_collapsed')==='true');
-  if(entered&&!activeModal)openModal('settings-account-page');
+  if(entered)updateSettingsSearch();
 });
 
 const themeOptions = document.querySelectorAll('[data-theme-choice]');
@@ -2254,6 +2262,23 @@ const renderDashboard = () => {
 
 
 const settingsSearch = document.getElementById('settings-search');
+const overview=document.querySelector('[data-settings-overview]');
+overview.onclick=()=>{
+  desktopSettings.close();
+  settingsSearch.value='';
+  updateSettingsSearch();
+  settingsSearch.focus();
+};
+document.addEventListener('keydown',event=>{
+  if(!desktopSettings.enabled||activeModal||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey)return;
+  if(event.key==='/'&&!event.target.closest('input,textarea,select,[contenteditable]')){
+    event.preventDefault();desktopSettings.close();settingsSearch.focus();settingsSearch.select();
+  }
+});
+const settingsIcons=['M3 20v-1a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v1 M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0','M4 11a8 8 0 0 1 14-4l2 3m0-5v5h-5M20 13a8 8 0 0 1-14 4l-2-3m0 5v-5h5','M2 8l10-5 10 5-10 5zM6 10v6q6 5 12 0v-6M22 8v7','M4 5h16v16H4zM4 10h16M8 3v4m8-4v4','M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z','M7 3h10v18H7zM11 18h2','M3 3l18 18M10 5q7-1 12 7l-3 4M6 6l-4 6q6 9 14 6','M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3','M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5','M3 6h7l2 2h9v12H3z','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9a3 3 0 1 1 4 3l-1 2m0 3h.01'];
+document.querySelectorAll('#desktop-settings-nav [data-settings-target]').forEach((button,i)=>{
+  if(settingsIcons[i])button.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+settingsIcons[i]+'"/></svg>');
+});
 const matchesSetting = (label, keywords, query) => {
   const search = (label+' '+keywords).normalize().toLowerCase().replace(/\s+/g,'');
   return query.normalize().trim().toLowerCase().split(/\s+/).every(word=>search.includes(word));
@@ -5600,10 +5625,26 @@ const assistantNavigate = (action,owner,termId) => {
     if(!button||button.disabled)return false;
     button.click();return true;
   }
-  const buttons={pin:'pin-toggle',backup:'backup',restore:'restore',recovery:'recovery',draft:'recover-draft-settings',
-    addTerm:'add-term',renameTerm:'rename-term',deleteTerm:'delete-term',sync:'sync-google',conflict:'resolve-sync'};
+  if(action.id==='draft'){showDraftRecovery();return true;}
+  if(action.id==='conflict'){
+    if(tabConflictKey===c.owner||conflictRemote&&conflictOwner===c.owner)showSyncConflict();
+    else toast('ไม่มีข้อมูลขัดแย้งที่ต้องแก้ไข');
+    return true;
+  }
+  if(action.id==='sync'){
+    openModal('settings-account-page');
+    const syncButton=document.getElementById('btn-sync-google');
+    if(!syncButton.hidden&&!syncButton.disabled)syncButton.focus();
+    return true;
+  }
+  const buttons={pin:'pin-toggle',backup:'backup',restore:'restore',recovery:'recovery',
+    addTerm:'add-term',renameTerm:'rename-term',deleteTerm:'delete-term'};
   if(Object.hasOwn(buttons,action.id)){
     const button=document.getElementById('btn-'+buttons[action.id]);
+    if(action.id==='recovery'){
+      if(!storageGet(c.owner+':recovery')){toast('ยังไม่มีจุดกู้คืนในเครื่องนี้');return true;}
+      button.disabled=false;
+    }
     if(!button||button.disabled||button.hidden)return false;
     button.click();return true;
   }

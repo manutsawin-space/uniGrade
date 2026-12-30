@@ -174,7 +174,7 @@ export function mountAssistant(root,host){
      revealLatest();return;
    }
    const result=answerAssistant(text,host.read(),followup);
-   if(result?.actions?.length===1&&result.actions[0].id==='coach'){
+   if(result?.actions?.length===1&&result.actions[0].id==='coach'&&(['auto','local'].includes(chat.mode)||!/เปิด|open/i.test(text))){
      chat.begin(scope.value?'subject':null,scope.value,result.actions[0].focus||text);return;
    }
    const explicitAI=!['auto','local'].includes(chat.mode);
