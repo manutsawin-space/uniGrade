@@ -5,11 +5,16 @@ import fs from 'node:fs';
 const config = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
 const page = fs.readFileSync('moved.html', 'utf8');
 
-test('old Vercel hostname is rewritten to the notice without matching its destination',()=>{
-  const migrationRewrite=config.rewrites.find(rule=>rule.destination==='/moved.html');
-  assert.ok(migrationRewrite);
-  assert.equal(migrationRewrite.source,'/:path((?!moved\\.html$).*)');
-  assert.deepEqual(migrationRewrite.has,[{type:'host',value:'uni-grade-six.vercel.app'}]);
+test('old Vercel hostname redirects root and other paths to the notice, not the destination itself',()=>{
+  assert.equal(config.redirects[0].source,'/');
+  assert.equal(config.redirects[0].destination,'/moved.html');
+  assert.equal(config.redirects[0].permanent,false);
+  const migrationRedirect=config.redirects.find(rule=>rule.source==='/:path((?!moved\\.html$).*)');
+  assert.ok(migrationRedirect);
+  assert.equal(migrationRedirect.destination,'/moved.html');
+  for(const rule of config.redirects){
+    assert.deepEqual(rule.has,[{type:'host',value:'uni-grade-six.vercel.app'}]);
+  }
 });
 
 test('migration notice identifies the retired site and links to the new site',()=>{

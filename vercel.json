@@ -1,5 +1,16 @@
 {
-  "rewrites": [
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "uni-grade-six.vercel.app"
+        }
+      ],
+      "destination": "/moved.html",
+      "permanent": false
+    },
     {
       "source": "/:path((?!moved\\.html$).*)",
       "has": [
@@ -8,7 +19,8 @@
           "value": "uni-grade-six.vercel.app"
         }
       ],
-      "destination": "/moved.html"
+      "destination": "/moved.html",
+      "permanent": false
     }
   ],
   "headers": [
