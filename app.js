@@ -1535,7 +1535,7 @@ const switchView = (view, subjId = null, fromHistory = false) => {
   
   const enteredSettings=desktopSettings?.sync(view,previousView);
   renderApp();
-  if(enteredSettings)updateSettingsSearch();
+  if(enteredSettings)openModal('settings-account-page');
   wrap.scrollTop = restoreY;
   // Keep the optical dock independent: animate only the first visible content
   // region on mobile rather than the full scrolling page.
@@ -1670,7 +1670,7 @@ sidebarToggle.addEventListener('click', () => {
 compactTermLayout.addEventListener('change', () => {
   const entered=desktopSettings.sync(currentView,{view:'dashboard',owner:dataKey()});
   updateSidebarToggle(desktopSettings.enabled?false:storageGet('st_sidebar_collapsed')==='true');
-  if(entered)updateSettingsSearch();
+  if(entered)openModal('settings-account-page');
 });
 
 const themeOptions = document.querySelectorAll('[data-theme-choice]');
@@ -1685,8 +1685,10 @@ const updateThemeOptions = () => {
 const updateThemeShortcut = () => {
   const isDark = document.documentElement.dataset.theme === 'dark';
   const nextTheme = isDark ? 'สว่าง' : 'มืด';
+  const desktop=matchMedia('(min-width:901px)').matches;
   mobileThemeToggle.setAttribute('aria-label', `เปลี่ยนเป็นธีม${nextTheme}`);
-  mobileThemeToggle.title = `เปลี่ยนเป็นธีม${nextTheme}`;
+  mobileThemeToggle.title = desktop?'เลือกธีม สว่าง มืด หรือตามระบบ':`เปลี่ยนเป็นธีม${nextTheme}`;
+  if(desktop)mobileThemeToggle.setAttribute('aria-label',mobileThemeToggle.title);
   mobileThemeToggle.querySelector('[data-theme-icon="dark"]').hidden = isDark;
   mobileThemeToggle.querySelector('[data-theme-icon="light"]').hidden = !isDark;
 };
@@ -1706,6 +1708,7 @@ document.getElementById('btn-theme-toggle-modal').addEventListener('click', () =
 });
 themeOptions.forEach(option => option.addEventListener('click', () => setThemeChoice(option.dataset.themeChoice)));
 mobileThemeToggle.addEventListener('click', () => {
+  if(matchMedia('(min-width:901px)').matches){openModal('settings-theme');return;}
   setThemeChoice(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 });
 window.openInfoTab = (tab = 'guide') => {
@@ -2298,19 +2301,6 @@ const renderDashboard = () => {
 
 
 const settingsSearch = document.getElementById('settings-search');
-const overview=document.querySelector('[data-settings-overview]');
-overview.onclick=()=>{
-  desktopSettings.close();
-  settingsSearch.value='';
-  updateSettingsSearch();
-  settingsSearch.focus();
-};
-document.addEventListener('keydown',event=>{
-  if(!desktopSettings.enabled||activeModal||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey)return;
-  if(event.key==='/'&&!event.target.closest('input,textarea,select,[contenteditable]')){
-    event.preventDefault();desktopSettings.close();settingsSearch.focus();settingsSearch.select();
-  }
-});
 const settingsIcons=['M3 20v-1a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v1 M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0','M4 11a8 8 0 0 1 14-4l2 3m0-5v5h-5M20 13a8 8 0 0 1-14 4l-2-3m0 5v-5h5','M2 8l10-5 10 5-10 5zM6 10v6q6 5 12 0v-6M22 8v7','M4 5h16v16H4zM4 10h16M8 3v4m8-4v4','M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z','M7 3h10v18H7zM11 18h2','M3 3l18 18M10 5q7-1 12 7l-3 4M6 6l-4 6q6 9 14 6','M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3','M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5','M3 6h7l2 2h9v12H3z','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9a3 3 0 1 1 4 3l-1 2m0 3h.01'];
 const settingsIconById=Object.fromEntries(['settings-profile-page','settings-account-page','settings-reg-page','settings-term-page','settings-theme','settings-nav-page','settings-hide-grades','pin','pwa-install-modal','settings-data-page','settings-help-page'].map((id,i)=>[id,settingsIcons[i]]));
 settingsIconById.assistant='M4 4h16v13H9l-5 4zM8 9h8M8 13h5';
@@ -2395,16 +2385,44 @@ const renderStudyCalendar = () => {
     const [year,m] = month.split('-').map(Number);
     const first = new Date(year,m-1,1);
     const label = first.toLocaleDateString('th-TH',{month:'long',year:'numeric'});
-    const days = Array.from({length:new Date(year,m,0).getDate()}, (_,i)=>{
-      const d = month + '-' + String(i+1).padStart(2,'0');
-      const dayEvents=events.filter(e=>onDay(e,d));
-      const hasEvent=dayEvents.length>0;
-      const previews=dayEvents.slice(0,2).map(e=>'<span class="month-event">'+escapeHTML(e.source==='reg'?e.title:e.item)+'</span>').join('');
-      const extra=dayEvents.length>2?'<span class="month-event-extra">+'+(dayEvents.length-2)+'</span>':'';
-      return `<button type="button" data-date="${d}" aria-label="${i+1} ${label}${hasEvent?' มีรายการ':''}" aria-pressed="${day===d}" class="${hasEvent?'has-event':''}" ${d===today?'aria-current="date"':''}><span class="month-date-number">${i+1}</span>${previews}${extra}</button>`;
+    const monthDates=Array.from({length:new Date(year,m,0).getDate()},(_,i)=>month+'-'+String(i+1).padStart(2,'0'));
+    const eventDates=new Map(events.map(e=>[e,monthDates.filter(d=>onDay(e,d))]));
+    const spans=new Set(events.filter(e=>e.source==='reg'&&(
+      eventDates.get(e).length>1||
+      (eventDates.get(e).length===1&&Math.abs(Date.parse(e.end)-Date.parse(e.start))>86400000)
+    )));
+    const offset=first.getDay();
+    const lanes=[];
+    const bars=[];
+    for(const e of spans){
+      let segment=null;
+      for(const d of eventDates.get(e)){
+        const slot=offset+Number(d.slice(-2))-1;
+        const week=Math.floor(slot/7),column=slot%7+1;
+        if(segment&&segment.week===week&&segment.end===column-1){segment.end=column;continue;}
+        segment={week,start:column,end:column,date:d,title:e.title};bars.push(segment);
+      }
+    }
+    bars.sort((a,b)=>a.week-b.week||a.start-b.start||b.end-a.end);
+    for(const bar of bars){
+      const row=lanes[bar.week]??=[];
+      let lane=row.findIndex(end=>end<bar.start);
+      if(lane<0)lane=row.length;
+      row[lane]=bar.end;bar.lane=lane;
+    }
+    const days=monthDates.map((d,i)=>{
+      const dayEvents=events.filter(e=>eventDates.get(e).includes(d));
+      const singles=dayEvents.filter(e=>!spans.has(e));
+      const week=Math.floor((i+offset)/7),n=lanes[week]?.length||0;
+      const previews=singles.slice(0,2).map(e=>'<span class="month-event">'+escapeHTML(e.source==='reg'?e.title:e.item)+'</span>').join('');
+      const column=(i+offset)%7+1;
+      const hidden=Math.max(0,singles.length-2)+bars.filter(bar=>bar.week===week&&bar.lane>=3&&bar.start<=column&&bar.end>=column).length;
+      const extra=hidden>0?'<span class="month-event-extra">+'+hidden+'</span>':'';
+      return `<button type="button" data-date="${d}" style="--month-lanes:${Math.min(n,3)}" aria-label="${i+1} ${label}${dayEvents.length?' มีรายการ':''}" aria-pressed="${day===d}" class="${dayEvents.length?'has-event':''}" ${d===today?'aria-current="date"':''}><span class="month-date-number">${i+1}</span>${previews}${extra}</button>`;
     });
+    const spanMarkup=bars.filter(bar=>bar.lane<3).map(bar=>`<button type="button" class="month-span" data-date="${bar.date}" title="${escapeHTML(bar.title)}" style="grid-row:${bar.week+2};grid-column:${bar.start}/${bar.end+1};--month-lane:${bar.lane}">${escapeHTML(bar.title)}</button>`).join('');
     board.innerHTML = `<div class="month-bar"><button type="button" data-step="-1" aria-label="เดือนก่อน"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><strong>${label}</strong><button type="button" data-step="1" aria-label="เดือนถัดไป"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div>
-      <div class="month-days">${['อา','จ','อ','พ','พฤ','ศ','ส'].map(n=>'<span>'+n+'</span>').join('')}${'<i></i>'.repeat(first.getDay())}${days.join('')}</div>
+      <div class="month-days">${['อา','จ','อ','พ','พฤ','ศ','ส'].map(n=>'<span>'+n+'</span>').join('')}${'<i></i>'.repeat(first.getDay())}${days.join('')}${spanMarkup}</div>
       <div class="calendar-date-tools">
         <button type="button" class="text-link" data-reset>วันนี้</button>
         <label for="calendar-jump-date" class="calendar-jump-label">ไปวันที่ <input type="date" id="calendar-jump-date" min="1900-01-01" max="9999-12-31" value="${day || ''}" aria-label="เลือกวันที่โดยตรง"></label>

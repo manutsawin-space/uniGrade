@@ -40,7 +40,7 @@ export function createDesktopSettings({root,content,nav,media,onMode,onBack,acti
    onMode(next);return next;
  }
  nav.querySelector('[data-settings-back]').addEventListener('click',()=>onBack(previous));
- nav.querySelector('[data-settings-search]').addEventListener('click',()=>{close();mark(null);doc.getElementById('settings-search')?.focus();});
+ nav.querySelector('[data-settings-search]')?.addEventListener('click',()=>{close();mark(null);doc.getElementById('settings-search')?.focus();});
  for(const b of entries)b.addEventListener('click',()=>activate(b.dataset.settingsTarget));
  return {sync,open,close,get current(){return selected?.id||null;},get enabled(){return enabled;}};
 }
