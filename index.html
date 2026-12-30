@@ -73,7 +73,7 @@
 <link rel="stylesheet" href="zaki-dock.css?v=4">
 <link rel="stylesheet" href="interaction.css?v=11">
 <link rel="stylesheet" href="motion.css?v=5">
-<link rel="stylesheet" href="assistant.css?v=9">
+<link rel="stylesheet" href="assistant.css?v=10">
 <link rel="stylesheet" href="desktop-settings.css?v=2">
 </head>
 <body>
@@ -689,7 +689,15 @@
         <div class="assistant-identity"><img src="assets/bluda.webp" width="44" height="44" alt=""><h2>บลูด้า</h2></div>
         <button type="button" class="text-link" id="assistant-new">＋ แชทใหม่</button>
         <details id="bluda-more"><summary aria-label="ตัวเลือกแชท">•••</summary><div>
-          <div id="bluda-usage" hidden><strong>ใช้งาน AI วันนี้</strong><span id="bluda-usage-count"></span><small id="bluda-usage-scope"></small></div>
+          <div id="bluda-usage" hidden>
+            <strong>การใช้งาน AI วันนี้</strong>
+            <span id="bluda-usage-count"></span><small id="bluda-usage-scope"></small>
+            <label for="bluda-budget">เป้ารายวันของฉัน (ครั้ง)</label>
+            <form id="bluda-budget-form"><input id="bluda-budget" type="number" min="1" max="999999" step="1" placeholder="ไม่จำกัด"><button type="submit">บันทึก</button></form>
+            <small id="bluda-budget-note" role="status">ใช้เตือนเท่านั้น ลบตัวเลขเพื่อปิด</small>
+            <strong>โควตาผู้ให้บริการ</strong><span id="bluda-provider-info"></span>
+            <progress id="bluda-provider-meter" aria-label="โควตาเหลือของผู้ให้บริการ" hidden></progress>
+          </div>
           <button type="button" id="assistant-coach-history">ประวัติแผนการเรียน</button>
           <button type="button" id="assistant-revoke">ถอนสิทธิ์ส่งข้อมูลให้ AI</button>
           <button type="button" id="assistant-clear">ล้างประวัติแชท</button>
@@ -697,6 +705,7 @@
       </header>
       <div id="assistant-private" class="surface-callout" hidden>ปิดโหมดซ่อนเกรดก่อนเปิดแชตส่วนตัว</div>
       <div id="assistant-body">
+        <button type="button" id="bluda-meter" aria-label="ดูโควตาและตั้งเป้ารายวัน"><span>โควตา AI</span><progress hidden aria-label="จำนวนครั้งคงเหลือ"></progress><strong>ดูการใช้งาน</strong></button>
         <div class="assistant-conversation" aria-label="การสนทนากับบลูด้า">
           <div id="assistant-history" class="assistant-history"></div>
           <div class="assistant-start" id="assistant-welcome">

@@ -45,7 +45,7 @@ export function prepareAction(action,ctx,api) {
     fields(['gpa','gpax']);
     if('gpa' in v){check(number(v.gpa,0,4));term.gpaTarget=v.gpa;}
     if('gpax' in v){check(number(v.gpax,0,4));next.gpaxTarget=v.gpax;}
-    summary='ตั้งเป้าหมาย '+JSON.stringify(v);
+    summary='ตั้งเป้าหมาย '+Object.entries(v).map(([k,val])=>k.toUpperCase()+' '+val).join(' · ');
   }else if(op==='profile'){
     fields(['name']);check(v.name.length<=80);
     next.profileName=v.name.trim();summary='เปลี่ยนชื่อเป็น '+next.profileName;
@@ -79,7 +79,7 @@ export function prepareAction(action,ctx,api) {
       }
       if('credits' in v)check(number(v.credits,0,20));
       if('goalGrade' in v)check(api.GRADES.includes(v.goalGrade));
-      Object.assign(s,v);summary+='แก้ไข '+JSON.stringify(v);
+      Object.assign(s,v);summary+='แก้ไข '+Object.entries(v).map(([k,val])=>({name:'ชื่อ',credits:'หน่วยกิต',goalGrade:'เป้าหมาย',quickGrade:'เกรด',note:'โน้ต'})[k]+' '+val).join(' · ');
     }else{
       const cat=s.categories.find(x=>x.id===categoryId);
       check(cat && !s.quickMode);

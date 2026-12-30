@@ -1,7 +1,7 @@
 // The cache contains public app files only. API requests always go to the network.
-const CACHE = 'unigrade-shell-2026-12-30-pwa152';
+const CACHE = 'unigrade-shell-2026-12-30-pwa153';
 const CORE = [
-  './access.css?v=7', './assistant.css?v=9', './assets/bluda.webp', './smart-input.js', './assistant-ui.js?v=2', './bluda-chat.js', './bluda-actions.js', './bluda-pages.js', './assistant-voice.js', './assistant-knowledge.js', './desktop-settings.js', './desktop-settings.css?v=2', './interaction.css?v=11', './pdf-report.css?v=1', './motion.css?v=5', './gpa-planner.js', './design-system.css?v=1', './burapha.css?v=46', './assets/bangsaen-aerial.webp', './assets/shore-mark.svg',
+  './access.css?v=7', './assistant.css?v=10', './assets/bluda.webp', './smart-input.js', './assistant-ui.js?v=2', './bluda-chat.js', './bluda-cards.js', './bluda-actions.js', './bluda-pages.js', './assistant-voice.js', './assistant-knowledge.js', './desktop-settings.js', './desktop-settings.css?v=2', './interaction.css?v=11', './pdf-report.css?v=1', './motion.css?v=5', './gpa-planner.js', './design-system.css?v=1', './burapha.css?v=46', './assets/bangsaen-aerial.webp', './assets/shore-mark.svg',
   './assets/noto-sans-thai.woff2', './assets/plus-jakarta-sans.woff2',
   './', './index.html', './app.js?v=pwa-studio-98', './legacy-base.css?v=1', './legacy-features.css?v=1', './legacy-layout.css?v=1', './draft-recovery.js',
   './press-feedback.js?v=3', './liquid-glass.js?v=10', './zaki-dock.js?v=5', './zaki-dock.css?v=4',

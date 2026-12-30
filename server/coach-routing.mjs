@@ -51,7 +51,7 @@ export async function firstAvailable(list,run,signal){
 }
 
 export async function externalPart({provider,model},env,messages,schema,signal,send=fetch){
-  let raw;
+  let raw,quota;
   if(provider==='cloudflare'){
     let result;
     try{result=await env.AI.run(model,{messages,max_tokens:schema?4096:1800});}
@@ -79,16 +79,20 @@ export async function externalPart({provider,model},env,messages,schema,signal,s
       });
     }catch{throw Object.assign(Error('Network'),{code:'NETWORK'});}
     if(!response.ok)throw Object.assign(Error('Groq unavailable'),{status:response.status});
+    const total=Number(response.headers?.get('x-ratelimit-limit-requests'));
+    const left=response.headers?.get('x-ratelimit-remaining-requests');
+    if(Number.isSafeInteger(total)&&total>0&&left!=null&&/^\d+$/.test(left)&&Number(left)<=total)
+      quota={model,remaining:Number(left),total};
     const choice=(await response.json().catch(()=>null))?.choices?.[0];
     if(choice?.finish_reason==='content_filter'||choice?.message?.refusal)throw Error('Refused');
     raw=choice?.message?.content;
   }else throw Error('Unsupported provider');
   if(!schema){
     if(typeof raw!=='string'||!raw.trim())throw Object.assign(Error('Empty'),{code:'BAD_OUTPUT'});
-    return {text:raw.trim(),model};
+    return {text:raw.trim(),model,...(quota?{quota}:{})};
   }
   try{
     const output=schema.parse(typeof raw==='string'?JSON.parse(raw):raw);
-    return {output,sources:[],usedModel:provider+'/'+model};
+    return {output,sources:[],...(quota?{quota}:{}),usedModel:provider+'/'+model};
   }catch{throw Object.assign(Error('Invalid report'),{code:'BAD_OUTPUT'});}
 }

@@ -59,7 +59,8 @@ export async function generateCoachReport(input,{models,env={},signal,generate=g
   const sources=[...new Map(parts.flatMap(p=>p.sources || []).filter(s=>s.sourceType==='url' && /^https:\/\//.test(s.url)).map(s=>[s.url,{title:String(s.title || s.url).slice(0,200),url:s.url}])).values()].slice(0,20);
   if(!sources.length)for(const c of report.courses)for(const t of c.topics)if(t.basis==='source')t.basis='inferred';
   const searchEntryPoint=context.search?parts.map(p=>p.providerMetadata?.google?.groundingMetadata?.searchEntryPoint?.renderedContent || '').filter(Boolean).join('<hr>').slice(0,30000):'';
-  return {report,sources,searchEntryPoint,model:[...new Set(parts.map(p=>p.usedModel))].join(' + '),generatedAt:new Date().toISOString(),courseCount:ids.size};
+  const quota=parts.map(p=>p.quota).filter(Boolean).sort((a,b)=>a.remaining-b.remaining)[0];
+  return {report,sources,searchEntryPoint,...(quota?{quota}:{}),model:[...new Set(parts.map(p=>p.usedModel))].join(' + '),generatedAt:new Date().toISOString(),courseCount:ids.size};
 }
 
 

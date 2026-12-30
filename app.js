@@ -5581,6 +5581,7 @@ function learningContext(){
   });
 }
 const assistantContext = () => ({
+  termName:dataKey()===dataOwner?getTerm()?.name:'',
   owner:dataKey()===dataOwner?dataOwner:null,termId:currentTermId,subjects:dataKey()===dataOwner?getSubjects():[],
   history:dataKey()===dataOwner?appData.assistantHistory||[]:[],guest:storageGet('guest_mode')==='true',
   hidden:document.documentElement.classList.contains('hide-grades'),

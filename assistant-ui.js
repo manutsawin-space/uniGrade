@@ -1,3 +1,4 @@
+import {actionCard,finishCard} from './bluda-cards.js';
 import {createChat} from './bluda-chat.js';
 import {answerAssistant} from './assistant-knowledge.js';
 import {createVoiceInput} from './assistant-voice.js';
@@ -58,9 +59,10 @@ export function mountAssistant(root,host){
      const links=el('div',null,'assistant-answer-actions');
      for(const a of result.actions)links.append(button(a.label,()=>{
        if(proposal||thinkingTimer!==null||chat.busy){status.textContent='รอคำตอบ หรือยืนยัน/ยกเลิกรายการก่อนเปิดหน้าอื่น';return;}
+       finishCard(links,'เลือกแล้ว');
        if(!host.navigate(a.id==='coach'?{...a,courseId:scope.value||null}:a,c.owner,c.termId))status.textContent='ข้อมูลหรือเทอมเปลี่ยนแล้ว กรุณาถามอีกครั้ง';
      },'btn btn-outline'));
-     row.querySelector('.assistant-reply').append(links);
+     actionCard(row,links,{title:'ทางลัดใน UniGrade',state:'เลือกเพื่อเปิด'});
    }
    revealLatest();
  }
@@ -137,11 +139,11 @@ export function mountAssistant(root,host){
  let lastTerm,smartStart=0;
  const more=$('bluda-more'),tools=root.querySelector('.assistant-context');
  function resize(){input.style.height='auto';input.style.height=Math.min(130,input.scrollHeight)+'px';}
- const chat=createChat({$,host,saved:value=>{undo=value;refresh();},undoLast:()=>$('assistant-undo').onclick(),scroll:revealLatest,isEditing:()=>!!proposal||thinkingTimer!==null,
+ const chat=createChat({$,host,saved:value=>{undo=value;refresh();},undoLast:()=>applyUndo(),scroll:revealLatest,isEditing:()=>!!proposal||thinkingTimer!==null,
    say:text=>{const row=reply(text);revealLatest();return row;},ask:text=>append('user',text),
    clear:()=>{reset();clearThread();chat.refresh(current());history.replaceChildren();input.value='';resize();input.focus();}});
  document.addEventListener('click',e=>{
-   if(!more.contains(e.target)||e.target.closest('button'))more.open=false;
+   if(!e.target.closest('#bluda-meter,#bluda-budget-form')&&(!more.contains(e.target)||e.target.closest('button')))more.open=false;
    if(!tools.contains(e.target)||e.target.closest('button'))tools.open=false;
  });
  root.addEventListener('keydown',e=>{if(e.key==='Escape'){more.open=tools.open=false;}});
@@ -210,7 +212,8 @@ export function mountAssistant(root,host){
    if(!result.ok){status.textContent=result.message;return;}
    undo=result.undo;input.value='';reset();clearThread();refresh();status.textContent=result.message;revealLatest();
  };
- $('assistant-undo').onclick=()=>{if(!undo){status.textContent='ไม่มีรายการให้ย้อนกลับ';return;}if(!window.confirm('ยืนยันย้อนกลับการบันทึกล่าสุดของบลูด้า?'))return;const result=host.undo(undo);status.textContent=result.message;if(result.ok){undo=null;refresh();}};
+ function applyUndo(){if(!undo){status.textContent='ไม่มีรายการให้ย้อนกลับ';return;}const result=host.undo(undo);status.textContent=result.message;if(result.ok){undo=null;refresh();}}
+ $('assistant-undo').onclick=()=>{if(window.confirm('ยืนยันย้อนกลับการบันทึกล่าสุดของบลูด้า?'))applyUndo();};
  $('assistant-clear').onclick=()=>host.clearHistory(()=>{undo=null;reset();clearThread();refresh();status.textContent='ล้างประวัติแล้ว';});
  root.querySelectorAll('[data-assistant-example]').forEach(b=>b.onclick=()=>{
    closeVoice();if(b.dataset.assistantExample==='วางแผนการเรียน'){openCoachAction('coach');return;}

@@ -208,3 +208,51 @@ html body #main-app #view-assistant .assistant-composer:focus-within{
   border-radius:var(--control-radius);font:500 14px/1.5 var(--body);
 }
 #bluda-usage small{color:var(--ink2);font-size:12px}
+
+/* Quota snapshots and interactive command previews */
+#view-assistant #bluda-meter{
+  display:flex;align-items:center;gap:12px;border:0;background:transparent;
+  font:500 12px/1.5 var(--body);color:var(--ink2);padding:4px 8px;
+  min-width:0;max-width:100%;cursor:pointer;min-height:30px;border-radius:12px;
+}
+#view-assistant #bluda-meter:hover{background:var(--surface-muted)}
+#bluda-meter strong{margin-inline-start:auto;color:var(--accent);font-weight:650}
+#view-assistant progress{appearance:none;flex:1;min-width:20px;width:100%;height:7px;border:0;background:var(--border);border-radius:20px;overflow:hidden;accent-color:var(--accent)}
+#view-assistant progress::-webkit-progress-bar{background:var(--border)}
+#view-assistant progress::-webkit-progress-value{background:var(--accent);border-radius:20px}
+#view-assistant progress::-moz-progress-bar{background:var(--accent)}
+#view-assistant #bluda-more>div{width:min(340px,calc(100vw - 38px));max-height:min(70dvh,580px);box-sizing:border-box}
+#bluda-more #bluda-budget-form{display:flex;align-items:center;gap:6px}
+#bluda-more #bluda-budget-form button{background:var(--accent-light);color:var(--accent);flex:none}
+#bluda-usage label,#bluda-usage strong+span{font-size:13px}
+#bluda-usage label,#bluda-usage small+strong{margin-top:8px}
+#view-assistant .assistant-reply.bluda-card{
+  --card-ink:var(--accent);display:grid;grid-template-columns:minmax(0,1fr);
+  flex:1;max-width:min(570px,calc(100% - 40px));box-sizing:border-box;
+  gap:12px;padding:18px;background:var(--paper);border:1px solid var(--border);
+  border-radius:20px;box-shadow:0 5px 18px #10243d09;white-space:normal;
+}
+#view-assistant .bluda-card.is-danger{--card-ink:var(--red)}
+.bluda-card-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bluda-card-title{font:700 17px/1.45 var(--body);flex:1 1 135px;color:var(--ink);min-width:0}
+.bluda-state:not(:empty){font-size:12px;font-weight:650;border-radius:30px;background:color-mix(in srgb,var(--card-ink) 10%,transparent);color:var(--card-ink);padding:4px 10px}
+.bluda-scope{font:600 13px/1.6 var(--body);color:var(--ink2)}
+.bluda-description{white-space:pre-wrap;font-size:14px;line-height:1.65;color:var(--ink2)}
+.bluda-changes{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px;margin:0;padding:12px 14px;background:var(--surface-subtle);border-radius:14px;font-size:14px}
+.bluda-changes dt{color:var(--ink2)}
+.bluda-changes dd{margin:0;font-weight:650;text-align:end;white-space:pre-wrap}
+#view-assistant .bluda-card .assistant-answer-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:8px;margin:0;padding-top:12px;border-top:1px solid var(--border)}
+#view-assistant .bluda-card .assistant-answer-actions button{width:100%;min-width:0;min-height:44px;height:auto;border-radius:13px;padding:9px 12px;font:650 14px/1.5 var(--body);cursor:pointer}
+#view-assistant .bluda-card .assistant-answer-actions button:first-child{background:var(--blue-action);color:var(--on-action);border-color:transparent}
+#view-assistant .bluda-card.is-danger .assistant-answer-actions button:first-child{background:var(--red);color:white}
+#view-assistant .bluda-card .assistant-answer-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:520px){
+  #view-assistant .assistant-reply.bluda-card{padding:13px;gap:9px;max-width:calc(100% - 34px);border-radius:16px}
+  #view-assistant .assistant-message:has(.bluda-card){gap:6px}
+  #view-assistant .bluda-card .assistant-answer-actions button{font-size:13px}
+}
+@media(max-height:540px){#view-assistant #bluda-meter{display:none}}
+#view-assistant .assistant-reply.bluda-card .assistant-answer-actions{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr))!important}
+html body #main-app #view-assistant .bluda-card .assistant-answer-actions button:first-child{background:var(--blue-action)!important;border-color:transparent!important;color:var(--on-action)!important}
+html body #main-app #view-assistant .bluda-card.is-danger .assistant-answer-actions button:first-child{background:var(--red)!important;color:white!important}
+@media(max-width:355px){#view-assistant .assistant-reply.bluda-card .assistant-answer-actions{grid-template-columns:1fr!important}}

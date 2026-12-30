@@ -99,3 +99,10 @@ test('daily provider quota is distinguished without exposing identifiers',async(
  const response=await handler({request:req('POST',{consent:true}),env});
  const body=await response.json();assert.equal(body.period,'day');assert.equal(response.status,429);assert.ok(!JSON.stringify(body).includes('Private'));
 });
+test('Groq quota snapshots keep zero remaining and omit absent headers',async()=>{
+ const run=headers=>externalPart({provider:'groq',model:'test'},all,[],null,undefined,async()=>Response.json({choices:[{message:{content:'ok'}}]},{headers}));
+ const response=await run({'x-ratelimit-limit-requests':'500','x-ratelimit-remaining-requests':'0'});
+ assert.deepEqual(response.quota,{total:500,remaining:0,model:'test'});
+ assert.equal((await run({})).quota,undefined);
+ assert.equal((await run({'x-ratelimit-limit-requests':'100'})).quota,undefined);
+});
