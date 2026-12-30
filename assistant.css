@@ -61,8 +61,8 @@
   #assistant-preview:empty { display:none; }
   .assistant-row,.assistant-pending-note { background:var(--paper); border:1px solid var(--border); border-radius:18px; padding:14px; display:grid; gap:8px; min-width:0; }
   .assistant-row-summary { font-size:14px; }
-  .assistant-edit-details summary { min-height:44px; display:flex; align-items:center; cursor:pointer; color:var(--accent); font-size:13px; font-weight:600; }
-  .assistant-edit-details summary:before { content:'+'; margin-right:6px; }
+  #view-assistant .assistant-edit-details summary { display:inline-flex; align-items:center; justify-content:flex-start; gap:6px; width:fit-content; min-height:44px; cursor:pointer; color:var(--accent); font-size:13px; font-weight:600; }
+  .assistant-edit-details summary:before { content:'+'; }
   .assistant-edit-details[open] summary:before { content:'−'; }
   .assistant-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
   .assistant-row-head,.assistant-actions { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
@@ -116,7 +116,7 @@
   #view-assistant .assistant-heading h2 { font-size:19px; }
   #view-assistant #assistant-new { min-height:44px; font-size:14px; color:var(--accent); }
   #assistant-body {gap:10px;}
-  #assistant-body .assistant-conversation { overflow-y:auto; min-height:94px; grid-auto-rows:max-content; scroll-padding:12px; padding:8px; scrollbar-width:thin; }
+  #assistant-body .assistant-conversation { overflow-y:auto; min-height:94px; grid-auto-rows:max-content; scroll-padding:12px 12px 32px; padding:8px 8px 28px; scrollbar-width:thin; }
   .assistant-conversation:has(#assistant-welcome:not([hidden])) { align-content:safe center; }
   #view-assistant .assistant-start { padding:0 0 16px; gap:8px; }
   #view-assistant .assistant-start h3 {font-size:clamp(22px,3vw,30px);line-height:1.45;}
@@ -137,7 +137,7 @@
   #bluda-more > div,.bluda-tools details > div {position:absolute; z-index:7; display:grid; gap:5px; padding:10px; background:var(--paper); box-shadow:0 10px 32px #142c5026; border-radius:18px; border:1px solid var(--border); width:min(270px,80vw); max-height:48dvh; overflow:auto;}
   #bluda-more > div {right:0;top:100%;}
   .bluda-tools details > div { bottom:calc(100% + 6px); left:0; }
-  #bluda-more button,.bluda-tools details button {border:0;background:none;text-align:left;font:550 14px var(--body);color:var(--ink);padding:8px 10px;min-height:44px;cursor:pointer;border-radius:12px;}
+  #bluda-more button,.bluda-tools details button {border:0;background:none;display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left;font:550 14px var(--body);color:var(--ink);padding:8px 10px;min-height:44px;cursor:pointer;border-radius:12px;}
   #bluda-more button:hover,.bluda-tools details button:hover {background:var(--surface-subtle);}
   #view-assistant #assistant-scope-label {max-width:100%;font-size:12px;margin:0 10px;}
   #assistant-scope-label:empty {display:none;}
@@ -154,7 +154,8 @@
   #view-assistant .gemini-result :is(.gemini-two-col,.gemini-weeks){grid-template-columns:1fr;}
   @media(max-width:900px){
     html body #main-app #main-wrap[data-current-view=assistant] { padding-bottom:calc(76px + var(--glass-base,12px))!important; }
-    #view-assistant .assistant-heading {padding:0 4px 3px;gap:6px;}
+    #view-assistant .assistant-heading {padding:0 4px 3px;gap:6px;justify-content:flex-end;}
+    #view-assistant .assistant-heading .assistant-identity {display:none;}
     #view-assistant .assistant-composer {padding:6px 9px 8px;}
     #view-assistant .assistant-examples {gap:6px;}
     #view-assistant .assistant-examples button {padding:6px 10px;font-size:12px;}
@@ -233,7 +234,8 @@ html body #main-app #view-assistant .assistant-composer:focus-within{
 #view-assistant .bluda-card.is-danger{--card-ink:var(--red)}
 .bluda-card-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bluda-card-title{font:700 17px/1.45 var(--body);flex:1 1 135px;color:var(--ink);min-width:0}
-.bluda-state:not(:empty){font-size:12px;font-weight:650;border-radius:30px;background:color-mix(in srgb,var(--card-ink) 10%,transparent);color:var(--card-ink);padding:4px 10px}
+.bluda-state:not(:empty){font-size:12px;font-weight:500;color:var(--ink3);padding:0}
+#view-assistant .bluda-card.is-danger .bluda-state:not(:empty){color:var(--red);font-weight:650}
 .bluda-scope{font:600 13px/1.6 var(--body);color:var(--ink2)}
 .bluda-description{white-space:pre-wrap;font-size:14px;line-height:1.65;color:var(--ink2)}
 .bluda-changes{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px;margin:0;padding:12px 14px;background:var(--surface-subtle);border-radius:14px;font-size:14px}
@@ -251,8 +253,11 @@ html body #main-app #view-assistant .assistant-composer:focus-within{
 }
 @media(max-height:540px){#view-assistant #bluda-meter{display:none}}
 #view-assistant .assistant-reply.bluda-card .assistant-answer-actions{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr))!important}
-html body #main-app #view-assistant .bluda-card .assistant-answer-actions button:first-child{background:var(--blue-action)!important;border-color:transparent!important;color:var(--on-action)!important}
+html body #main-app #view-assistant .bluda-card:not(.is-neutral) .assistant-answer-actions button:first-child{background:var(--blue-action)!important;border-color:transparent!important;color:var(--on-action)!important}
+html body #main-app #view-assistant .bluda-card.is-neutral .assistant-answer-actions button:first-child{background:var(--paper)!important;border-color:var(--border)!important;color:var(--ink)!important}
 html body #main-app #view-assistant .bluda-card.is-danger .assistant-answer-actions button:first-child{background:var(--red)!important;color:var(--on-action)!important}
+#view-assistant .bluda-card .assistant-answer-actions:has(> button:only-child){display:flex!important}
+#view-assistant .bluda-card .assistant-answer-actions:has(> button:only-child) button{width:auto!important;min-width:120px}
 @media(max-width:355px){#view-assistant .assistant-reply.bluda-card .assistant-answer-actions{grid-template-columns:1fr!important}}
 #view-assistant .bluda-selection{min-width:0;max-height:min(28dvh,260px);overflow:auto;border-radius:12px;background:var(--surface-subtle);padding-inline:12px;overscroll-behavior:contain}
 #view-assistant .bluda-selection>:is(div,label){display:flex;align-items:center;gap:10px;min-height:44px;padding-block:6px;color:var(--ink);font:500 14px/1.6 var(--body);overflow-wrap:anywhere}

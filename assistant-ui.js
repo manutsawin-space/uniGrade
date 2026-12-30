@@ -48,7 +48,8 @@ export function mountAssistant(root,host){
  function append(role,text){thread.push({role,text});if(thread.length>60){smartStart=Math.max(0,smartStart-1);thread.shift();turns.firstElementChild?.remove();}const row=message(turns,role,text);updateWelcome();$('assistant-clear').disabled=false;return row;}
  function clearThread(){chat.reset();followup=null;thread=[];turns.replaceChildren();updateWelcome();}
  function revealLatest(){
-   requestAnimationFrame(()=>{const target=!thinking.hidden?thinking:preview.childElementCount?preview:(turns.lastElementChild||history.lastElementChild);target?.scrollIntoView({block:target.offsetHeight>root.querySelector('.assistant-conversation').clientHeight?'start':'nearest',behavior:'instant'});});
+   const scrollToEnd=()=>{const conv=root.querySelector('.assistant-conversation');if(!conv)return;conv.scrollTop=conv.scrollHeight;};
+   requestAnimationFrame(()=>{scrollToEnd();requestAnimationFrame(scrollToEnd);});
  }
  function updateScope(){ $('assistant-scope-label').textContent=scope.value?scope.selectedOptions[0]?.textContent||'':''; }
  function reply(text){return append('assistant',text);}

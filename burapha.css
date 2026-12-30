@@ -652,8 +652,7 @@
   .hide-grades .record-value,
   .hide-grades .record-target-val,
   .hide-grades .record-bar,
-  .hide-grades .record-target-msg,
-  .hide-grades .reg-grade-cell { visibility: hidden; }
+  .hide-grades .record-target-msg { visibility: hidden; }
 
   /* Institutional Panel Shell */
   .reg-panel {
