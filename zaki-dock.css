@@ -7,13 +7,13 @@
     opacity:0!important; visibility:hidden!important; transition:none!important;
     width:min(calc(100% - 28px),470px); max-width:470px; margin:0 auto;
     --lg-font:var(--body); --lg-fg:var(--ink); --lg-accent:var(--accent);
-    --lg-ring:var(--accent); --lg-fill:rgba(247,249,253,.8);
+    --lg-ring:var(--accent); --lg-fill:var(--dock-fill);
   }
   #main-app .dock-container[data-dock-mode=enhanced] > #zaki-mobile-dock[data-ready] {
     pointer-events:auto!important; position:relative; bottom:auto; left:auto; transform:none; opacity:1!important; visibility:visible!important;
     width:100%; max-width:470px;
   }
-  [data-theme=dark] #zaki-mobile-dock { --lg-fill:rgba(22,26,33,.82); }
+  [data-theme=dark] #zaki-mobile-dock { --lg-fill:var(--dock-fill); }
   #zaki-mobile-dock .unigrade-zaki-nav {
     display:grid; width:100%; --lg-item-w:0px; --lg-item-h:54px; --lg-pill-grow:4px;
     font-family:var(--body); font-size:11px; font-weight:600; line-height:1.25;

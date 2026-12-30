@@ -33,7 +33,7 @@ test('render failure is visible and retry recovers without writing data',()=>{
   broken=false;el('workspace-retry').click();assert.equal(banner.hidden,true);assert.equal(retries,2);assert.equal(writes,0);
 });
 test('final shell uses matching versions of each changed runtime file',()=>{
-  for(const asset of ['desktop-settings.css?v=3','assistant.css?v=13','burapha.css?v=47','interaction.css?v=12','app.js?v=pwa-studio-100','access.css?v=7','motion.css?v=6','press-feedback.js?v=3','zaki-dock.css?v=4','zaki-dock.js?v=5']){
+  for(const asset of ['desktop-settings.css?v=4','assistant.css?v=14','burapha.css?v=48','interaction.css?v=13','app.js?v=pwa-studio-101','access.css?v=8','motion.css?v=7','press-feedback.js?v=3','zaki-dock.css?v=5','zaki-dock.js?v=6']){
     assert.ok(html.includes(asset));assert.ok(shell.includes('./'+asset));
   }
 });
@@ -85,8 +85,8 @@ test('launch uses theme-aware isolated brand geometry and accessible recovery',(
   assert.match(html,/<svg viewBox="235 255 790 790"[\s\S]*?class="launch-u"[\s\S]*?clip-path="url\(#launch-wave-clip\)"/);
   assert.match(html,/id="launch-status" role="status" class="sr-only"/);
   assert.doesNotMatch(html,/กำลังเปิดระบบ UniGrade/);
-  assert.match(access,/html body #launch-screen\s*\{\s*background:#fff!important/);
-  assert.match(access,/html\[data-theme="dark"\] body #launch-screen\s*\{\s*background:#000!important/);
+  assert.match(access,/html body #launch-screen\s*\{\s*background:var\(--launch-background\)!important/);
+  assert.match(fs.readFileSync("design-system.css","utf8"),/--launch-background:#000/);
   assert.match(access,/\.launch-wave-flow\s*\{[^}]*animation:launch-wave-flow/);
   assert.match(access,/@media \(prefers-reduced-motion:reduce\)\s*\{[\s\S]*?\.launch-wave-flow\s*\{ animation:none!important/);
   assert.match(source,/launch-status'\)\.classList\.remove\('sr-only'\)/);
@@ -100,7 +100,7 @@ test('login preserves authentication IDs and keeps legal links outside the card'
 
 test('motion covers semantic controls, native fields, switches and dynamic forms without touching the glass dock',()=>{
   const motion=fs.readFileSync('motion.css','utf8'), press=fs.readFileSync('press-feedback.js','utf8');
-  assert.ok(html.indexOf('motion.css?v=6')>html.indexOf('interaction.css?v=12'));
+  assert.ok(html.indexOf('motion.css?v=7')>html.indexOf('interaction.css?v=13'));
   for(const name of ['button','a[href]','summary','select','textarea','input:not([type=hidden])','[contenteditable=true]','[role=tab]','[role=switch]','[role=checkbox]','[role=radio]','[role=menuitem]','[role=option]'])assert.ok(motion.includes(name),name);
   assert.match(motion,/input\[role=switch\]::after\s*\{\s*transition:left/);
   assert.match(motion,/prefers-reduced-motion:reduce[\s\S]*?transition:none!important; scale:none!important/);
@@ -202,6 +202,6 @@ test('login disclosures remain reachable above login, with a compact default sig
   assert.ok(loginZ<modalZ);
   assert.match(source,/if \(offline\) document.getElementById\('access-other-methods'\).open = true/);
   assert.match(access,/prefers-reduced-motion:no-preference[\s\S]*?animation:access-panel-in/);
-  assert.match(motion,/scale:\.94/);
+  assert.match(motion,/scale:\.98/);
 });
 

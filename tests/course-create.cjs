@@ -7,7 +7,7 @@ const fields={course:field('Mock course'),credits:field('3'),mode:field(''),regC
 const controls=new Map();
 const form={id:'fast-course',elements:fields,hidden:false,isConnected:true,dataset:{},reportValidity:()=>true,querySelector:s=>{if(!controls.has(s))controls.set(s,{textContent:''});return controls.get(s);}};
 const toggle={setAttribute(){},focus(){focused++}};
-const ctx=vm.createContext({ENTRY_GRADES:['A','B+','B'],currentView:'dashboard',dataKey:()=> 'guest',getTerm:()=>term,draftFormState:()=> 'baseline',workspaceFormDirty:()=>false,discardWorkspaceForm:f=>{f.hidden=true;discarded++;},normalizeSubject:s=>s,newCourseCategories:()=>[],safeText:x=>x.trim(),saveData:()=>saved,bustCache(){},toast(){},renderApp(){rendered++},showConfirm(){},document:{documentElement:{classList:{contains:()=>false}},getElementById:()=>toggle},window:{startSubjectDraft:seed=>{advanced=seed;}},form,toggle,term});
+const ctx=vm.createContext({ENTRY_GRADES:['A','B+','B'],UI_ICONS:{plus:''},currentView:'dashboard',dataKey:()=> 'guest',getTerm:()=>term,draftFormState:()=> 'baseline',workspaceFormDirty:()=>false,discardWorkspaceForm:f=>{f.hidden=true;discarded++;},normalizeSubject:s=>s,newCourseCategories:()=>[],safeText:x=>x.trim(),saveData:()=>saved,bustCache(){},toast(){},renderApp(){rendered++},showConfirm(){},document:{documentElement:{classList:{contains:()=>false}},getElementById:()=>toggle},window:{startSubjectDraft:seed=>{advanced=seed;}},form,toggle,term});
 vm.runInContext(code,ctx);
 const run=x=>vm.runInContext(x,ctx);
 assert.match(run("courseCreateForm('directory-course-form',true,false)"),/data-course-advanced/);
@@ -20,3 +20,4 @@ form.hidden=false;form.id='directory-course-form';bind('subjects');submit();asse
 fields.regCode.value='654321';submit();assert.equal(term.subjects.length,2);
 form.hidden=false;fields.regCode.value='777777';controls.get('[data-course-advanced]').onclick();assert.equal(advanced.regCode,'777777');assert.equal(term.subjects.length,2);
 console.log('5 shared course creation checks passed');
+

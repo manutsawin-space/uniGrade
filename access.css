@@ -1,12 +1,12 @@
 /* Auth and launch surfaces. Keep the existing authentication controls and shared theme. */
 @media screen {
   html body #launch-screen {
-    background:#fff!important; color:#101114!important; gap:0;
-    --launch-wave:#008d86; --launch-flow:#00c4af;
+    background:var(--launch-background)!important; color:var(--launch-ink)!important; gap:0;
+
   }
   html[data-theme="dark"] body #launch-screen {
-    background:#000!important; color:#fff!important;
-    --launch-wave:#008e80; --launch-flow:#00efd3;
+    background:var(--launch-background)!important; color:var(--launch-ink)!important;
+
   }
   #launch-screen > .launch-mark {
     width:clamp(84px,22vw,112px); height:clamp(84px,22vw,112px);

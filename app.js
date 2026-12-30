@@ -1,6 +1,6 @@
 import {createDesktopSettings} from './desktop-settings.js';
 import {normalizeAssistantHistory, normalizeNav, NAV_PAGES, DEFAULT_NAV, buildSmartChanges} from './smart-input.js';
-import {mountAssistant} from './assistant-ui.js?v=4';
+import {mountAssistant} from './assistant-ui.js?v=5';
 import { createDraftStore } from './draft-recovery.js';
 import { buildGpaPlans } from './gpa-planner.js';
 import { SHARE_ID, SHARE_COLLECTION, SHARE_LIFETIME_MS, createGradeShareId, normalizeGradeReport } from './grade-share.js';
@@ -333,7 +333,7 @@ window.openModal = (id) => {
   const trigger = document.activeElement;
   if (['pdf-export-modal','share-modal','backup-export-modal'].includes(id)) {
     const back = modal.querySelector('.screen-back');
-    if (back) back.textContent = (activeModal?.id==='settings-data-page'||desktopSettings?.current==='settings-data-page') ? '← ข้อมูลการเรียน' : '← กลับ';
+    if (back) back.innerHTML = UI_ICONS.chevron.replace('class="ui-icon"','class="ui-icon back-chevron"')+((activeModal?.id==='settings-data-page'||desktopSettings?.current==='settings-data-page') ? ' ข้อมูลการเรียน' : ' กลับ');
   }
   if (id === 'settings-gemini-history') {
     document.getElementById('gemini-history-back').textContent = currentView==='assistant'?'บลูด้า':'ช่วยเหลือ';
@@ -456,7 +456,7 @@ const checkPerfectScore = (score, maxScore) => {
 
 // Console easter egg
 console.log('%c Unigrade', 'font-size:24px;font-weight:800;color:#5856d6;');
-console.log('%cสร้างด้วยความรักเพื่อนักศึกษาไทย', 'font-size:13px;color:#636366;');
+console.log('%cสร้างด้วยความรักเพื่อนิสิตไทย', 'font-size:13px;color:#636366;');
 
 // SVG icon presets for modals
 const MODAL_ICONS = {
@@ -890,7 +890,7 @@ const signInGoogle = async () => {
     if (activeModal?.id === 'settings-account-page') closeModal(activeModal.id);
     loginFeedback();
     authTransition=false;handleAuthUser(result.user);
-    toast('ข้อมูล Guest ยังคงเก็บแยกไว้ เลือกนำเข้าได้จากหน้าตั้งค่า');
+    toast('ข้อมูลผู้เยี่ยมชม ยังคงเก็บแยกไว้ เลือกนำเข้าได้จากหน้าตั้งค่า');
   } catch(e) {
     loginFeedback(getAuthErrorMessage(e),true);
   } finally {
@@ -957,7 +957,7 @@ const renderProfile = (user) => {
   const syncSection = document.getElementById('local-sync-section');
   if (syncSection) syncSection.style.display = isGuest ? 'block' : 'none';
   document.getElementById('btn-sync-retry').hidden = isGuest;
-  document.getElementById('settings-account-name').textContent = isGuest ? 'ใช้งานแบบ Guest' : (user?.email || name);
+  document.getElementById('settings-account-name').textContent = isGuest ? 'ใช้งานแบบผู้เยี่ยมชม' : (user?.email || name);
 
   updatePinUI();
 };
@@ -1412,7 +1412,7 @@ const placeDashboardActions = () => {
   else if (showInHeading) pageHeading.append(actions);
   else anchor.after(actions);
 };
-const mobileTitles = {assistant:'Assistant',dashboard:'UniGrade', subjects:'รายวิชา', targets:'เป้าหมาย', analytics:'วิเคราะห์', calendar:'ปฏิทิน', settings:'ตั้งค่า', subject:'รายละเอียดวิชา'};
+const mobileTitles = {assistant:'บลูด้า',dashboard:'UniGrade', subjects:'รายวิชา', targets:'เป้าหมาย', analytics:'วิเคราะห์', calendar:'ปฏิทิน', settings:'ตั้งค่า', subject:'รายละเอียดวิชา'};
 const placeTermSelector = () => {
   const nav = document.getElementById('top-nav');
   nav.dataset.screen = currentView;
@@ -1445,6 +1445,7 @@ const switchView = (view, subjId = null, fromHistory = false) => {
     return;
   }
   const previousView={view:currentView,subject:currentSubjId,owner:dataKey()};
+  if (['assistant','settings'].includes(view) && !['assistant','settings'].includes(currentView)) switchView.mobileReturn = {...previousView,term:currentTermId};
   const changedView = currentView !== view || (view === 'subject' && subjId !== null && currentSubjId !== subjId);
   if (changedView && (scoreEditorVisible() || workspaceFormDirty(openWorkspaceForm()))) {
     confirmWorkspaceLeave(() => switchView(view,subjId,fromHistory)); return;
@@ -1474,13 +1475,13 @@ const switchView = (view, subjId = null, fromHistory = false) => {
   document.getElementById('main-wrap').dataset.currentView = view;
   placeTermSelector();
   const pageCopy = {
-    assistant: ['Assistant', 'เพิ่มวิชาและคะแนนด้วยข้อความ'],
+    assistant: ['บลูด้า', 'ถามและจัดการการเรียนผ่านแชต'],
     dashboard: ['ภาพรวมการเรียน', ''],
     subjects: ['รายวิชา', ''],
     calendar: ['ปฏิทินการเรียน', new Intl.DateTimeFormat('th-TH', {month:'long', year:'numeric', timeZone:'Asia/Bangkok'}).format()],
     subject: [subjectDraft ? 'เพิ่มรายวิชา' : 'รายละเอียดวิชา', subjectDraft ? 'บันทึกได้ทั้งเกรดรวมและคะแนนย่อย' : ''],
     targets: ['เป้าหมาย GPA', 'วางแผนเกรดของเทอมที่เลือก'],
-    analytics: ['วิเคราะห์ผลการเรียน', 'เปรียบเทียบผลการเรียนระหว่างภาคเรียน'],
+    analytics: ['วิเคราะห์ผลการเรียน', 'เปรียบเทียบผลการเรียนระหว่างเทอม'],
     settings: ['ตั้งค่า', 'บัญชี ข้อมูลการเรียน และการใช้งานแอป']
   }[view];
   if (pageCopy) {
@@ -1533,6 +1534,12 @@ const switchView = (view, subjId = null, fromHistory = false) => {
   }
 };
 window.switchView = switchView;
+window.returnToWorkspace = () => {
+  const previous = switchView.mobileReturn;
+  const valid = previous?.owner===dataKey() && previous.term===currentTermId && !['assistant','settings'].includes(previous.view);
+  if(valid && previous.view==='subject' && !getSubjects().some(s=>s.id===previous.subject)) return switchView('subjects');
+  switchView(valid?previous.view:'dashboard',valid&&previous.view==='subject'?previous.subject:null);
+};
 const restoreRoute = () => {
   if(!isAppStarted||location.hash.startsWith('#s='))return;
   const route=new URLSearchParams(location.hash.slice(1));
@@ -1797,7 +1804,7 @@ const renderApp = () => {
       const credits = term.subjects.reduce((total, subject) => total + Number(subject.credits || 0), 0);
       description.textContent = `${termDescription(term)} · ${term.subjects.length} วิชา · ${credits} หน่วยกิต`;
     }
-    if (currentView === 'analytics') description.textContent = 'เปรียบเทียบผลการเรียนระหว่างภาคเรียน';
+    if (currentView === 'analytics') description.textContent = 'เปรียบเทียบผลการเรียนระหว่างเทอม';
     if (currentView === 'settings') description.textContent = 'บัญชี ข้อมูลการเรียน และการใช้งานแอป';
   
     // Update hide grades UI
@@ -1876,7 +1883,7 @@ const renderSchedule = d => {
     return `<a class="dashboard-deadline" href="${escapeHTML(appData.calendar.sourceUrl)}" target="_blank" rel="noopener noreferrer">${dateBadge(d.start)}<span class="deadline-detail"><strong>${escapeHTML(d.title)}</strong><small>${escapeHTML(regScheduleLabel(d))}</small></span>${UI_ICONS.chevron}</a>`;
   }
   const date = d.dl + 'T00:00:00+07:00';
-  return `<div class="entry-row"><button class="dashboard-deadline" type="button" onclick="window.switchView('subject', ${Number(d.sId)})">${dateBadge(date)}<span class="deadline-detail"><strong>${escapeHTML(d.item)}</strong><small>${escapeHTML(d.subj)}</small></span><span class="deadline-desktop-date">${dateLabel(date)}</span>${UI_ICONS.chevron}</button>
+  return `<div class="entry-row"><button class="dashboard-deadline" type="button" onclick="window.switchView('subject', ${Number(d.sId)})">${dateBadge(date)}<span class="deadline-detail"><strong>${escapeHTML(d.item)}</strong><small>${escapeHTML(d.subj)}</small></span><span class="deadline-desktop-date">${dateLabel(date)}</span></button>
     <button type="button" class="entry-action" data-entry-subject="${Number(d.sId)}" data-category="${Number(d.categoryId)}" data-item="${Number(d.itemId)}" aria-label="แก้ไข ${escapeHTML(d.item)} วิชา ${escapeHTML(d.subj)}">แก้ไข</button></div>`;
 };
 
@@ -1912,7 +1919,7 @@ const bindCourseCreate = ({form,toggle,view,term,owner,values={},baseline,onSave
   const active=()=>currentView===view&&dataKey()===owner&&getTerm()===term&&form.isConnected;
   const setOpen=(open,focus=true)=>{
     form.hidden=!open;
-    if(toggle){toggle.setAttribute('aria-controls',form.id);toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'ปิดฟอร์ม':'＋ เพิ่มวิชา';}
+    if(toggle){toggle.setAttribute('aria-controls',form.id);toggle.setAttribute('aria-expanded',String(open));toggle.innerHTML=open?'ปิดฟอร์ม':UI_ICONS.plus+' เพิ่มวิชา';}
     if(focus)(open?f.course:toggle)?.focus({preventScroll:true});
   };
   for(const key of ['course','credits','mode','regCode'])if(values[key]!=null)f[key].value=values[key];
@@ -2060,7 +2067,7 @@ const renderDashboard = () => {
         <div class="workspace-start-actions"><button class="btn btn-accent" id="toggle-course" type="button" aria-controls="fast-course" aria-expanded="${adding}">เพิ่มวิชา</button><button class="btn btn-outline" type="button" onclick="updateRegNow()" data-reg-update>นำเข้าจาก BUU REG</button></div>
         <small class="welcome-offline" ${navigator.onLine ? 'hidden' : ''}>ออฟไลน์อยู่ กรอกวิชาเองได้ทันที</small></div>
       </div>` : gradesHidden ? privacyNotice : `<div class="record-cell record-primary">
-        <span class="record-label">GPA ภาคเรียนนี้</span>
+        <span class="record-label">GPA เทอมนี้</span>
         <strong class="record-value grade-letter">${termR.gpa === null ? '–' : termR.gpa.toFixed(2)}</strong>
         ${termR.gpa !== null && goal > 0 ? `<div class="record-bar" aria-hidden="true"><span style="width:${pct.toFixed(1)}%"></span></div><small class="record-sub">${termR.gpa >= goal ? (remainingCount ? "ถึงเป้าตอนนี้" : "ถึงเป้าหมายแล้ว") : "อีก " + (goal - termR.gpa).toFixed(2) + " ถึงเป้า"}</small>` : `<small class="record-sub">${subjects.length ? 'ยังไม่มีเกรด' : 'ยังไม่มีรายวิชาในภาคเรียนนี้'}</small>`}
       </div>
@@ -2083,7 +2090,7 @@ const renderDashboard = () => {
       </div>`}
     </section>
 
-    <section class="reg-panel ledger-main" aria-label="ตารางรายวิชาภาคเรียนปัจจุบัน">
+    <section class="reg-panel ledger-main" aria-label="ตารางรายวิชาเทอมปัจจุบัน">
       ${overdueCount ? `<button type="button" class="next-deadline is-overdue" id="next-deadline"><span>เลยกำหนด</span><strong>มีงานค้าง ${overdueCount} รายการ</strong>${UI_ICONS.chevron}</button>` : schedules.length ? `<button type="button" class="next-deadline" id="next-deadline">
         <span>ใกล้ถึง · ${dateLabel(schedules[0].dl ? schedules[0].dl+'T00:00:00+07:00' : schedules[0].start)}</span>
         <strong>${escapeHTML(schedules[0].item || schedules[0].title)}</strong>${UI_ICONS.chevron}
@@ -2131,10 +2138,10 @@ const renderDashboard = () => {
       <section class="reg-panel ledger-agenda ${schedules.length ? "" : "agenda-clear"}">
         <div class="reg-panel-head">
           <h2>กำหนดการสำคัญ</h2>
-          <div class="agenda-head-actions">${subjects.length ? '<button type="button" class="text-link" id="plan-from-dashboard">＋ เพิ่มงาน</button>' : ''}<button type="button" class="text-link" id="btn-open-study-calendar" onclick="switchView('calendar')">ทั้งหมด ${UI_ICONS.chevron}</button></div>
+          <div class="agenda-head-actions">${subjects.length ? `<button type="button" class="text-link" id="plan-from-dashboard">${UI_ICONS.plus} เพิ่มงาน</button>` : ''}<button type="button" class="text-link" id="btn-open-study-calendar" onclick="switchView('calendar')">ทั้งหมด ${UI_ICONS.chevron}</button></div>
         </div>
         <div class="reg-agenda-body">
-          ${overdueCount ? `<button class="btn btn-outline" type="button" id="show-overdue" >มีงานเลยกำหนด ${overdueCount} รายการ</button>` : ''}
+          ${overdueCount ? `<button class="btn btn-outline" type="button" id="show-overdue">มีงานเลยกำหนด ${overdueCount} รายการ ${UI_ICONS.chevron}</button>` : ''}
           ${schedules.length ? schedules.slice(0,3).map(renderSchedule).join('') : '<p class="ledger-none">ยังไม่มีกำหนดการเร็ว ๆ นี้</p>'}
         </div>
         <div class="reg-panel-foot">
@@ -2148,7 +2155,7 @@ const renderDashboard = () => {
           <button class="text-link" type="button" onclick="switchView('analytics')">รายงานผล ${UI_ICONS.chevron}</button>
         </div>
         <div class="history-chart"><canvas id="chart-dashboard-trend" role="img" aria-label="แนวโน้ม GPA รายเทอม"></canvas></div>
-        <details class="workspace-trend-values grade-letter"><summary>ตารางตัวเลข GPA รายภาคเรียน</summary><table><thead><tr><th scope="col">ภาคเรียน</th><th scope="col">GPA</th></tr></thead><tbody></tbody></table></details>
+        <details class="workspace-trend-values grade-letter"><summary>ตารางตัวเลข GPA รายเทอม</summary><table><thead><tr><th scope="col">เทอม</th><th scope="col">GPA</th></tr></thead><tbody></tbody></table></details>
       </section>
 
       <button type="button" class="reg-advisor study-link" onclick="openGeminiCoach('term')" ${!subjects.length?'hidden':''}>
@@ -2162,7 +2169,7 @@ const renderDashboard = () => {
       <summary aria-controls="howto-content">
         <div class="howto-head">
           <span class="howto-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.3-3 4"/><path d="M12 17h.01"/></svg></span>
-          <span><h2>วิธีใช้งาน</h2></span>
+          <h2>วิธีใช้งาน</h2>
         </div>
         <span class="howto-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span>
       </summary>
@@ -2369,7 +2376,7 @@ const renderStudyCalendar = () => {
       const hasEvent=events.some(e=>onDay(e,d));
       return `<button type="button" data-date="${d}" aria-label="${i+1} ${label}${hasEvent?' มีรายการ':''}" aria-pressed="${day===d}" class="${hasEvent?'has-event':''}" ${d===today?'aria-current="date"':''}>${i+1}</button>`;
     });
-    board.innerHTML = `<div class="month-bar"><button data-step="-1" aria-label="เดือนก่อน">‹</button><strong>${label}</strong><button data-step="1" aria-label="เดือนถัดไป">›</button></div>
+    board.innerHTML = `<div class="month-bar"><button type="button" data-step="-1" aria-label="เดือนก่อน">‹</button><strong>${label}</strong><button type="button" data-step="1" aria-label="เดือนถัดไป">›</button></div>
       <div class="month-days">${['อา','จ','อ','พ','พฤ','ศ','ส'].map(n=>'<span>'+n+'</span>').join('')}${'<i></i>'.repeat(first.getDay())}${days.join('')}</div>
       <div class="calendar-date-tools">
         <button type="button" class="text-link" data-reset>วันนี้</button>
@@ -2386,8 +2393,8 @@ const renderStudyCalendar = () => {
     plannerTerm = term.id; plannerOwner = owner;
     planner.innerHTML = courses.length ? `
       <div class="planner-actions">
-        <button class="btn btn-accent" type="button" data-plan="assignment">＋ เพิ่มงาน</button>
-        <button class="btn btn-outline" type="button" data-plan="midterm">＋ เพิ่มวันสอบ</button>
+        <button class="btn btn-accent" type="button" data-plan="assignment">${UI_ICONS.plus} เพิ่มงาน</button>
+        <button class="btn btn-outline" type="button" data-plan="midterm">${UI_ICONS.plus} เพิ่มวันสอบ</button>
       </div>
       <form hidden>
         <input type="hidden" name="editing" value="">
@@ -2397,7 +2404,7 @@ const renderStudyCalendar = () => {
         <label>ชื่อรายการ<input name="title" required maxlength="120" placeholder="เช่น ส่งรายงาน"></label>
         <label>วันที่<input type="date" required name="date" min="1900-01-01" max="9999-12-31" value="${selected}"></label>
         <small data-task-form-help>เพิ่มเป็นรายการรอคะแนน น้ำหนัก 0% แก้ไขภายหลังได้</small>
-        <div class="planner-actions"><button class="btn btn-outline" type="button" data-cancel>ยกเลิก</button><button class="btn btn-accent">บันทึก</button></div>
+        <div class="planner-actions"><button class="btn btn-outline" type="button" data-cancel>ยกเลิก</button><button class="btn btn-accent" type="submit">บันทึก</button></div>
       </form>` : '<div class="calendar-start-action"><button class="btn btn-accent" type="button" onclick="openCourseCreate()">เพิ่มวิชาแรก</button><small>เพื่อบันทึกงานและวันสอบ</small></div>';
     const form = planner.querySelector('form');
     if (form) {
@@ -2713,7 +2720,7 @@ const renderSubjectsList = () => {
       <button type="button" data-move="-1" aria-label="เลื่อน ${escapeHTML(s.name)} ขึ้น" ${idx === 0 ? 'disabled' : ''}>↑</button>
       <button type="button" data-move="1" aria-label="เลื่อน ${escapeHTML(s.name)} ลง" ${idx === subjects.length - 1 ? 'disabled' : ''}>↓</button>
     </span>` : '';
-    const reorderStyle = isReorderMode ? 'box-shadow: 0 0 0 2px var(--accent-light); cursor: grab;' : 'cursor: pointer;';
+    const reorderClass = isReorderMode ? (typeof Sortable==='function'?' is-reordering can-drag':' is-reordering') : '';
     const cardTag = isReorderMode ? 'div' : 'button';
     const clickHandler = isReorderMode ? '' : `type="button" onclick="window.switchView('subject', ${s.id})"`;
     const next = deadlines.get(s.id);
@@ -2721,7 +2728,7 @@ const renderSubjectsList = () => {
     const gradeClass = gradesHidden ? '' : `subject-card-${g.letter.replace('+', 'plus')}`;
     const meta = `${s.regCode ? escapeHTML(s.regCode) + ' · ' : ''}${s.credits} หน่วยกิต${gradesHidden ? '' : courseResultStatusHtml(s, r.score, ' · ') || ' · ยังไม่มีเกรด'}`;
     return `
-      <${cardTag} class="bento-card col-4 hoverable subject-card ${gradeClass}" data-id="${s.id}" style="animation-delay: ${Math.min(idx,5)*0.025}s; ${reorderStyle}" ${clickHandler}>
+      <${cardTag} class="bento-card col-4 hoverable subject-card ${gradeClass}${reorderClass}" data-id="${s.id}" style="animation-delay: ${Math.min(idx,5)*0.025}s;" ${clickHandler}>
         ${courseIcon(idx)}
         <span class="subject-list-copy">
           <span class="title-md subject-card-name">${escapeHTML(s.name)}</span>
@@ -4310,10 +4317,10 @@ document.getElementById('backup-upload')?.addEventListener('change',async e=>{
   }
 });
 document.getElementById('btn-import-guest')?.addEventListener('click',()=>{
-  if(storageGet('guest_mode')==='true'){toast('เข้าสู่ระบบ Google ก่อนนำเข้าข้อมูล Guest',true);return;}
-  try{const raw=storageGet('st_data:guest');if(!raw){toast('ไม่มีข้อมูล Guest ในเครื่องนี้');return;}const data=normalizeAppData(JSON.parse(raw));
-    previewBackupImport(data,'ตรวจข้อมูล Guest ก่อนนำเข้า');
-  }catch{toast('ข้อมูล Guest อ่านไม่ได้',true);}
+  if(storageGet('guest_mode')==='true'){toast('เข้าสู่ระบบ Google ก่อนนำเข้าข้อมูลผู้เยี่ยมชม',true);return;}
+  try{const raw=storageGet('st_data:guest');if(!raw){toast('ไม่มีข้อมูลผู้เยี่ยมชม ในเครื่องนี้');return;}const data=normalizeAppData(JSON.parse(raw));
+    previewBackupImport(data,'ตรวจข้อมูลผู้เยี่ยมชม ก่อนนำเข้า');
+  }catch{toast('ข้อมูลผู้เยี่ยมชม อ่านไม่ได้',true);}
 });
 document.getElementById('btn-recovery')?.addEventListener('click',()=>{
   const key=dataKey(),raw=key&&storageGet(key+':recovery');if(!raw){toast('ยังไม่มีสำเนาก่อนการนำเข้าหรือแก้ข้อมูลขัดแย้ง');return;}
@@ -4664,11 +4671,12 @@ const updateSharePreview = () => {
   document.getElementById('share-contents').hidden = !report;
   document.getElementById('share-contents-table').innerHTML = report ? gradeShareTable(report) : '';
 };
+const shareRevoking = new Set();
 const renderShareRecent = () => {
   const recent = recentShareRecords(shareUid());
   document.getElementById('share-recent-panel').hidden = !recent.length;
   document.getElementById('share-recent').innerHTML = recent.map(item =>
-    `<div class="share-recent-row"><span><strong>${escapeHTML(item.term)}</strong><small>${escapeHTML(new Date(item.at).toLocaleDateString('th-TH',{day:'numeric', month:'short'}))} · ${item.hidden ? 'ซ่อนเกรด' : 'แสดงเกรด'}</small></span><button type="button" class="btn btn-outline" data-revoke-share="${item.id}">ยกเลิกลิงก์</button></div>`
+    `<div class="share-recent-row"><span><strong>${escapeHTML(item.term)}</strong><small>${escapeHTML(new Date(item.at).toLocaleDateString('th-TH',{day:'numeric', month:'short'}))} · ${item.hidden ? 'ซ่อนเกรด' : 'แสดงเกรด'}</small></span><button type="button" class="btn btn-outline" data-revoke-share="${item.id}" aria-label="ยกเลิกลิงก์แชร์ ${escapeHTML(item.term)}" ${shareRevoking.has(shareUid()+':'+item.id)?'disabled aria-busy="true"':''}>${shareRevoking.has(shareUid()+':'+item.id)?'กำลังยกเลิก…':'ยกเลิกลิงก์'}</button></div>`
   ).join('');
 };
 document.getElementById('btn-share').addEventListener('click', () => {
@@ -4736,19 +4744,25 @@ document.getElementById('btn-copy-share').addEventListener('click', async () => 
   }
 });
 document.getElementById('share-recent').addEventListener('click', event => {
-  const id = event.target.closest('button')?.dataset.revokeShare;
+  const button=event.target.closest('button[data-revoke-share]');
+  const id = button?.dataset.revokeShare;
   const uid = shareUid();
-  if (!uid || !SHARE_ID.test(id || '')) return;
+  const key=uid+':'+id;
+  if (!uid || !SHARE_ID.test(id || '') || shareRevoking.has(key)) return;
   if (!navigator.onLine) { shareFeedback.textContent = 'เชื่อมต่ออินเทอร์เน็ตเพื่อยกเลิกลิงก์'; return; }
   showConfirm('ยกเลิกลิงก์แชร์', 'ลิงก์นี้จะเปิดดูรายงานไม่ได้หลังยืนยัน', 'warn', async () => {
-    if (shareUid() !== uid) return;
+    if (shareUid() !== uid || shareRevoking.has(key)) return;
+    shareRevoking.add(key);
+    button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='กำลังยกเลิก…';
+    shareFeedback.textContent='กำลังยกเลิกลิงก์…';
     try {
       await deleteDoc(doc(db, SHARE_COLLECTION, id));
       storageSet(shareCacheKey(uid), JSON.stringify(recentShareRecords(uid).filter(item => item.id !== id)));
+      if (shareUid()!==uid) return;
       if (shareLinkInput.value === shareUrl(id)) { shareResult.hidden = true; shareLinkInput.value = ''; }
-      renderShareRecent();
       shareFeedback.textContent = 'ยกเลิกลิงก์แล้ว';
-    } catch { shareFeedback.textContent = 'ยกเลิกลิงก์ไม่สำเร็จ กรุณาลองใหม่'; }
+    } catch { if(shareUid()===uid)shareFeedback.textContent = 'ยกเลิกลิงก์ไม่สำเร็จ กรุณาลองใหม่'; }
+    finally {shareRevoking.delete(key);if(shareUid()===uid)renderShareRecent();}
   });
 });
 
@@ -5753,7 +5767,7 @@ const assistantUI=mountAssistant(document.getElementById('view-assistant'),{
     try{const entry=createAiHistoryEntry(payload,context);await historyFor(owner,list=>addAiHistoryEntry(list,entry));return true;}catch{return false;}
   },
   context:assistantContext,owner:()=>dataKey()===dataOwner?dataOwner:null,subjects:()=>dataKey()===dataOwner?getSubjects():[],read:assistantRead,navigate:assistantNavigate,commit:assistantCommit,undo:assistantUndo,
-  clearHistory:done=>{const owner=dataKey();showConfirm('ล้างประวัติ Assistant?','ลบเฉพาะประวัติข้อความ ไม่ลบรายวิชาหรือคะแนน','warn',()=>{
+  clearHistory:done=>{const owner=dataKey();showConfirm('ล้างประวัติบลูด้า?','ลบเฉพาะประวัติข้อความ ไม่ลบรายวิชาหรือคะแนน','warn',()=>{
     if(!dataKey()||dataKey()!==owner||dataKey()!==dataOwner||document.documentElement.classList.contains('hide-grades'))return;
     const previous=appData.assistantHistory;appData.assistantHistory=[];
     if(!saveData({requireLocal:true})){appData.assistantHistory=previous;toast('ล้างประวัติไม่ได้',true);return;}
@@ -5763,7 +5777,7 @@ const assistantUI=mountAssistant(document.getElementById('view-assistant'),{
 window.openAssistant=(id=null)=>confirmWorkspaceLeave(()=>{while(activeModal)closeModal(activeModal.id);switchView('assistant');assistantUI.seed('',id);});
 window.openAssistantFromScore=()=>{const id=currentCourse(scoreEditing)?.id;window.openAssistant(id);};
 
-const navNames={dashboard:'ภาพรวม',subjects:'รายวิชา',assistant:'Assistant',targets:'เป้าหมาย',analytics:'วิเคราะห์',calendar:'ปฏิทิน',settings:'ตั้งค่า'};
+const navNames={dashboard:'ภาพรวม',subjects:'รายวิชา',assistant:'บลูด้า',targets:'เป้าหมาย',analytics:'วิเคราะห์',calendar:'ปฏิทิน',settings:'ตั้งค่า'};
 let appliedNav='', navDraft=[], navDraftOwner=null;
 const applyMobileNav=()=>{
   const selected=normalizeNav(appData.mobileNav), signature=selected.join(',');

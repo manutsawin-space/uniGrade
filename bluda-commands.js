@@ -48,7 +48,7 @@ export function createCommands({context,choices,exit,respond,host,saved,undoLast
  function report(detail=''){
    const field=node('textarea');field.rows=4;field.maxLength=800;field.value=detail.slice(0,800);
    field.placeholder='เช่น เปิดปฏิทินแล้ววันสอบไม่แสดง';
-   field.setAttribute('aria-label','อธิบายปัญหาที่พบ');
+   const label=node('label','อธิบายปัญหาที่พบ');label.className='bluda-report-label';label.append(field);field.autocomplete='off';
    const bar=choices('ตรวจข้อความก่อนเปิด GitHub Issues ข้อความจะปรากฏต่อสาธารณะเมื่อคุณกดส่งที่ GitHub โปรดลบข้อมูลส่วนตัวออกก่อน',[
      ['เปิดร่างใน GitHub',()=>{
        const body=field.value.trim();
@@ -59,7 +59,7 @@ export function createCommands({context,choices,exit,respond,host,saved,undoLast
        respond('ตรวจรายละเอียดและกดส่งใน GitHub ได้เลย บลูด้ายังไม่ได้ส่งรายงาน');
      }],['ยกเลิก',exit]
    ],{title:'รายงานปัญหาแอป',state:'รอตรวจสอบ'});
-   bar.before(field);field.focus({preventScroll:true});scroll();
+   bar.before(label);field.focus({preventScroll:true});scroll();
  }
  function bulk(scope=''){
    const c=context(), terms=JSON.parse(c.signature).terms;

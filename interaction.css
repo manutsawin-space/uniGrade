@@ -659,3 +659,60 @@
 #main-app #view-calendar .study-calendar-filters [aria-pressed=true]{background:var(--accent-light);color:var(--accent);border-color:var(--accent)}
 #main-app #view-subject:has(#inline-score-editor:not([hidden])) #btn-add-score-direct{display:none!important}
 @media(min-width:901px){#main-app .analytics-hero .analytics-report-actions{justify-content:flex-end}#main-app #view-calendar .buu-actions .btn{flex:0 1 auto}}
+
+/* Audit follow-up: compact, semantic controls and mobile secondary-route header. */
+#mobile-workspace-back { display:none; }
+.settings-profile-avatar { width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);flex-shrink:0; }
+.settings-profile-copy { overflow:hidden;flex:1;min-width:0; }
+#modal-profile-name { font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+#modal-profile-email { font-size:var(--type-caption);color:var(--ink3);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px; }
+#main-app :is(.grade-letter,.record-value,.record-target-val,.goal-number,.goal-current,.goal-term,.cat-stat-val,.stat-value,.reg-credits,.reg-code,.tag) { font-family:var(--numeric-font);font-variant-numeric:tabular-nums; }
+#main-app .subject-card.is-reordering { cursor:default;box-shadow:0 0 0 2px var(--accent-light); }
+#main-app .subject-card.is-reordering.can-drag { cursor:grab; }
+#main-app .subject-card.is-reordering.can-drag:active { cursor:grabbing; }
+#main-app button.subject-card { cursor:pointer; }
+#main-app #view-dashboard #pending-courses { background:var(--surface-muted);border:1px solid var(--border-strong);border-radius:var(--pill-radius);color:var(--ink2); }
+#main-app #view-dashboard #pending-courses[aria-pressed=true] { background:var(--accent-light)!important;color:var(--accent)!important;border-color:var(--accent); }
+#main-app #view-dashboard #show-overdue { color:var(--red);background:var(--red-light);border-color:var(--red);display:flex;align-items:center;justify-content:space-between;gap:8px; }
+#main-app #view-dashboard #show-overdue[hidden] {display:none!important}
+#main-app .agenda-export { min-height:38px;display:inline-flex;align-items:center;gap:5px; }
+#main-app #view-calendar #calendar-planner .planner-actions { display:flex;flex-wrap:wrap;align-items:center;gap:8px; }
+#main-app #view-calendar #calendar-planner form .planner-actions { justify-content:flex-end; }
+#main-app #view-calendar .calendar-date-tools { display:flex;flex-wrap:wrap;align-items:center;gap:8px; }
+#main-app #view-calendar .calendar-jump-label { display:flex;align-items:center;gap:6px;flex:1 1 auto;min-width:0; }
+#main-app #view-calendar #calendar-jump-date { flex:1 1 120px;min-width:0;max-width:200px; }
+#main-app #view-calendar #calendar-task-status { flex:0 1 170px;width:auto; }
+#main-app #view-calendar #calendar-month-toggle { justify-self:end; }
+#main-app #view-calendar .calendar-complete { width:44px;height:44px;border-radius:50%; }
+#main-app #view-calendar .study-calendar-filters [aria-pressed=true] { background:var(--accent-light)!important;color:var(--accent)!important;border-color:var(--accent)!important; }
+html body #score-editor-form .score-more-options summary::after { content:none; }
+.score-options-chevron { flex:none;margin-inline-start:auto; }
+.score-more-options[open] .score-options-chevron { transform:rotate(180deg); }
+#score-editor-form .score-more-options summary small { font-size:var(--type-caption); }
+#view-assistant .bluda-report-label { display:grid;gap:6px;color:var(--ink);font-size:var(--type-body);font-weight:600; }
+#view-assistant .bluda-report-label textarea { width:100%;font-weight:400; }
+#main-app #top-nav #term-select, #main-app #sidebar-toggle { min-height:38px!important; }
+#main-app #sidebar-toggle { min-width:38px!important; }
+#main-app #top-nav .profile-email { font-size:var(--type-caption); }
+#main-app #view-settings .search-preferences { position:relative; }
+#main-app #view-settings .search-preferences::before { content:"";position:absolute;inset-inline-start:14px;top:15px;inline-size:18px;block-size:18px;background:currentColor;color:var(--ink3);mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6'/%3E%3Cpath d='m15 15 6 6'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none; }
+#main-app #view-settings #settings-search { padding-inline-start:42px!important; }
+@media screen and (min-width:901px) {
+  html body #main-app #inline-score-editor #score-editor-form .score-editor-actions:has(.score-save-next:not([hidden])),
+  html body #subject-score-editor #score-editor-form .score-editor-actions:has(.score-save-next:not([hidden])) { grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.2fr); }
+  html body #score-editor-form .score-editor-actions > .score-save-next:not([hidden]) { grid-column:3;justify-self:stretch;width:100%;min-height:48px;padding-inline:8px;white-space:normal; }
+  #main-app #view-dashboard .reg-panel-head:has(.agenda-head-actions) { align-items:center;flex-wrap:wrap; }
+  #main-app #view-dashboard .agenda-head-actions { margin-inline-start:auto;flex-wrap:nowrap; }
+}
+@media screen and (max-width:900px) {
+  html body #main-app #top-nav:is([data-screen=assistant],[data-screen=settings]) #mobile-workspace-back { display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:var(--control-radius);background:transparent;color:var(--ink);padding:0; }
+  html body #main-app #top-nav:is([data-screen=assistant],[data-screen=settings]) .tide-find,
+  html body #main-app #top-nav[data-screen=settings] .mobile-settings,
+  html body #main-app #top-nav[data-screen=assistant] .top-bar-center {display:none!important;}
+  #main-app #top-nav #term-select,#main-app .agenda-export,#main-app #bluda-meter,#main-app #calendar-task-status { min-height:44px!important; }
+  #main-app #view-calendar .calendar-toolbar { display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px; }
+  #main-app #view-calendar #calendar-planner { flex:1 1 180px; }
+  #main-app #view-calendar #calendar-month-toggle { flex:0 1 auto;max-width:100%;margin-inline-start:auto; }
+}
+
+.back-chevron {transform:rotate(180deg);}

@@ -36,7 +36,7 @@ export function mountAssistant(root,host){
  const button=(text,fn,cls='btn btn-outline')=>{const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;};
  const options=(items,selected)=>{const s=el('select');for(const [v,t] of items){const o=el('option',t);o.value=v;s.append(o);}s.value=String(selected??'');return s;};
  const field=(name,control,change)=>{const wrapper=el('label',name);wrapper.append(control);control.addEventListener('change',()=>change(control.value));return wrapper;};
- const textInput=(value,type='text')=>{const x=el('input');x.type=type;x.value=value??'';x.autocomplete='off';if(type==='number'){x.step='any';x.inputMode='decimal';}return x;};
+ const textInput=(value,type='text',min=0,max=100000)=>{const x=el('input');x.type=type;x.value=value??'';x.autocomplete='off';if(type==='number'){x.step='any';x.inputMode='decimal';x.min=String(min);x.max=String(max);}return x;};
  function cancelThinking(){if(chat.busy)chat.cancel();if(thinkingTimer!==null){clearTimeout(thinkingTimer);thinkingTimer=null;thinking.hidden=true;send.disabled=false;if(proposal)validation();}}
  function reset(){cancelThinking();chat.cancel();proposal=null;context=null;preview.replaceChildren();submit.disabled=true;submit.hidden=true;$('assistant-discard').hidden=true;status.textContent='';}
  function message(container,role,text){
@@ -112,14 +112,14 @@ export function mountAssistant(root,host){
 
      const update=(k,v,rerender=false)=>{r[k]=v;if(rerender){render();return;}const d=card.querySelector('.assistant-row-summary');if(d)d.textContent=describe();validation();};
      if(r.kind==='course'){
-       grid.append(field('ชื่อวิชา',textInput(r.name),v=>update('name',v,true)),field('หน่วยกิต',textInput(r.credits,'number'),v=>update('credits',v)),field('รหัสวิชา (ถ้ามี)',textInput(r.regCode),v=>update('regCode',v)));
+       grid.append(field('ชื่อวิชา',textInput(r.name),v=>update('name',v,true)),field('หน่วยกิต',textInput(r.credits,'number',0,20),v=>update('credits',v)),field('รหัสวิชา (ถ้ามี)',textInput(r.regCode),v=>update('regCode',v)));
      }else{
        const course=all.find(s=>String(s.id)===String(r.courseId));
        const items=(course?.categories||[]).flatMap(c=>c.items.map(x=>({...x,type:c.type})));
        grid.append(field('รายวิชา',options([['','เลือกวิชา'],...all.map(s=>[s.id,s.name])],r.courseId),v=>{r.courseId=v;r.itemId='';render();}));
        grid.append(field('การดำเนินการ',options([['review','เลือกการดำเนินการ'],['score','เพิ่มคะแนน'],['component','สร้างรายการรอคะแนน'],['edit','แก้รายการเดิม']],r.kind),v=>{r.kind=v;if(v==='component')r.score='';render();}));
        if(r.kind==='edit')grid.append(field('รายการเดิม',options([['','เลือกรายการ'],...items.map(x=>[x.id,x.name])],r.itemId),v=>{r.itemId=v;const x=items.find(x=>String(x.id)===v);if(x){r.name=x.name;r.category=x.type;if(r.maxScore==='')r.maxScore=x.maxScore;if(r.weight==='')r.weight=x.weight;}render();}));
-       grid.append(field('ชื่อรายการ',textInput(r.name),v=>update('name',v)),field('หมวด',options([['assignment','คะแนนเก็บ'],['midterm','กลางภาค'],['final','ปลายภาค']],r.category),v=>update('category',v)),field('คะแนนที่ได้ (เว้นว่างได้เมื่อรอผล)',textInput(r.score,'number'),v=>update('score',v)),field('คะแนนเต็ม',textInput(r.maxScore,'number'),v=>update('maxScore',v)),field('น้ำหนัก (%)',textInput(r.weight,'number'),v=>update('weight',v)));
+       grid.append(field('ชื่อรายการ',textInput(r.name),v=>update('name',v)),field('หมวด',options([['assignment','คะแนนเก็บ'],['midterm','กลางภาค'],['final','ปลายภาค']],r.category),v=>update('category',v)),field('คะแนนที่ได้ (เว้นว่างได้เมื่อรอผล)',textInput(r.score,'number'),v=>update('score',v)),field('คะแนนเต็ม',textInput(r.maxScore,'number',.01,100000),v=>update('maxScore',v)),field('น้ำหนัก (%)',textInput(r.weight,'number',0,100),v=>update('weight',v)));
        if(r.courseQuery&&r.confidence<1)card.append(el('small','ตรวจชื่อวิชาที่จับคู่จาก “'+r.courseQuery+'” ก่อนบันทึก','assistant-match'));
      }
      const details=el('details');details.className='assistant-edit-details';details.open=openRows.has(String(i));

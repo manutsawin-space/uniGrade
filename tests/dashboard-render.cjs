@@ -34,8 +34,9 @@ vm.runInContext(code,context);
 const render=()=>vm.runInContext('renderDashboard()',context);
 render();assert.match(dashboard.innerHTML,/เพิ่มรายวิชาเทอมนี้/);assert.equal(form.hidden,true);
 term={id:2,subjects:[{id:17,name:'Synthetic course',regCode:'123456',credits:3,quickMode:true,quickGrade:null,categories:[]}]};
-render();assert.match(dashboard.innerHTML,/Synthetic course/);assert.match(dashboard.innerHTML,/GPA ภาคเรียนนี้/);
+render();assert.match(dashboard.innerHTML,/Synthetic course/);assert.match(dashboard.innerHTML,/GPA เทอมนี้/);
 form.elements.course.value='Draft title';form.elements.regCode.value='654321';form.hidden=false;render();assert.equal(form.elements.course.value,'Draft title');assert.equal(form.elements.regCode.value,'654321');
 select.value='A';select.onchange();assert.equal(term.subjects[0].quickGrade,'A');assert.equal(writes,1);
 vm.runInContext("currentView='subjects'",context);select.value='B';select.onchange();assert.equal(term.subjects[0].quickGrade,'A');assert.equal(writes,1);
 console.log('5 Dashboard render and grade-handler checks passed');
+
