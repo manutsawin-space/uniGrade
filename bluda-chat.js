@@ -34,7 +34,7 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
  const budgetKey=c=>c.owner+':bluda-daily-target';
  function showUsage(c){
    const panel=$('bluda-usage');
-   if(!panel)return;
+   if(!panel||!$('bluda-meter')||!$('bluda-budget-form'))return;
    panel.hidden=!c.owner||c.hidden;
    if(panel.hidden)return;
    const usage=dailyUsage(host,c.owner);
@@ -57,8 +57,8 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
    $('bluda-usage-scope').textContent=(c.guest?'ผู้เยี่ยมชม':'บัญชีนี้')+' ในเบราว์เซอร์นี้ · นับเฉพาะคำตอบสำเร็จตามเวลาไทย';
  }
  $('bluda-more')?.addEventListener('toggle',()=>showUsage(context()));
- $('bluda-meter').onclick=()=>{$('bluda-more').open=true;showUsage(context());$('bluda-budget').focus({preventScroll:true});};
- $('bluda-budget-form').onsubmit=event=>{
+ if($('bluda-meter'))$('bluda-meter').onclick=()=>{$('bluda-more').open=true;showUsage(context());$('bluda-budget').focus({preventScroll:true});};
+ if($('bluda-budget-form'))$('bluda-budget-form').onsubmit=event=>{
    event.preventDefault();
    const c=context();if(!c.owner||c.hidden||session?.owner!==c.owner)return;
    const value=$('bluda-budget').value;
@@ -90,8 +90,10 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
    reset();session=c;
    const id=++lookup;
    model.value=host.get(modeKey(c))||'auto';if(!model.value)model.value='auto';
-   $('bluda-budget').value=host.get(budgetKey(c))||'';
-   $('bluda-budget-note').textContent='ใช้เตือนเท่านั้น ลบตัวเลขเพื่อปิด';
+   if($('bluda-budget')){
+     $('bluda-budget').value=host.get(budgetKey(c))||'';
+     $('bluda-budget-note').textContent='ใช้เตือนเท่านั้น ลบตัวเลขเพื่อปิด';
+   }
    showUsage(c);
    for(const opt of model.options)opt.disabled=false;
    search=false;
