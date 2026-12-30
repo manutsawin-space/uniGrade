@@ -1,6 +1,6 @@
 import {createDesktopSettings} from './desktop-settings.js';
 import {normalizeAssistantHistory, normalizeNav, NAV_PAGES, DEFAULT_NAV, buildSmartChanges} from './smart-input.js';
-import {mountAssistant} from './assistant-ui.js?v=6';
+import {mountAssistant} from './assistant-ui.js?v=7';
 import { createDraftStore } from './draft-recovery.js';
 import { buildGpaPlans } from './gpa-planner.js';
 import { SHARE_ID, SHARE_COLLECTION, SHARE_LIFETIME_MS, createGradeShareId, normalizeGradeReport } from './grade-share.js';
@@ -4261,18 +4261,37 @@ document.getElementById('btn-rename-term')?.addEventListener('click', () => {
     renderApp(); toast('เปลี่ยนชื่อเรียบร้อย');
   });
 });
-document.getElementById('btn-delete-term')?.addEventListener('click', () => {
-  if (appData.terms.length <= 1) { toast('ไม่สามารถลบเทอมสุดท้ายได้',true); return; }
-  const term = getTerm(), owner = dataKey();
-  showConfirm('ลบเทอม', `ลบเทอม "${term.name}" และรายวิชา ${term.subjects.length} วิชาใช่หรือไม่?`, 'delete', () => {
-    if (dataKey()!==owner || !appData.terms.includes(term) || appData.terms.length<=1 || getTerm()!==term) return;
-    confirmWorkspaceLeave(() => {
-      const previous = appData.terms;
-      appData.terms = previous.filter(t=>t!==term);
-      if (!changeTermSelection(appData.terms[0].id,'dashboard')) { appData.terms=previous; bustCache(); return; }
-      toast('ลบเทอมเรียบร้อย');
-    });
-  });
+const deleteTermButton=document.getElementById('btn-delete-term');
+let termToDelete=null;
+deleteTermButton.addEventListener('click',()=>{
+ if(appData.terms.length<=1)return;
+ const owner=dataKey();
+ if(!termToDelete){
+   const select=document.createElement('select');
+   select.setAttribute('aria-label','เลือกเทอมที่จะลบ');
+   for(const t of appData.terms)select.add(new Option(t.name,t.id));
+   select.value=String(currentTermId);
+   const panel=document.createElement('div');panel.className='term-delete-picker';
+   const warning=document.createElement('p');warning.textContent='การลบจะลบรายวิชา คะแนน และงานของเทอมที่เลือกด้วย';
+   const confirm=document.createElement('button');confirm.type='button';confirm.className='btn btn-outline';confirm.textContent='ตรวจรายการลบ';
+   const cancel=document.createElement('button');cancel.type='button';cancel.className='btn btn-outline';cancel.textContent='ยกเลิก';
+   cancel.onclick=()=>{panel.remove();deleteTermButton.hidden=false;deleteTermButton.focus();};
+   confirm.onclick=()=>{if(dataKey()!==owner){cancel.onclick();return;}termToDelete=Number(select.value);panel.remove();deleteTermButton.hidden=false;deleteTermButton.click();};
+   panel.append(warning,select,confirm,cancel);deleteTermButton.after(panel);deleteTermButton.hidden=true;select.focus();return;
+ }
+ const term=appData.terms.find(t=>t.id===termToDelete);termToDelete=null;
+ if(!term)return;
+ showConfirm('ลบเทอม', 'ลบ '+term.name+' พร้อมรายวิชา '+term.subjects.length+' วิชา คะแนน และงานใช่หรือไม่?', 'delete',()=>{
+   if(dataKey()!==owner||!appData.terms.includes(term)||appData.terms.length<=1)return;
+   confirmWorkspaceLeave(()=>{
+     if(dataKey()!==owner||!appData.terms.includes(term)||appData.terms.length<=1)return;
+     const previous=appData.terms;
+     appData.terms=previous.filter(t=>t!==term);
+     const selected=appData.terms.find(t=>t.id===currentTermId)||appData.terms[0];
+     if(!changeTermSelection(selected.id,'dashboard')){appData.terms=previous;bustCache();return;}
+     toast('ลบเทอมเรียบร้อย');
+   });
+ });
 });
 
 // ─── LOCAL SAVE / RESTORE ───

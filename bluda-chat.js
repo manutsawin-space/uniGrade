@@ -305,6 +305,6 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
    cancel();pairs=[];respond('ถอนสิทธิ์ส่งข้อมูลให้ AI ทุกโมเดลในอุปกรณ์นี้แล้ว');
  };
  $('assistant-new').onclick=()=>{if(!isEditing()){cancel();pairs=[];clear();input.focus();}else respond('ตรวจรายการที่รอบันทึกก่อนเริ่มแชทใหม่');};
- return {refresh,reset,cancel,begin,handle,chat,get busy(){return !!active;},get mode(){return model.value;},get chatting(){return pairs.length>0;}};
+ return {refresh,reset,cancel,begin,handle,chat,restoreThread(log){pairs=[];for(let i=1;i<log.length;i++)if(log[i-1].role==='user'&&log[i].role==='assistant')pairs.push([log[i-1].text,log[i].text]);pairs=pairs.slice(-5);},get busy(){return !!active;},get mode(){return model.value;},get chatting(){return pairs.length>0;}};
 }
 

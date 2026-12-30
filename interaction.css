@@ -879,3 +879,23 @@ html body .modal-overlay .modal-box .screen-back {min-height:38px;}
 @media (max-width:430px) {
   #main-app #final-target-btns {grid-template-columns:repeat(4,minmax(0,1fr));}
 }
+.term-delete-picker {display:grid;gap:10px;padding:12px;background:var(--surface-muted);border-radius:var(--control-radius);}
+#bluda-threads {display:grid;max-height:28dvh;overflow:auto;}
+@media (max-width:900px) {
+  html.ios-standalone #login-view .access-coast {padding-block-start:calc(env(safe-area-inset-top,0px) + 24px);}
+  @media (display-mode:standalone) {
+    #login-view .access-coast {padding-block-start:calc(env(safe-area-inset-top,0px) + 24px);}
+  }
+  html body :is(button,select,input,textarea) {font-family:var(--body);}
+  #main-app #view-calendar .study-calendar-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:none;}
+  #main-app #view-calendar .study-calendar-filters button {width:100%;min-height:44px;padding-inline:4px;white-space:normal;}
+  #main-app #view-calendar .calendar-status-label {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;width:100%;}
+  #main-app #view-calendar #calendar-task-status {width:100%;max-width:none;min-height:44px;}
+  #main-app :is(.reg-table-head,.planner-matrix thead) {text-align:center;}
+  #main-app :is(.reg-table-head > *, .planner-matrix th) {text-align:center;}
+  #main-app .course-create-form {gap:12px;}
+  #main-app .course-create-form :is(input,select), #score-editor-form :is(input:not([type=checkbox]),select) {min-height:48px;border:1px solid var(--border-strong);background:var(--paper);}
+  #score-editor-form .score-editor-actions {gap:8px;}
+  #score-editor-form .score-editor-actions button {min-height:48px;}
+  #main-app:has(#top-nav[data-screen=settings]) .dock-container {display:none!important;}
+}

@@ -49,6 +49,28 @@ export function mountAssistant(root,host){
  }
  function updateWelcome(){welcome.hidden=!!(history.childElementCount||turns.childElementCount);}
  function append(role,text){thread.push({role,text});if(thread.length>60){smartStart=Math.max(0,smartStart-1);thread.shift();turns.firstElementChild?.remove();}const row=message(turns,role,text);updateWelcome();$('assistant-clear').disabled=false;return row;}
+ const archiveKey=()=>owner?owner+':bluda-threads':null;
+ function archives(){
+   try{return JSON.parse(host.get(archiveKey()))||[];}catch{return [];}
+ }
+ function saveThread(){
+   if(archiveKey()&&thread.some(m=>m.role==='user'))host.set(archiveKey(),JSON.stringify([thread.slice(-40),...archives()].slice(0,8)));
+ }
+ function showThreads(){
+   const box=$('bluda-threads');if(!box)return;box.replaceChildren();
+   for(const log of archives()){
+     const heading=log.find(m=>m.role==='user')?.text;
+     if(!heading)continue;
+     box.append(button(heading.slice(0,65),()=>{
+       if(proposal||chat.busy||current().hidden||current().owner!==owner)return;
+       saveThread();clearThread();
+       for(const m of log)append(m.role,m.text);
+       chat.restoreThread(log);
+       revealLatest();
+     }));
+   }
+ }
+ root.querySelector('#bluda-more')?.addEventListener('toggle',showThreads);
  function clearThread(){chat.reset();followup=null;thread=[];turns.replaceChildren();updateWelcome();}
  function revealLatest(){
    const scrollToEnd=()=>{const conv=root.querySelector('.assistant-conversation');if(!conv)return;conv.scrollTop=conv.scrollHeight;};
@@ -145,7 +167,7 @@ export function mountAssistant(root,host){
  function resize(){input.style.height='auto';input.style.height=Math.min(130,input.scrollHeight)+'px';}
  const chat=createChat({$,host,saved:value=>{undo=value;refresh();},undoLast:()=>applyUndo(),scroll:revealLatest,isEditing:()=>!!proposal||thinkingTimer!==null,
    say:text=>{const row=reply(text);revealLatest();return row;},ask:text=>append('user',text),
-   clear:()=>{reset();clearThread();chat.refresh(current());history.replaceChildren();input.value='';resize();input.focus();}});
+   clear:()=>{saveThread();reset();clearThread();chat.refresh(current());history.replaceChildren();input.value='';resize();input.focus();}});
  document.addEventListener('click',e=>{
    if(!e.target.closest('#bluda-meter')&&(!more.contains(e.target)||e.target.closest('button')))more.open=false;
    if(!tools.contains(e.target)||e.target.closest('button'))tools.open=false;
@@ -218,7 +240,7 @@ export function mountAssistant(root,host){
  };
  function applyUndo(){if(!undo){status.textContent='ไม่มีรายการให้ย้อนกลับ';return;}const result=host.undo(undo);status.textContent=result.message;if(result.ok){undo=null;refresh();}}
  $('assistant-undo').onclick=()=>{host.confirmUndo(applyUndo);};
- $('assistant-clear').onclick=()=>host.clearHistory(()=>{undo=null;reset();clearThread();refresh();status.textContent='ล้างประวัติแล้ว';});
+ $('assistant-clear').onclick=()=>host.clearHistory(()=>{if(archiveKey())host.remove(archiveKey());undo=null;reset();clearThread();refresh();status.textContent='ล้างประวัติแล้ว';});
  root.querySelectorAll('[data-assistant-example]').forEach(b=>b.onclick=()=>{
    closeVoice();if(b.dataset.assistantExample==='วางแผนการเรียน'){openCoachAction('coach');return;}
    input.value=b.dataset.assistantExample;analyze();
