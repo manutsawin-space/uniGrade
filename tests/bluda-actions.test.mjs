@@ -1,3 +1,4 @@
+import {pageTitle} from '../bluda-pages.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {prepareAction} from '../bluda-actions.js';
@@ -23,4 +24,12 @@ test('simulation returns only an answer',()=>{
  const result=run('simulate',{grade:'A'});
  assert.match(result.answer,/4\.00/);
  assert.equal(result.next,undefined);
+});
+test('native actions require a known page, term and grade',()=>{
+ assert.throws(()=>pageTitle('__proto__'));
+ assert.equal(pageTitle('calendar'),'ปฏิทิน');
+ assert.throws(()=>run('switchTerm',{termId:9}));
+ assert.throws(()=>run('editCourse',{quickGrade:'Z'}));
+ assert.equal(run('forecast',{grade:'A'}).next.terms[0].forecastGrades[2],'A');
+ assert.equal(run('renameTerm',{name:'Fall'}).next.terms[0].name,'Fall');
 });

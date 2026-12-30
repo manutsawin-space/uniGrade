@@ -56,12 +56,15 @@ export async function externalPart({provider,model},env,messages,schema,signal,s
     let result;
     try{result=await env.AI.run(model,{messages,max_tokens:schema?4096:1800});}
     catch(error){
-      if(error.status||error.statusCode)throw error;
-      if(/capacity|quota|rate limit|timeout|unavailable|3040|5035|internal error/i.test(error.message))
-        throw Object.assign(Error('Workers AI unavailable'),{status:503});
-      throw error;
+      const message=String(error.message||'');
+      const code=message.match(/(?:^|\s)([1-9]\d{3})(?=[:\s])/u)?.[1];
+      const status=/quota|rate limit|daily free|neurons|exceeded.*limit|3040/i.test(message)?429:
+        /model.*not found/i.test(message)?404:
+        /capacity|timeout|unavailable|5035|internal error/i.test(message)?503:
+        Number(error.status||error.statusCode)||502;
+      throw Object.assign(Error('Workers AI unavailable'),{status,workerCode:code||'UNKNOWN'});
     }
-    raw=result?.response;
+    raw=result?.response??result?.choices?.[0]?.message?.content;
   }else if(provider==='groq'){
     let response;
     try{
