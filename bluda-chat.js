@@ -31,42 +31,25 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
  const model=$('assistant-model'),input=$('assistant-input'),scope=$('assistant-course'),stop=$('assistant-stop');
  let session=null,plan=null,pending=null,active=null,pairs=[],lastMenu=null,lookup=0,search=false;
  const context=()=>host.context();
- let providerQuota=null;
- const budgetKey=c=>c.owner+':bluda-daily-target';
+ const providerQuotas=new Map();
  function showUsage(c){
-   const panel=$('bluda-usage');
-   if(!panel||!$('bluda-meter')||!$('bluda-budget-form'))return;
-   panel.hidden=!c.owner||c.hidden;
-   if(panel.hidden)return;
-   const usage=dailyUsage(host,c.owner);
-   const used=usage.chat+usage.plan,limit=Number(host.get(budgetKey(c)))||0;
-   const q=providerQuota?.owner===c.owner&&providerQuota.day===usage.day&&providerQuota.mode===model.value?providerQuota:null;
-   const meter=$('bluda-meter'),bar=meter.querySelector('progress');
-   const providerBar=$('bluda-provider-meter');
-   providerBar.hidden=!q;
-   if(q){providerBar.max=q.total;providerBar.value=q.remaining;}
-   const stamp=q?new Date(q.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'';
-   $('bluda-provider-info').textContent=q?(labels[q.model]||q.model)+' · เหลือ '+q.remaining.toLocaleString()+' / '+q.total.toLocaleString()+' ครั้งต่อวัน · ใช้ร่วมกัน ณ '+stamp:
-     model.value==='local'?'โหมดในเครื่องไม่ใช้โควตา AI':'ยังไม่มียอดจากผู้ให้บริการสำหรับตัวเลือกนี้';
-   const total=limit||q?.total,remaining=limit?Math.max(0,limit-used):q?.remaining;
-   bar.hidden=!total;
-   if(total){bar.max=total;bar.value=remaining;}
-   meter.querySelector('span').textContent=limit?'เป้าวันนี้':q?'โควตาร่วม':'ใช้งานวันนี้';
-   meter.querySelector('strong').textContent=total?'เหลือ '+remaining.toLocaleString()+' / '+total.toLocaleString():used+' ครั้ง · ดูรายละเอียด';
-   if(document.activeElement!==$('bluda-budget'))$('bluda-budget').value=limit||'';
+   const panel=$('bluda-usage');if(!panel||!$('bluda-meter'))return;
+   panel.hidden=!c.owner||c.hidden;if(panel.hidden)return;
+   const usage=dailyUsage(host,c.owner),used=usage.chat+usage.plan;
+   const q=providerQuotas.get(c.owner+':'+model.value);
+   const live=q&&Date.now()-q.at<5*60*1000?q:null;
+   const meter=$('bluda-meter'),bar=meter.querySelector('progress'),providerBar=$('bluda-provider-meter');
+   bar.hidden=providerBar.hidden=!live;
+   if(live){for(const p of [bar,providerBar]){p.max=live.total;p.value=live.remaining;}}
+   const info=model.value==='local'?'ไม่ใช้โควตา AI':model.value==='cloudflare'?'ฟรี 10,000 Neurons/วัน · รีเซ็ต 07:00 น. เวลาไทย · ไม่ใช่จำนวนข้อความ':model.value==='google'?'โควตาตามโปรเจกต์ Gemini · ไม่ส่งยอดคงเหลือผ่านแชท':model.value==='auto'?'Cloudflare 10,000 Neurons/วัน · Groq ใช้ยอดจริงจาก API · Gemini ตามโปรเจกต์ · สลับเมื่อบริการเต็ม':'Groq จะแสดงโควตาจริงหลังได้รับคำตอบ';
+   $('bluda-provider-info').textContent=live?(labels[live.model]||live.model)+' · เหลือ '+live.remaining.toLocaleString()+' / '+live.total.toLocaleString()+' ครั้ง/วัน · โควตาร่วม ณ '+new Date(live.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):info;
+   meter.querySelector('span').textContent=live?'โควตาร่วม':'โควตา AI';
+   meter.querySelector('strong').textContent=live?'เหลือ '+live.remaining.toLocaleString()+' / '+live.total.toLocaleString():model.value==='local'?'ไม่ใช้ API':used+' ครั้งวันนี้';
    $('bluda-usage-count').textContent='แชท '+usage.chat+' ครั้ง · แผน '+usage.plan+' ครั้ง';
-   $('bluda-usage-scope').textContent=(c.guest?'ผู้เยี่ยมชม':'บัญชีนี้')+' ในเบราว์เซอร์นี้ · นับเฉพาะคำตอบสำเร็จตามเวลาไทย';
+   $('bluda-usage-scope').textContent='เฉพาะคำตอบสำเร็จบนอุปกรณ์นี้ · ไม่ใช่ยอดรวมของผู้ให้บริการ';
  }
  $('bluda-more')?.addEventListener('toggle',()=>showUsage(context()));
- if($('bluda-meter'))$('bluda-meter').onclick=()=>{$('bluda-more').open=true;showUsage(context());$('bluda-budget').focus({preventScroll:true});};
- if($('bluda-budget-form'))$('bluda-budget-form').onsubmit=event=>{
-   event.preventDefault();
-   const c=context();if(!c.owner||c.hidden||session?.owner!==c.owner)return;
-   const value=$('bluda-budget').value;
-   if(value)host.set(budgetKey(c),value);else host.remove(budgetKey(c));
-   showUsage(c);
-   $('bluda-budget-note').textContent=value?'บันทึกแล้ว ใช้เกินเป้าได้ · ลบตัวเลขเพื่อปิด':'ปิดเป้ารายวันแล้ว';
- };
+ if($('bluda-meter'))$('bluda-meter').onclick=()=>{$('bluda-more').open=true;showUsage(context());};
  const allowed=c=>{const n=context();return !!c.owner&&!n.hidden&&n.owner===c.owner&&n.termId===c.termId&&n.signature===c.signature;};
  const modeKey=c=>c.owner+':bluda-mode';
  const grantKey=(c,type)=>c.owner+':bluda-v1:'+type+':'+model.value;
@@ -91,10 +74,6 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
    reset();session=c;
    const id=++lookup;
    model.value=host.get(modeKey(c))||'auto';if(!model.value)model.value='auto';
-   if($('bluda-budget')){
-     $('bluda-budget').value=host.get(budgetKey(c))||'';
-     $('bluda-budget-note').textContent='ใช้เตือนเท่านั้น ลบตัวเลขเพื่อปิด';
-   }
    showUsage(c);
    for(const opt of model.options)opt.disabled=false;
    search=false;
@@ -113,17 +92,31 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
    const row=say(text),bar=document.createElement('div');
    bar.className='assistant-answer-actions';lastMenu=bar;
    const c=context();
+   let dismiss=null;
    for(const [label,fn] of items){
      const b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.textContent=label;
      b.onclick=()=>{
        if(lastMenu!==bar||active||!allowed(c)||isEditing())return;
        cancelMenu(label==='ยกเลิก'?'ยกเลิกแล้ว':label.startsWith('ยืนยัน')||label==='อนุญาตและส่ง'?'ยืนยันแล้ว':'เลือกแล้ว');ask(label);fn();
      };
-     bar.append(b);
+     if(label==='ยกเลิก'){b.className='bluda-dismiss';b.textContent='×';b.setAttribute('aria-label','ยกเลิกขั้นตอนนี้');b.title='ยกเลิก';dismiss=b;}else bar.append(b);
    }
-   actionCard(row,bar,options);scroll();return bar;
+   actionCard(row,bar,options);
+   if(!dismiss){dismiss=document.createElement('button');dismiss.type='button';dismiss.className='bluda-dismiss';dismiss.textContent='×';dismiss.title='ยกเลิก';dismiss.setAttribute('aria-label','ยกเลิกขั้นตอนนี้');dismiss.onclick=()=>{if(lastMenu===bar&&allowed(c))exit();};}
+   if(dismiss)row.querySelector('.bluda-card-heading').append(dismiss);
+   $('assistant-exit').hidden=true;
+   scroll();return bar;
  }
  function respond(text){say(text);scroll();}
+ async function perform(a,c){
+   const sameOwner=()=>context().owner===c.owner&&!context().hidden;
+   try{const result=await host.execute(a,c);if(sameOwner())respond(result.message);}
+   catch(e){if(sameOwner())respond(e.message||'ทำรายการไม่สำเร็จ');}
+ }
+ function reviewEffect(a,c){
+   const summary=host.effectSummary(a,c);
+   choices(summary,[['ยืนยันดำเนินการ',()=>perform(a,c)],['ยกเลิก',exit]],{title:'ดำเนินการใน UniGrade',state:'รอยืนยัน'});
+ }
  const commands=createCommands({context,choices,exit,respond,host,saved,undoLast,scroll});
  const commandButton=$('bluda-commands');
  if(commandButton)commandButton.onclick=()=>{
@@ -147,7 +140,7 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
    try{
      const data=await host.request({...body,consent:true,coachProvider:model.value},controller.signal);
      if(active!==controller||!allowed(c))return;
-     providerQuota=data.quota?{...data.quota,owner:c.owner,mode:model.value,day:dailyUsage(host,c.owner).day,at:Date.now()}:null;
+     if(data.quota){const q={...data.quota,at:Date.now()};providerQuotas.set(c.owner+':'+model.value,q);providerQuotas.set(c.owner+':'+q.model,q);}else providerQuotas.delete(c.owner+':'+model.value);
      dailyUsage(host,c.owner,body.kind==='chat'?'chat':'plan');
      showUsage(c);
      await onResult(data,c,controller);
@@ -162,7 +155,11 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
    confirmConsent('chat',(share=true)=>request({kind:'chat',messages:chatMessages(share?pairs:[],text),...(share?{learning:host.learningContext()}:{})},(data,c)=>{
      const raw=data.text?.trim().replace(/^```(?:json)?\s*|\s*```$/gi,'');
      if(share&&raw?.startsWith('{')){
-       const a=JSON.parse(raw);
+       let a;try{a=JSON.parse(raw);}catch{respond(data.text);return;}
+       if(!a||typeof a.op!=='string'){respond(data.text);return;}
+       const explicitDelete=/ลบ|ล้าง|เอาออก|ถอน|delete|remove|clear/i.test(text)&&!/(?:ไม่ต้อง|ห้าม|ไม่ควร|อย่า|วิธี|ทำยังไง|อยากรู้|ถ้า|สมมติ)/.test(text);
+       if((a.op.startsWith('delete')||(Array.isArray(a.actions)&&a.actions.some(x=>typeof x?.op==='string'&&x.op.startsWith('delete'))))&&!explicitDelete){respond('ยังไม่มีคำสั่งลบที่ชัดเจน ข้อมูลไม่เปลี่ยนแปลง');return;}
+       if(['theme','exportData','syncReg'].includes(a.op)){reviewEffect(a,c);return;}
        if(a.op==='deleteCourses'||a.op==='reportIssue'||a.op==='commands'){
          commands.handle({kind:a.op==='deleteCourses'?'bulk':a.op==='reportIssue'?'report':'commands'});return;
        }
@@ -176,14 +173,14 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
          }],['ยกเลิก',exit]],{title:name,state:'รอยืนยัน',description:course?'เปิดหน้านี้สำหรับวิชา '+course.name:id==='recovery'?'ดาวน์โหลดสำเนาล่าสุดสำหรับกู้คืนข้อมูล':id==='restore'?'เปิดตัวเลือกไฟล์สำรองเพื่อตรวจสอบก่อนนำเข้า':'เปิดหน้านี้ใน UniGrade เพื่อดำเนินการต่อ'});
          return;
        }
-       const prepared=host.prepare(a,c);
+       let prepared;try{prepared=host.prepare(a,c);}catch(e){respond(e.message||'คำสั่งไม่ครบ กรุณาระบุรายละเอียดเพิ่มเติม');return;}
        if(prepared.answer){actionCard(say(prepared.answer),null,{...describeAction(a,c),state:'จำลองเท่านั้น'});scroll();return;}
        choices(prepared.summary,[
-         [a.op.startsWith('delete')?'ยืนยันลบ':'ยืนยันบันทึก',()=>{
+         [prepared.destructive||a.op.startsWith('delete')?'ยืนยันลบ':'ยืนยันบันทึก',()=>{
            const result=host.apply(prepared,c);
            if(result.ok)saved(result.undo);
            respond(result.message);
-         }],['ยกเลิก',exit]],{...describeAction(a,c),state:'รอยืนยัน'});
+         }],['ยกเลิก',exit]],{...describeAction(a,c),danger:prepared.destructive||a.op.startsWith('delete'),state:'รอยืนยัน'});
        return;
      }
      if(!data.text)throw Error('โมเดลไม่ได้ส่งคำตอบกลับมา');
@@ -265,6 +262,7 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
  function handle(text){
    if(active)return true;
    const intent=commandIntent(text);
+   if(intent?.kind==='effect'){cancel();try{reviewEffect(intent.action,context());}catch(e){respond(e.message);}return true;}
    if(intent){cancel();return commands.handle(intent);}
    if(lastMenu&&/^(ยกเลิก|ไม่|cancel|stop)$/i.test(text)){exit();return true;}
    if(pending||plan){
@@ -307,3 +305,4 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
  $('assistant-new').onclick=()=>{if(!isEditing()){cancel();pairs=[];clear();input.focus();}else respond('ตรวจรายการที่รอบันทึกก่อนเริ่มแชทใหม่');};
  return {refresh,reset,cancel,begin,handle,chat,get busy(){return !!active;},get mode(){return model.value;},get chatting(){return pairs.length>0;}};
 }
+

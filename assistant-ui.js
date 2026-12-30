@@ -143,7 +143,7 @@ export function mountAssistant(root,host){
    say:text=>{const row=reply(text);revealLatest();return row;},ask:text=>append('user',text),
    clear:()=>{reset();clearThread();chat.refresh(current());history.replaceChildren();input.value='';resize();input.focus();}});
  document.addEventListener('click',e=>{
-   if(!e.target.closest('#bluda-meter,#bluda-budget-form')&&(!more.contains(e.target)||e.target.closest('button')))more.open=false;
+   if(!e.target.closest('#bluda-meter')&&(!more.contains(e.target)||e.target.closest('button')))more.open=false;
    if(!tools.contains(e.target)||e.target.closest('button'))tools.open=false;
  });
  root.addEventListener('keydown',e=>{if(e.key==='Escape'){more.open=tools.open=false;}});
@@ -181,7 +181,7 @@ export function mountAssistant(root,host){
    }
    const explicitAI=!['auto','local'].includes(chat.mode);
    const localOnly=chat.mode==='local'||/ไม่(?:ต้อง|อยาก|ต้องการ)?(?:ให้)?(?:ใช้|เอา|เรียก|ส่ง).*?(?:ai|gemini|api)|ในเครื่อง|(?:without|no|don['’]?t use)\s+(?:ai|api|gemini)/i.test(text);
-   if(!localOnly&&(explicitAI||/ลบ|แก้ไข|เปลี่ยน|ตั้งค่า|ตั้งเป้า|เลื่อน|ย้อนกลับ|จำลอง|ถ้าได้|เพิ่มงาน|เพิ่มสอบ|วันสอบ|กำหนดส่ง|ชื่อฉัน|ชื่อเรา|ชื่อผม|delete|update|simulate|undo/i.test(text))){chat.chat(text);return;}
+   if(!localOnly&&(explicitAI||/ลบ|ล้าง|แก้|เปลี่ยน|ตั้ง|เลื่อน|ย้อนกลับ|จำลอง|ถ้าได้|เพิ่มงาน|เพิ่มสอบ|เพิ่มเทอม|เพิ่มหมวด|วันสอบ|กำหนดส่ง|โน้ต|ปลดล็อก|บันทึกเกรด|ปลายภาค.*เท่า|ชื่อฉัน|ชื่อเรา|ชื่อผม|delete|update|simulate|undo/i.test(text))){chat.chat(text);return;}
    const record=/^(?:เพิ่ม|บันทึก|แก้(?:ไข)?คะแนน|add (?:course|score))|(?:กลางภาค|ปลายภาค|คะแนน|สอบ|quiz|midterm|final).*?(?:\d+\s*\/|รอคะแนน)/i.test(text);
    if(!localOnly&&!record&&(explicitAI||result?.unmatched||chat.chatting&&!result&&!/\d+\s*\/\s*\d+/.test(text))){chat.chat(text);return;}
    if(result){showAnswer(result,c);return;}
@@ -213,7 +213,7 @@ export function mountAssistant(root,host){
    undo=result.undo;input.value='';reset();clearThread();refresh();status.textContent=result.message;revealLatest();
  };
  function applyUndo(){if(!undo){status.textContent='ไม่มีรายการให้ย้อนกลับ';return;}const result=host.undo(undo);status.textContent=result.message;if(result.ok){undo=null;refresh();}}
- $('assistant-undo').onclick=()=>{if(window.confirm('ยืนยันย้อนกลับการบันทึกล่าสุดของบลูด้า?'))applyUndo();};
+ $('assistant-undo').onclick=()=>{host.confirmUndo(applyUndo);};
  $('assistant-clear').onclick=()=>host.clearHistory(()=>{undo=null;reset();clearThread();refresh();status.textContent='ล้างประวัติแล้ว';});
  root.querySelectorAll('[data-assistant-example]').forEach(b=>b.onclick=()=>{
    closeVoice();if(b.dataset.assistantExample==='วางแผนการเรียน'){openCoachAction('coach');return;}
@@ -221,4 +221,5 @@ export function mountAssistant(root,host){
  });
  return {refresh,beginPlan(selected,id,focus){refresh();chat.begin(selected,id,focus);},refreshIfOwnerChanged(){if(owner!==host.owner())refresh();},seed(text='',id=''){closeVoice();refresh();if(proposal&&scope.value!==String(id||'')){reply('เก็บรายการก่อนหน้าไว้ค่ะ ยืนยันหรือยกเลิกก่อนเริ่มคำสั่งใหม่');return;}input.value=text;scope.value=String(id||'');updateScope();input.focus();}};
 }
+
 

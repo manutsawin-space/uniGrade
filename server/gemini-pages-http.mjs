@@ -36,12 +36,12 @@ export function createGeminiPagesHandler({load}){
      let invalidKey=false;try{invalidKey=JSON.parse(e.responseBody||'{}').error?.details?.some(d=>['API_KEY_INVALID','API_KEY_SERVICE_BLOCKED'].includes(d.reason))===true;}catch{}
      if(status===429){
        // Return only the quota period and delay. Provider responses may contain private identifiers.
-       let period='unknown',wait=0;
+       let period='unknown',wait=Number(e.retryAfter)||0;
        try{
          const details=JSON.parse(e.responseBody||'{}').error?.details||[];
          const ids=details.flatMap(d=>d.violations||[]).map(v=>v.quotaId||'').join(' ');
          period=/perday/i.test(ids)?'day':/perminute/i.test(ids)?'minute':'unknown';
-         wait=Math.ceil(parseFloat(details.find(d=>d.retryDelay)?.retryDelay))||0;
+         wait=Math.ceil(parseFloat(details.find(d=>d.retryDelay)?.retryDelay))||wait;
        }catch{}
        const error=period==='day'?'โมเดลนี้ใช้โควตารายวันของผู้ให้บริการครบแล้ว กรุณาเลือกโมเดลอื่น':
          wait>0?'ผู้ให้บริการจำกัดคำขอชั่วคราว ลองอีกครั้งใน '+wait+' วินาที':'โควตา AI เต็มชั่วคราว กรุณาลองใหม่ภายหลัง';
@@ -57,4 +57,5 @@ export function createGeminiPagesHandler({load}){
    }
  };
 }
+
 

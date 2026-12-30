@@ -222,8 +222,6 @@ html body #main-app #view-assistant .assistant-composer:focus-within{
 #view-assistant progress::-webkit-progress-value{background:var(--accent);border-radius:20px}
 #view-assistant progress::-moz-progress-bar{background:var(--accent)}
 #view-assistant #bluda-more>div{width:min(340px,calc(100vw - 38px));max-height:min(70dvh,580px);box-sizing:border-box}
-#bluda-more #bluda-budget-form{display:flex;align-items:center;gap:6px}
-#bluda-more #bluda-budget-form button{background:var(--accent-light);color:var(--accent);flex:none}
 #bluda-usage label,#bluda-usage strong+span{font-size:13px}
 #bluda-usage label,#bluda-usage small+strong{margin-top:8px}
 #view-assistant .assistant-reply.bluda-card{
@@ -244,7 +242,7 @@ html body #main-app #view-assistant .assistant-composer:focus-within{
 #view-assistant .bluda-card .assistant-answer-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:8px;margin:0;padding-top:12px;border-top:1px solid var(--border)}
 #view-assistant .bluda-card .assistant-answer-actions button{width:100%;min-width:0;min-height:44px;height:auto;border-radius:13px;padding:9px 12px;font:650 14px/1.5 var(--body);cursor:pointer}
 #view-assistant .bluda-card .assistant-answer-actions button:first-child{background:var(--blue-action);color:var(--on-action);border-color:transparent}
-#view-assistant .bluda-card.is-danger .assistant-answer-actions button:first-child{background:var(--red);color:white}
+#view-assistant .bluda-card.is-danger .assistant-answer-actions button:first-child{background:var(--red);color:var(--on-action)}
 #view-assistant .bluda-card .assistant-answer-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:520px){
   #view-assistant .assistant-reply.bluda-card{padding:13px;gap:9px;max-width:calc(100% - 34px);border-radius:16px}
@@ -254,7 +252,7 @@ html body #main-app #view-assistant .assistant-composer:focus-within{
 @media(max-height:540px){#view-assistant #bluda-meter{display:none}}
 #view-assistant .assistant-reply.bluda-card .assistant-answer-actions{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr))!important}
 html body #main-app #view-assistant .bluda-card .assistant-answer-actions button:first-child{background:var(--blue-action)!important;border-color:transparent!important;color:var(--on-action)!important}
-html body #main-app #view-assistant .bluda-card.is-danger .assistant-answer-actions button:first-child{background:var(--red)!important;color:white!important}
+html body #main-app #view-assistant .bluda-card.is-danger .assistant-answer-actions button:first-child{background:var(--red)!important;color:var(--on-action)!important}
 @media(max-width:355px){#view-assistant .assistant-reply.bluda-card .assistant-answer-actions{grid-template-columns:1fr!important}}
 #view-assistant .bluda-selection{min-width:0;max-height:min(28dvh,260px);overflow:auto;border-radius:12px;background:var(--surface-subtle);padding-inline:12px;overscroll-behavior:contain}
 #view-assistant .bluda-selection>:is(div,label){display:flex;align-items:center;gap:10px;min-height:44px;padding-block:6px;color:var(--ink);font:500 14px/1.6 var(--body);overflow-wrap:anywhere}
@@ -264,3 +262,11 @@ html body #main-app #view-assistant .bluda-card.is-danger .assistant-answer-acti
 #view-assistant .bluda-card textarea{resize:vertical;min-height:108px;max-height:35dvh;border-radius:12px;line-height:1.6;transform:none!important}
 #view-assistant .bluda-card .assistant-answer-actions button:disabled{opacity:.45;cursor:not-allowed}
 #view-assistant .bluda-card .assistant-answer-actions:has(button:nth-child(7)){max-height:32dvh;overflow:auto}
+
+
+/* Dismiss lives in the card header, never in the primary action grid. */
+#view-assistant .bluda-dismiss{display:grid;place-items:center;flex:none;inline-size:44px;block-size:44px;margin:-8px -8px -8px 0;border:0;background:transparent;color:var(--ink2);border-radius:50%;font:400 24px/1 var(--body);cursor:pointer}
+#view-assistant .bluda-dismiss:hover,#view-assistant .bluda-dismiss:focus-visible{background:var(--surface-muted);outline:2px solid var(--accent);outline-offset:1px}
+#view-assistant .assistant-reply,#view-assistant .bluda-card-heading,#view-assistant .bluda-changes{min-width:0;overflow-wrap:anywhere}
+#view-assistant .assistant-composer,#view-assistant .assistant-input-row,#view-assistant #assistant-input{min-width:0;max-width:100%;box-sizing:border-box}
+@media(max-height:640px){#view-assistant .assistant-hero-mascot{width:64px;height:64px}#view-assistant .assistant-start{align-content:start}}

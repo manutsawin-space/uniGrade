@@ -33,7 +33,7 @@ test('render failure is visible and retry recovers without writing data',()=>{
   broken=false;el('workspace-retry').click();assert.equal(banner.hidden,true);assert.equal(retries,2);assert.equal(writes,0);
 });
 test('final shell uses matching versions of each changed runtime file',()=>{
-  for(const asset of ['desktop-settings.css?v=2','assistant.css?v=11','burapha.css?v=46','interaction.css?v=11','app.js?v=pwa-studio-98','access.css?v=7','motion.css?v=5','press-feedback.js?v=3','zaki-dock.css?v=4','zaki-dock.js?v=5']){
+  for(const asset of ['desktop-settings.css?v=2','assistant.css?v=12','burapha.css?v=46','interaction.css?v=11','app.js?v=pwa-studio-99','access.css?v=7','motion.css?v=5','press-feedback.js?v=3','zaki-dock.css?v=4','zaki-dock.js?v=5']){
     assert.ok(html.includes(asset));assert.ok(shell.includes('./'+asset));
   }
 });
@@ -204,3 +204,4 @@ test('login disclosures remain reachable above login, with a compact default sig
   assert.match(access,/prefers-reduced-motion:no-preference[\s\S]*?animation:access-panel-in/);
   assert.match(motion,/scale:\.94/);
 });
+

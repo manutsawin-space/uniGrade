@@ -91,3 +91,35 @@ test('all native menu labels can be opened locally without model access',()=>{
  assert.equal(commandIntent('ไปที่หน้าหลัก').id,'dashboard');
  assert.equal(commandIntent('เปิดหน้ารายงานปัญหาแอป').kind,'report');
 });
+
+
+test('atomic multi-step native edits across terms, rejects partial transactions',()=>{
+ const data={currentTermId:1,terms:[{id:1,name:'First',subjects:[subject]},{id:9,name:'Second',subjects:[]}]};
+ const c={...ctx,signature:JSON.stringify(data)};
+ const act={op:'batch',actions:[{op:'editItem',courseId:2,categoryId:3,itemId:4,values:{score:19,completed:true}},{op:'renameTerm',termId:9,values:{name:'Renamed'}}]};
+ const p=prepareAction(act,c,api);
+ assert.equal(p.next.terms[0].subjects[0].categories[0].items[0].score,19);
+ assert.equal(p.next.terms[1].name,'Renamed');
+ assert.throws(()=>prepareAction({...act,actions:[...act.actions,{op:'editItem',courseId:999,values:{score:2}}]},c,api));
+ assert.deepEqual(JSON.parse(c.signature),data);
+ assert.equal(prepareAction({op:'deleteTerm',termId:9},c,api).next.terms.length,1);
+ assert.throws(()=>run('deleteTerm'));
+});
+test('native effects are opt-in commands, not questions or page navigation',()=>{
+ assert.deepEqual(commandIntent('เปลี่ยนธีมมืด'),{kind:'effect',action:{op:'theme',values:{choice:'dark'}}});
+ assert.equal(commandIntent('ดาวน์โหลดไฟล์สำรองข้อมูล').action.values.format,'backup');
+ assert.equal(commandIntent('ส่งออก PDF').action.values.format,'pdf');
+ assert.equal(commandIntent('อัปเดตปฏิทินจาก REG').action.values.mode,'calendar');
+ assert.equal(commandIntent('เปิดหน้าเปลี่ยนธีม').kind,'open');
+ assert.equal(commandIntent('เปลี่ยนธีมมืดทำยังไง'),null);
+});
+test('category, actual pass/fail grade, forecast clear, and score locks',()=>{
+ const c={...ctx,signature:JSON.stringify({terms:[{id:1,name:'One',subjects:[subject],forecastGrades:{2:'A'}}]})};
+ const a={...api,generateId:()=>99};
+ const r=(op,values)=>prepareAction({op,values,courseId:2,categoryId:3,itemId:4},c,a);
+ assert.equal(r('editCourse',{quickGrade:'S'}).next.terms[0].subjects[0].quickGrade,'S');
+ assert.equal(r('addCategory',{name:'Lab',type:'assignment'}).next.terms[0].subjects[0].categories.length,2);
+ assert.equal(r('deleteCategory',{}).next.terms[0].subjects[0].categories.length,0);
+ assert.deepEqual(r('clearForecast',{}).next.terms[0].forecastGrades,{});
+ assert.equal(r('editItem',{locked:false}).next.terms[0].subjects[0].categories[0].items[0].locked,false);
+});
