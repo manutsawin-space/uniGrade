@@ -5835,6 +5835,7 @@ function normalizeThreads(rows){
   }])).values()].filter(r=>r.messages.some(m=>m.role==='user')).sort((a,b)=>b.at-a.at).slice(0,12);
 }
 const assistantUI=mountAssistant(document.getElementById('view-assistant'),{
+  threads:assistantThreads,
   learningContext,effectSummary:assistantEffectSummary,execute:assistantExecute,
   prepare:(a,c)=>prepareAction(a,c,{plan:assistantRead().plan,normalizeNav,normalizeSubject,newCourseCategories,generateId,GRADES,calcTermGPA,scoreProgress,isCalendarDate,finalNeeded:finalGoalFor,boundaries:getBoundaries,validBoundaries}),
   apply:(prepared,c)=>assistantCommit([prepared.summary],{...c,text:prepared.summary},prepared),
