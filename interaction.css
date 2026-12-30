@@ -921,3 +921,19 @@ html body .modal-overlay .modal-box .screen-back {min-height:38px;}
 @media (max-width:900px) {
   html.keyboard-open body #main-app:has(#main-wrap[data-current-view=assistant]) #top-nav {visibility:hidden!important;}
 }
+@media screen {
+  /* Use the design fonts for calendar text, including controls whose UA
+     styles otherwise supply a separate family. Keep date-picker semantics. */
+  html body #main-app #view-calendar,
+  html body #main-app #view-calendar :is(button, input, select, option, summary, textarea, time, strong, small),
+  html body #calendar-export-modal :is(button, input, select, option, summary, label) {
+    font-family:var(--body)!important;
+  }
+  html body #main-app #view-calendar #calendar-jump-date::-webkit-datetime-edit {
+    font-family:var(--numeric-font);
+    font-variant-numeric:tabular-nums;
+  }
+  html body #main-app #view-calendar :is(.month-days button,.month-bar strong,time) {
+    font-variant-numeric:tabular-nums;
+  }
+}
