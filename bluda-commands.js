@@ -25,6 +25,13 @@ export function commandIntent(raw){
    if(/ยกเว้น|เว้นแต่|เฉพาะ|ไม่ลบ|บาง|หลาย|except|only|multiple/i.test(compact))return {kind:'bulk',scope:'choose'};
    return {kind:'bulk',scope:/ทุกเทอม|ทุกภาค|ทุกปี|allterms|allsemesters/i.test(compact)?'all':/เทอมนี้|เทอมปัจจุบัน|ภาคนี้|thisterm/i.test(compact)?'current':''};
  }
+ const singleDel=clean.match(/^(?:ลบ|เอาออก|delete|remove)\s*(?:รายวิชา|วิชา|course|subject)\s+(.+)$/i);
+ if(singleDel){
+   const query=singleDel[1].replace(/\s*(?:ออก|ทิ้ง|จากเทอมนี้|ในเทอมนี้)$/,'').trim();
+   if(query&&!/(?:คะแนน|งาน|โน้ต|กำหนดการ|เกรด|ทุก|ทั้งหมด|ทั้งเทอม|หลาย|all|multiple)/i.test(query)&&!/(?:ไม่ต้อง|ห้าม|อย่า|ไม่ควร)/.test(text)){
+     return {kind:'deleteCourse',query};
+   }
+ }
  return null;
 }
 
@@ -114,11 +121,12 @@ export function createCommands({context,choices,exit,respond,host,saved,undoLast
    const groups=[['การเรียน','dashboard subjects targets calendar analytics createCourse terms addTerm renameTerm deleteTerm coach coachHistory'],
     ['รายวิชา','subject editSubject grade note score'],['บัญชีและตั้งค่า','settings profile photo theme privacy pin nav account reg sync conflict install'],
     ['ไฟล์และข้อมูล','importGrades csv pdf share calendarExport backup restore recovery draft data'],['ช่วยเหลือ','guide help finder']];
-   choices('เลือกหมวดเพื่อดูคำสั่ง หรือพิมพ์คำสั่ง เช่น “ลบทุกวิชา” หรือ “แจ้งปัญหาแอป”',[
+   const bar=choices('เลือกหมวดเพื่อดูคำสั่ง หรือพิมพ์คำสั่ง เช่น “ลบวิชา ฟิสิกส์”, “ลบทุกวิชา” หรือ “แจ้งปัญหาแอป”',[
      ...groups.map(([label,ids])=>[label,()=>choices('เลือกสิ่งที่ต้องการทำ',[
        ...ids.split(' ').map(id=>[nativePages[id],()=>open(id)]),['กลับ',menu]
-     ],{title:label})]),['ลบหลายวิชา',()=>bulk()],['รายงานปัญหา',()=>report()],['ยกเลิก',exit]
-   ],{title:'คำสั่งบลูด้า'});
+     ],{title:label,neutral:true})]),['ลบหลายวิชา',()=>bulk()],['รายงานปัญหา',()=>report()],['ยกเลิก',exit]
+   ],{title:'คำสั่งบลูด้า',neutral:true});
+   bar.closest('.bluda-card')?.classList.add('is-neutral');
  }
  function open(id,course){
    const c=context();
@@ -129,11 +137,32 @@ export function createCommands({context,choices,exit,respond,host,saved,undoLast
      if(!host.navigate({id,courseId:course?.id},c.owner,c.termId))respond('เปิดไม่ได้ในสถานะปัจจุบัน');
    }],['ยกเลิก',exit]],{title:'เปิดเครื่องมือ',state:'รอยืนยัน'});
  }
+ function deleteSingle(query){
+   const c=context(),terms=JSON.parse(c.signature).terms,q=query.trim().toLowerCase();
+   const allRows=terms.flatMap(t=>t.subjects.map(s=>({key:t.id+'/'+s.id,t,s})));
+   const matchFn=({s})=>[s.name,s.regCode].some(v=>v&&v.toLowerCase().includes(q));
+   const curMatches=allRows.filter(x=>x.t.id===c.termId&&matchFn(x));
+   const matches=curMatches.length?curMatches:allRows.filter(matchFn);
+   if(!matches.length){respond('ไม่พบรายวิชาที่ตรงกับ “'+query+'”');return;}
+   if(matches.length===1){
+     const target=matches[0],selected=new Set([target.key]);
+     const prepared=prepareRemoval(c,selected);
+     choices('ลบวิชา '+[target.s.regCode,target.s.name].filter(Boolean).join(' ')+' ('+target.t.name+') พร้อมคะแนน งาน วันสอบ และเกรดจำลองทั้งหมด สามารถย้อนกลับชุดล่าสุดได้',[
+       ['ยืนยันลบวิชา',()=>commit(c,prepared)],['ยกเลิก',exit]
+     ],{title:'ลบรายวิชา',state:'รอยืนยัน',danger:true});
+     return;
+   }
+   choices('พบหลายวิชาที่ตรงกับ “'+query+'” เลือกวิชาที่ต้องการลบ',[
+     ...matches.map(m=>[m.t.name+' · '+[m.s.regCode,m.s.name].filter(Boolean).join(' '),()=>review(c,new Set([m.key]))]),
+     ['ยกเลิก',exit]
+   ],{title:'เลือกรายวิชาที่จะลบ',state:'เลือก 1 วิชา',danger:true});
+ }
  function handle(intent){
    if(!intent)return false;
    if(intent.kind==='report')report(intent.detail);
    else if(intent.kind==='open')open(intent.id);
    else if(intent.kind==='bulk')bulk(intent.scope);
+   else if(intent.kind==='deleteCourse')deleteSingle(intent.query);
    else if(intent.kind==='undo')choices('คืนข้อมูลก่อนการบันทึกล่าสุดของบลูด้า',[['ยืนยันย้อนกลับ',undoLast],['ยกเลิก',exit]],{title:'ย้อนกลับ',state:'รอยืนยัน'});
    else menu();
    return true;

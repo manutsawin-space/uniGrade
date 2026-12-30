@@ -127,10 +127,12 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
    const c=context(),key=grantKey(c,kind==='chat'?'learning-v2':kind);
    if(model.value==='local'){cancel();respond('เลือกโมเดล AI ใต้ช่องพิมพ์ก่อนนะ ตอนนี้ใช้เฉพาะข้อมูลในเครื่อง');return;}
    if(host.get(key)==='yes'){run();return;}
-   const explain=kind==='chat'?'ข้อความนี้และบทสนทนา AI ล่าสุดไม่เกิน 5 คู่ในแชทนี้ พร้อมชื่อ โปรไฟล์การเรียนทุกเทอม รายวิชา เกรด คะแนน โน้ต งาน วันสอบ ปฏิทิน เป้าหมาย และเมนูที่ตั้งไว้ทุกครั้งที่แชท':'รายวิชา คะแนน งาน เป้าหมาย เวลาว่าง และประวัติเกรดที่บันทึกไว้ รวมถึงโน้ตเฉพาะเมื่อเลือกแนบ';
+   const explain=kind==='chat'
+     ?'• ข้อมูลที่ส่ง: ข้อความและบทสนทนา AI ล่าสุดไม่เกิน 5 คู่ พร้อมชื่อ โปรไฟล์การเรียน รายวิชา เกรด คะแนน โน้ต งาน วันสอบ ปฏิทิน และเป้าหมาย\n• ผู้ให้บริการ: '+provider()+'\n• การถอนสิทธิ์: ถอนสิทธิ์ได้ทุกเมื่อจากเมนูแชท (⋯)'
+     :'• ข้อมูลที่ส่ง: รายวิชา คะแนน งาน เป้าหมาย เวลาว่าง และประวัติเกรดที่บันทึกไว้ (แนบโน้ตเฉพาะเมื่อคุณเลือก)\n• ผู้ให้บริการ: '+provider()+'\n• การถอนสิทธิ์: ถอนสิทธิ์ได้ทุกเมื่อจากเมนูแชท (⋯)';
    const accept=()=>{if(!allowed(c)){cancel();return;}host.set(key,'yes');pending=null;run();};
    pending=accept;$('assistant-exit').hidden=false;
-   choices('อนุญาตให้ส่ง'+explain+' ไปยัง '+provider()+' ไหม? จำสิทธิ์สำหรับโหมดนี้ในอุปกรณ์นี้ ถอนสิทธิ์ได้จากเมนูแชท',[['อนุญาตและส่ง',accept],...(kind==='chat'?[['ส่งเฉพาะคำถามนี้',()=>{pending=null;run(false);}]]:[]),['ยกเลิก',exit]],{title:'อนุญาตให้ใช้ข้อมูล',state:'รอยืนยัน'});
+   choices(explain,[['อนุญาตและส่ง',accept],...(kind==='chat'?[['ส่งเฉพาะคำถามนี้',()=>{pending=null;run(false);}]]:[]),['ยกเลิก',exit]],{title:'อนุญาตให้ใช้ข้อมูลกับ AI',state:'รอยืนยัน'});
  }
  function exit(){cancel();respond('ยกเลิกแล้ว ถามเรื่องอื่นต่อได้เลย');}
  async function request(body,onResult,retry){

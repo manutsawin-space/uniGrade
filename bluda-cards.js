@@ -19,13 +19,14 @@ export function describeAction(a,c){
  return {title:onlyScore?'แก้ไขคะแนน':titles[a.op],description,danger:a.op.startsWith('delete'),changes,
   scope:[c.termName,s?.name,cat?.name,item?.name].filter(Boolean).join(' · ')};
 }
-export function actionCard(row,bar,{title='เลือกขั้นตอนถัดไป',description,scope='',changes=[],danger=false,state=''}={}){
+export function actionCard(row,bar,{title='เลือกขั้นตอนถัดไป',description,scope='',changes=[],danger=false,neutral=false,state=''}={}){
  const bubble=row.querySelector('.assistant-reply');
  const node=(tag,cls,text)=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;return el;};
  const content=node('div','bluda-description',description??bubble.textContent);
  bubble.replaceChildren();
  bubble.classList.add('bluda-card');
  if(danger)bubble.classList.add('is-danger');
+ if(neutral)bubble.classList.add('is-neutral');
  const heading=node('div','bluda-card-heading','');
  heading.append(node('strong','bluda-card-title',title),node('span','bluda-state',state));
  bubble.append(heading);

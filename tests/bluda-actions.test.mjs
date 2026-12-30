@@ -69,7 +69,8 @@ test('bulk commands distinguish scopes and never interpret scores or exclusions 
  assert.equal(commandIntent('ลบทุกวิชาทุกเทอม').scope,'all');
  assert.equal(commandIntent('ลบทุกวิชาเทอมนี้').scope,'current');
  assert.equal(commandIntent('ลบทุกวิชายกเว้น Math').scope,'choose');
- for(const text of ['ลบคะแนนทุกวิชา','ไม่ต้องลบทุกวิชา','ลบงานทุกวิชา','ลบวิชา Physics'])assert.equal(commandIntent(text),null);
+ for(const text of ['ลบคะแนนทุกวิชา','ไม่ต้องลบทุกวิชา','ลบงานทุกวิชา'])assert.equal(commandIntent(text),null);
+ assert.deepEqual(commandIntent('ลบวิชา Physics'),{kind:'deleteCourse',query:'Physics'});
  assert.equal(commandIntent('รายงานปัญหาแอป').kind,'report');
  assert.equal(commandIntent('แจ้งปัญหาแอป: หน้าแรกค้าง').detail,'หน้าแรกค้าง');
 });
