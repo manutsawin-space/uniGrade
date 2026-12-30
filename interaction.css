@@ -1056,3 +1056,9 @@ html body #score-editor-form .detail-toggle #score-item-locked:checked::after {
   #main-app #view-dashboard .dash-rail:not([hidden]) {display:flex;}
   #main-app #top-nav .top-bar .top-bar-left {width:max-content;max-width:100%;justify-content:flex-end;}
 }
+@media screen and (min-width:901px) {
+  #main-app #view-calendar .calendar-agenda-pane {grid-template-columns:minmax(0,1fr);}
+  #main-app #view-calendar .calendar-agenda-pane > .calendar-status-label {
+    display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;
+  }
+}
