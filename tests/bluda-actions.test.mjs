@@ -62,3 +62,32 @@ test('explicit native labels disambiguate adjacent menu choices',()=>{
   assert.equal(resolveNavigation({page:wrong},'เปิดหน้า'+pageTitle(expected)).id,expected);
  }
 });
+import {commandIntent,prepareRemoval} from '../bluda-commands.js';
+test('bulk commands distinguish scopes and never interpret scores or exclusions as delete-all',()=>{
+ for(const text of ['ลบทุกวิชา','ลบรายวิชาทั้งหมด','ช่วยล้างวิชาทั้งหมด','delete all courses'])
+   assert.deepEqual(commandIntent(text),{kind:'bulk',scope:''});
+ assert.equal(commandIntent('ลบทุกวิชาทุกเทอม').scope,'all');
+ assert.equal(commandIntent('ลบทุกวิชาเทอมนี้').scope,'current');
+ assert.equal(commandIntent('ลบทุกวิชายกเว้น Math').scope,'choose');
+ for(const text of ['ลบคะแนนทุกวิชา','ไม่ต้องลบทุกวิชา','ลบงานทุกวิชา','ลบวิชา Physics'])assert.equal(commandIntent(text),null);
+ assert.equal(commandIntent('รายงานปัญหาแอป').kind,'report');
+ assert.equal(commandIntent('แจ้งปัญหาแอป: หน้าแรกค้าง').detail,'หน้าแรกค้าง');
+});
+test('bulk removal keeps term containers, unrelated forecasts and the original revision',()=>{
+ const before={terms:[{id:1,name:'A',subjects:[{id:4,name:'Math'},{id:5,name:'Thai'}],forecastGrades:{4:'A',5:'B'}},{id:2,name:'B',subjects:[{id:6,name:'OOP'}]}]};
+ const c={signature:JSON.stringify(before)};
+ const p=prepareRemoval(c,new Set(['1/4','2/6']));
+ assert.equal(p.count,2);assert.equal(p.next.terms[0].subjects[0].name,'Thai');
+ assert.equal(p.next.terms[1].subjects.length,0);
+ assert.deepEqual(p.next.terms[0].forecastGrades,{5:'B'});
+ assert.deepEqual(JSON.parse(c.signature),before);
+ assert.throws(()=>prepareRemoval(c,new Set(['1/4','1/6'])));
+ assert.throws(()=>prepareRemoval(c,new Set()));
+});
+test('all native menu labels can be opened locally without model access',()=>{
+ for(const [id,title] of Object.entries(nativePages)){
+  assert.deepEqual(commandIntent('เปิดหน้า'+title),{kind:'open',id});
+ }
+ assert.equal(commandIntent('ไปที่หน้าหลัก').id,'dashboard');
+ assert.equal(commandIntent('เปิดหน้ารายงานปัญหาแอป').kind,'report');
+});

@@ -40,6 +40,7 @@ export function actionCard(row,bar,{title='เลือกขั้นตอน�
 export function finishCard(bar,label){
  if(!bar)return;
  const state=bar.parentElement?.querySelector('.bluda-state');
+ for(const field of bar.parentElement?.querySelectorAll('textarea,input')||[])field.disabled=true;
  if(state)state.textContent=label;
  bar.remove();
 }

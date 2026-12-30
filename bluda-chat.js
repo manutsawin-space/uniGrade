@@ -1,3 +1,4 @@
+import {commandIntent,createCommands} from './bluda-commands.js';
 import {actionCard,describeAction,finishCard} from './bluda-cards.js';
 import {pageTitle,resolveNavigation} from './bluda-pages.js';
 import {matchCourse} from './smart-input.js';
@@ -116,13 +117,19 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
      const b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.textContent=label;
      b.onclick=()=>{
        if(lastMenu!==bar||active||!allowed(c)||isEditing())return;
-       cancelMenu(label==='ยกเลิก'?'ยกเลิกแล้ว':options.state?'ยืนยันแล้ว':'เลือกแล้ว');ask(label);fn();
+       cancelMenu(label==='ยกเลิก'?'ยกเลิกแล้ว':label.startsWith('ยืนยัน')||label==='อนุญาตและส่ง'?'ยืนยันแล้ว':'เลือกแล้ว');ask(label);fn();
      };
      bar.append(b);
    }
-   actionCard(row,bar,options);scroll();
+   actionCard(row,bar,options);scroll();return bar;
  }
  function respond(text){say(text);scroll();}
+ const commands=createCommands({context,choices,exit,respond,host,saved,undoLast,scroll});
+ const commandButton=$('bluda-commands');
+ if(commandButton)commandButton.onclick=()=>{
+   const c=context();if(!c.owner||c.hidden||active||isEditing())return;
+   cancel();commands.handle({kind:'commands'});
+ };
  function confirmConsent(kind,run){
    const c=context(),key=grantKey(c,kind==='chat'?'learning-v2':kind);
    if(model.value==='local'){cancel();respond('เลือกโมเดล AI ใต้ช่องพิมพ์ก่อนนะ ตอนนี้ใช้เฉพาะข้อมูลในเครื่อง');return;}
@@ -156,6 +163,9 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
      const raw=data.text?.trim().replace(/^```(?:json)?\s*|\s*```$/gi,'');
      if(share&&raw?.startsWith('{')){
        const a=JSON.parse(raw);
+       if(a.op==='deleteCourses'||a.op==='reportIssue'||a.op==='commands'){
+         commands.handle({kind:a.op==='deleteCourses'?'bulk':a.op==='reportIssue'?'report':'commands'});return;
+       }
        if(a.op==='undo'){choices('คืนข้อมูลก่อนการบันทึกครั้งล่าสุดของบลูด้า',[['ยืนยันย้อนกลับ',undoLast],['ยกเลิก',exit]],{title:'ย้อนกลับการแก้ไข',state:'รอยืนยัน'});return;}
        if(a.op==='navigate'){
          const {id,courseId}=resolveNavigation(a,text,c.subjects);
@@ -254,6 +264,9 @@ export function createChat({$,host,say,ask,scroll,isEditing,clear,saved,undoLast
  }
  function handle(text){
    if(active)return true;
+   const intent=commandIntent(text);
+   if(intent){cancel();return commands.handle(intent);}
+   if(lastMenu&&/^(ยกเลิก|ไม่|cancel|stop)$/i.test(text)){exit();return true;}
    if(pending||plan){
      if(/^(ยกเลิก|หยุด|ไม่|cancel|stop)$/i.test(text)){exit();return true;}
      if(pending){

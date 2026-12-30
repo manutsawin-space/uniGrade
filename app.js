@@ -5660,7 +5660,7 @@ const assistantCommit = (rows,ctx,prepared=null) => {
   try {
     const before=c.signature, next=prepared?.next??JSON.parse(before);
     if(!prepared)next.terms.find(t=>t.id===c.termId).subjects=buildSmartChanges(rows,getTerm(),{generateId,newCourseCategories,normalizeSubject,scoreProgress});
-    const reply='บลูด้าบันทึกให้แล้ว '+rows.length+' รายการค่ะ';
+    const reply=prepared?.removed?'ลบแล้ว '+prepared.count+' วิชา · ย้อนกลับได้จากปุ่มย้อนกลับชุดล่าสุด':'บลูด้าบันทึกให้แล้ว '+rows.length+' รายการค่ะ';
     next.assistantHistory=normalizeAssistantHistory([...(next.assistantHistory||[]),{text:ctx.text,reply,at:Date.now(),messages:[...(Array.isArray(ctx.messages)?ctx.messages:[]),{role:'assistant',text:reply}]}]);
     if(!syncSizeOK(JSON.stringify(next)))return {ok:false,message:'ข้อมูลใหญ่เกินขนาดการซิงก์ กรุณาสำรองและล้างประวัติก่อน'};
     if(!saveData({requireLocal:true,data:next,selectedTermId:next.currentTermId}))return {ok:false,message:'บันทึกไม่ได้ ข้อมูลเดิมไม่เปลี่ยนแปลง'};
