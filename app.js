@@ -2397,8 +2397,11 @@ const renderStudyCalendar = () => {
     const label = first.toLocaleDateString('th-TH',{month:'long',year:'numeric'});
     const days = Array.from({length:new Date(year,m,0).getDate()}, (_,i)=>{
       const d = month + '-' + String(i+1).padStart(2,'0');
-      const hasEvent=events.some(e=>onDay(e,d));
-      return `<button type="button" data-date="${d}" aria-label="${i+1} ${label}${hasEvent?' มีรายการ':''}" aria-pressed="${day===d}" class="${hasEvent?'has-event':''}" ${d===today?'aria-current="date"':''}>${i+1}</button>`;
+      const dayEvents=events.filter(e=>onDay(e,d));
+      const hasEvent=dayEvents.length>0;
+      const previews=dayEvents.slice(0,2).map(e=>'<span class="month-event">'+escapeHTML(e.source==='reg'?e.title:e.item)+'</span>').join('');
+      const extra=dayEvents.length>2?'<span class="month-event-extra">+'+(dayEvents.length-2)+'</span>':'';
+      return `<button type="button" data-date="${d}" aria-label="${i+1} ${label}${hasEvent?' มีรายการ':''}" aria-pressed="${day===d}" class="${hasEvent?'has-event':''}" ${d===today?'aria-current="date"':''}><span class="month-date-number">${i+1}</span>${previews}${extra}</button>`;
     });
     board.innerHTML = `<div class="month-bar"><button type="button" data-step="-1" aria-label="เดือนก่อน"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><strong>${label}</strong><button type="button" data-step="1" aria-label="เดือนถัดไป"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div>
       <div class="month-days">${['อา','จ','อ','พ','พฤ','ศ','ส'].map(n=>'<span>'+n+'</span>').join('')}${'<i></i>'.repeat(first.getDay())}${days.join('')}</div>

@@ -999,3 +999,60 @@ html body #score-editor-form .detail-toggle #score-item-locked:checked::after {
 #view-assistant #bluda-more .bluda-thread-menu > summary svg {flex:none;color:var(--ink2);}
 #view-assistant #bluda-more .bluda-thread-menu[open] > summary svg {rotate:180deg;}
 #view-assistant #bluda-more .bluda-thread-menu #bluda-threads {margin-block:6px;padding:0 4px;}
+
+/* The compact month grid uses event dots. Desktop has room for event names. */
+#study-month :is(.month-event,.month-event-extra) {display:none;}
+@media screen and (min-width:901px) {
+  html body #main-app #top-nav .top-bar {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr);
+    width:100%;align-items:center;gap:12px;
+  }
+  #main-app #top-nav .top-bar .tide-find {grid-column:1;grid-row:1;justify-self:start;}
+  #main-app #top-nav .top-bar .top-bar-center {grid-column:2;grid-row:1;margin:0;}
+  #main-app #top-nav .top-bar #mobile-theme-toggle {grid-column:3;grid-row:1;margin:0;}
+  #main-app #top-nav .top-bar .top-bar-right {grid-column:4;grid-row:1;margin:0;}
+  #main-app #top-nav .top-bar .top-bar-left {grid-column:5;grid-row:1;justify-self:end;margin:0;min-width:0;}
+  #main-app #view-dashboard :is(.ledger-main,.dash-rail) {align-self:stretch;}
+  #main-app #view-dashboard .dash-rail > :is(.ledger-agenda,.ledger-history):not([hidden]) {flex:1 0 auto;display:flex;flex-direction:column;}
+  #main-app #view-dashboard .ledger-agenda .reg-agenda-body {flex:1 0 auto;}
+  #main-app #view-dashboard .ledger-history .history-chart {flex:1 0 auto;min-height:122px;position:relative;}
+  #main-app #view-dashboard .dash-rail .reg-advisor:not([hidden]) {flex:1 0 auto;}
+  #main-app #view-targets .goal-console {align-items:stretch;}
+  #main-app #view-targets .goal-overview {align-self:stretch;align-content:center;}
+  html body #main-app #view-calendar,
+  html body #main-app #view-calendar:has(#study-month[hidden]) {
+    grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto;
+    width:100%;gap:18px;align-items:start;
+  }
+  html body #main-app #view-calendar > :is(.calendar-toolbar,#study-month,.calendar-agenda-pane) {grid-column:1/-1;grid-row:auto;min-width:0;width:100%;box-sizing:border-box;}
+  #main-app #view-calendar .calendar-agenda-pane {display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:12px;}
+  #main-app #view-calendar .calendar-agenda-pane > :is(.study-calendar-feed,.buu-actions) {grid-column:1/-1;}
+  #main-app #view-calendar .study-calendar-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:8px;}
+  #main-app #view-calendar .study-calendar-filters button {width:100%;min-height:44px;}
+  #main-app #view-calendar .calendar-status-label {display:flex;align-items:center;gap:8px;min-width:0;}
+  #main-app #view-calendar #calendar-task-status {width:100%;min-width:0;min-height:44px;}
+  #main-app #view-calendar #study-month .month-days {gap:0;}
+  #main-app #view-calendar #study-month .month-days > :is(button,i) {
+    min-width:0;min-height:clamp(74px,10vh,112px);border:0;border-block-end:1px solid var(--border);
+    border-inline-end:1px solid var(--border);border-radius:0;
+  }
+  #main-app #view-calendar #study-month .month-days > button {
+    display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;padding:7px;text-align:start;
+  }
+  #main-app #view-calendar #study-month .month-days > button.has-event::after {content:none;}
+  #main-app #study-month .month-date-number {font-weight:700;color:inherit;}
+  #main-app #study-month :is(.month-event,.month-event-extra) {display:block;font-size:11px;line-height:1.4;min-width:0;}
+  #main-app #study-month .month-event {background:var(--accent-light);color:var(--ink);border-radius:5px;padding:2px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #main-app #study-month .month-event-extra {color:inherit;}
+  #main-app #view-assistant .assistant-heading .assistant-identity {flex:0 0 auto;margin-inline-end:0;}
+  #main-app #view-assistant .assistant-heading #bluda-meter {margin-inline-start:auto;max-width:260px;}
+}
+@media screen and (min-width:901px) {
+  html body #main-app #main-wrap #view-dashboard:not([aria-hidden=true]):not([style*="display: none"]):not([data-empty=true]) {
+    grid-template-columns:minmax(0,1.6fr) minmax(270px,1fr)!important;
+    grid-template-areas:"sheet sheet" "ledger rail" "info info"!important;
+  }
+  #main-app #view-dashboard .dash-rail:not([hidden]) {display:flex;}
+  #main-app #top-nav .top-bar .top-bar-left {width:max-content;max-width:100%;justify-content:flex-end;}
+}

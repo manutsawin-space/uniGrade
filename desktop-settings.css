@@ -90,3 +90,8 @@
 
 
 @media(min-width:900px){#main-app.desktop-settings-mode #desktop-settings-content .settings-row.danger :is(.settings-row-label,.settings-row-icon,strong){color:var(--red)!important}#main-app.desktop-settings-mode #desktop-settings-content .settings-row.danger .settings-row-icon{background:var(--red-light)!important}}
+@media screen and (min-width:901px) {
+  #main-app.desktop-settings-mode #desktop-settings-content {
+    width:min(100%,1260px);max-width:1260px;margin-inline:auto;justify-self:center;
+  }
+}
