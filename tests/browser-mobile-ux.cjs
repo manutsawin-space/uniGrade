@@ -70,7 +70,7 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
  await edited.waitFor();
  await tap('#calendar-month-toggle');assert.equal(await p.locator('#study-month').isVisible(),false);await tap('#calendar-month-toggle');
  await tap('#view-calendar .calendar-task-menu summary');await tap('#view-calendar .calendar-task-menu[open] [data-item]');await p.locator('#subject-score-editor').waitFor();await tap('#subject-score-editor .screen-back');if(await p.locator('[data-clear-day]').count())await tap('[data-clear-day]');assert.equal(await p.locator('#study-month').getAttribute('data-day'),'');
- await navigate('analytics');await navigate('settings');await navigate('dashboard');
+ await navigate('analytics');await navigate('settings');if(width>900)await tap('#desktop-settings-nav [data-settings-back]');await navigate('dashboard');
  assert.equal(await p.locator('#workspace-render-error').isVisible(),false);assert.deepEqual(errors,[]);console.log('PASS',width,theme,'draft, score, target, lock, date, task, edit and navigation');await ctx.close();
  }
  await browser.close();

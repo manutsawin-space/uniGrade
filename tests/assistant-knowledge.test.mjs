@@ -15,9 +15,22 @@ test('goal preview uses host plan and labels unreachable',()=>{const a=ask('เ�
 test('lists courses and credits and schedule without writes',()=>{assert.match(ask('เทอมนี้มีกี่วิชา',read).text,/3 วิชา/);assert.match(ask('หน่วยกิตรวมเท่าไหร่',read).text,/6 หน่วยกิต/);assert.match(ask('งานวันนี้',read).text,/สอบกลางภาค/);assert.equal(lastSchedule,'today');ask('งานค้าง',read);assert.equal(lastSchedule,'overdue');});
 test('knowledge and deep links across routes do not execute operations',()=>{for(const [q,id] of [['ส่งออก PDF ยังไง','pdf'],['เปิดปฏิทิน','calendar'],['เปิด BUU REG','reg'],['สำรองข้อมูลยังไง','data'],['ปรับ navbar ยังไง','nav'],['เปิดตั้งค่า','settings'],['เปิดรายวิชา','subjects'],['เปิดวิเคราะห์','analytics'],['เปิด OOP','subject'],['เปลี่ยนธีมยังไง','theme'],['ส่งออกปฏิทินยังไง','calendarExport'],['บัญชีซิงก์ยังไง','account']])assert.equal(ask(q,read).actions[0]?.id,id,q);});
 test('no interception of existing mutation commands or access to hidden data',()=>{for(const q of ['เพิ่มวิชา OOP 3 หน่วยกิต','OOP กลางภาค 24/30','OOP กลางภาค ยังไม่ได้คะแนน','แก้คะแนนกลางภาค OOP เป็น 26','3 หน่วยกิต'])assert.equal(ask(q,read),null,q);assert.equal(ask('GPA เท่าไหร่',{...read,hidden:true}),null);assert.equal(ask('GPA เท่าไหร่',{...read,owner:null}),null);assert.match(ask('อากาศที่ญี่ปุ่นเป็นยังไง',read).text,/ยังไม่มีคำตอบ/);});
-test('host shares goal engine; read-only UI buttons check owner and term',()=>{const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8'),ui=fs.readFileSync(new URL('../assistant-ui.js',import.meta.url),'utf8'),sw=fs.readFileSync(new URL('../unigrade-sw.js',import.meta.url),'utf8');assert.match(app,/computeGoalPlan\(goalScope\)/);assert.match(app,/computeGoalPlan\(scope,goal\)/);assert.match(app,/c\.owner!==owner\|\|c\.hidden\|\|c\.termId!==termId/);assert.match(ui,/host\.navigate\(a,c\.owner,c\.termId\)/);assert.match(sw,/assistant-knowledge\.js/);});
+test('host shares goal engine; read-only UI buttons check owner and term',()=>{const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8'),ui=fs.readFileSync(new URL('../assistant-ui.js',import.meta.url),'utf8'),sw=fs.readFileSync(new URL('../unigrade-sw.js',import.meta.url),'utf8');assert.match(app,/computeGoalPlan\(goalScope\)/);assert.match(app,/computeGoalPlan\(scope,goal\)/);assert.match(app,/c\.owner!==owner\|\|c\.hidden\|\|c\.termId!==termId/);assert.match(ui,/host\.navigate\(a\.id==='coach'\?/);assert.match(sw,/assistant-knowledge\.js/);});
 
 test('thinking feedback is bounded, disabled during reply and cancels on reset',()=>{
  const ui=fs.readFileSync(new URL('../assistant-ui.js',import.meta.url),'utf8'),html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),css=fs.readFileSync(new URL('../assistant.css',import.meta.url),'utf8');
  assert.match(ui,/thinking\.hidden=false;send\.disabled=true/);assert.match(ui,/},1100\)/);assert.match(ui,/clearTimeout\(thinkingTimer\)/);assert.match(html,/id="assistant-thinking" role="status"/);assert.match(css,/@media\(prefers-reduced-motion:no-preference\)\s*\{\s*\.assistant-typing-dots/);
+});
+
+test('study planning keywords route to optional Gemini only; local GPA and input never use it',()=>{
+ for(const q of ['วางแผนการเรียน','ช่วยจัดตารางอ่านหนังสือ','ช่วยเตรียมสอบ','study plan'])assert.equal(ask(q,read).actions[0].id,'coach',q);
+ assert.equal(ask('ประวัติแผนการอ่าน',read).actions[0].id,'coachHistory');
+ assert.equal(ask('GPA ตอนนี้เท่าไหร่',read).actions[0].id,'dashboard');
+ assert.equal(ask('เพิ่มวิชา OOP 3 หน่วยกิต',read),null);
+});
+test('Gemini consent is owner-scoped and revocable; only explicit submit sends',()=>{
+ const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8'),ui=fs.readFileSync(new URL('../assistant-ui.js',import.meta.url),'utf8');
+ assert.match(app,/owner\+':gemini-consent:v1'/);assert.match(app,/gemini-consent-revoke/);assert.match(app,/storageRemove\(key\);refreshGeminiConsent/);
+ assert.match(app,/if\(!geminiConsentGranted\(owner\)&&context\.consent\)/);assert.match(app,/if\(!context\.consent\)throw/);
+ assert.match(app,/switchView\('assistant'\)/);assert.match(ui,/showCoachResult/);assert.doesNotMatch(ui,/fetch\(/);
 });

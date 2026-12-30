@@ -19,10 +19,10 @@ export const COACH_SYSTEM=`คุณคือที่ปรึกษากา�
 เมื่อใช้ Google Search ให้ค้นเฉพาะชื่อวิชา รหัสวิชา หัวข้อ และเอกสารการเรียนจากแหล่งต้นฉบับ เช่น มหาวิทยาลัย เอกสารทางการ และตำรา ห้ามใช้เกรด ผลงานส่วนตัว ข้อความ focus หรือข้อมูลผู้ใช้เป็นคำค้น ห้ามแต่ง URL
 ให้คำแนะนำส่วนตัวที่มีเหตุผลอ้างอิงข้อเท็จจริงที่เห็น: จุดแข็ง จุดที่ข้อมูลยังขาด ความเสี่ยง สิ่งที่ควรเริ่มก่อน รายละเอียดทุกวิชา หัวข้อ 2–4 เรื่องต่อวิชาพร้อมเหตุผลและแบบฝึกที่ตรวจผลได้ ขั้นเตรียมตัว 3 ขั้นต่อวิชา และแผน 4 สัปดาห์ที่รวมเวลาไม่เกิน studyHoursPerWeek ในแต่ละสัปดาห์ ระบุวิธีวัดความคืบหน้าและสิ่งที่ต้องถามอาจารย์ แยกคำแนะนำกับข้อเท็จจริง ใช้ภาษาที่เข้าใจง่าย ไม่กล่าวโทษ
 ตอบตาม schema เท่านั้น ไม่ต้องใส่ Markdown fences เนื้อหาส่วนใหญ่เป็นภาษาไทย ใช้ชื่อวิชาตามต้นฉบับ`;
-export async function generateCoachReport(input,{generate=generateText,apiKey=process.env.GOOGLE_GENERATIVE_AI_API_KEY,modelId=process.env.GEMINI_MODEL || 'gemini-3.6-flash'}={}){
+export async function generateCoachReport(input,{generate=generateText,apiKey=globalThis.process?.env?.GOOGLE_GENERATIVE_AI_API_KEY,modelId=globalThis.process?.env?.GEMINI_MODEL || 'gemini-3.6-flash',searchEnabled=globalThis.process?.env?.GEMINI_ENABLE_SEARCH==='true'}={}){
   if(!apiKey)throw Object.assign(new Error('Gemini ยังไม่ได้เปิดใช้งาน กำลังรอผู้ดูแลเชื่อมต่อ API key'),{status:503,code:'AI_NOT_CONFIGURED'});
   const context=coachInput.parse(input),google=createGoogleGenerativeAI({apiKey});
-  const searchRequested=context.search;context.search=context.search && process.env.GEMINI_ENABLE_SEARCH==='true';
+  const searchRequested=context.search;context.search=context.search && searchEnabled;
   async function generatePart(partContext,kind){
     const schema=kind==='overview'?coachReport.omit({courses:true}):kind==='courses'?z.object({courses:coachReport.shape.courses}):coachReport;
     const instruction=kind==='overview'?'\nสำหรับรอบนี้เขียนเฉพาะภาพรวม ลำดับความสำคัญ และแผนรวมจากทุกวิชา ไม่ต้องเขียนรายละเอียด courses':kind==='courses'?'\nสำหรับรอบนี้ตอบเฉพาะรายละเอียด courses ให้ครบทุก id ใน terms โดยคงหัวข้อ แบบฝึก และแผนเตรียมตัว ไม่ต้องเขียนส่วนภาพรวม': '';

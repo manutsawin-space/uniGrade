@@ -57,7 +57,7 @@ export function mountAssistant(root,host){
      const links=el('div',null,'assistant-answer-actions');
      for(const a of result.actions)links.append(button(a.label,()=>{
        if(proposal||thinkingTimer!==null){status.textContent='รอคำตอบ หรือยืนยัน/ยกเลิกรายการก่อนเปิดหน้าอื่น';return;}
-       if(!host.navigate(a,c.owner,c.termId))status.textContent='ข้อมูลหรือเทอมเปลี่ยนแล้ว กรุณาถามอีกครั้ง';
+       if(!host.navigate(a.id==='coach'?{...a,courseId:scope.value||null}:a,c.owner,c.termId))status.textContent='ข้อมูลหรือเทอมเปลี่ยนแล้ว กรุณาถามอีกครั้ง';
      },'btn btn-outline'));
      row.querySelector('.assistant-reply').append(links);
    }
@@ -165,6 +165,13 @@ export function mountAssistant(root,host){
    context={...c,text:conversationText()};proposal=parsed;
    reply(assistantQuestion(proposal.rows,c.subjects));render();revealLatest();
  }
+ function openCoachAction(id){
+   const c=current();if(!c.owner||c.hidden)return;
+   if(proposal||thinkingTimer!==null){status.textContent='ยืนยันหรือยกเลิกรายการก่อนเริ่มวางแผน';return;}
+   host.navigate({id,courseId:scope.value||null},c.owner,c.termId);
+ }
+ $('assistant-coach-open').onclick=()=>openCoachAction('coach');
+ $('assistant-coach-history').onclick=()=>openCoachAction('coachHistory');
  $('assistant-analyze').onclick=analyze;
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();analyze();}});
  input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>{const term=input.value.trim().split(/\s+/).at(-1)?.toLowerCase();const matches=term&&term.length>=2?host.subjects().filter(s=>s.name.toLowerCase().includes(term)).slice(0,3):[];const target=$('assistant-suggestions');target.replaceChildren();for(const s of matches)target.append(button(s.name,()=>{if(proposal){input.value=s.name;analyze();}else{scope.value=String(s.id);updateScope();target.replaceChildren();input.focus();}},'text-link'));},180);});
@@ -180,5 +187,13 @@ export function mountAssistant(root,host){
  $('assistant-undo').onclick=()=>{if(!undo)return;const result=host.undo(undo);status.textContent=result.message;if(result.ok){undo=null;refresh();}};
  $('assistant-clear').onclick=()=>host.clearHistory(()=>{undo=null;reset();clearThread();refresh();status.textContent='ล้างประวัติแล้ว';});
  root.querySelectorAll('[data-assistant-example]').forEach(b=>b.onclick=()=>{closeVoice();input.value=b.dataset.assistantExample;input.focus();});
- return {refresh,refreshIfOwnerChanged(){if(owner!==host.owner())refresh();},seed(text='',id=''){closeVoice();refresh();if(proposal&&scope.value!==String(id||'')){reply('เก็บรายการก่อนหน้าไว้ค่ะ ยืนยันหรือยกเลิกก่อนเริ่มคำสั่งใหม่');return;}input.value=text;scope.value=String(id||'');updateScope();input.focus();}};
+ return {refresh,showCoachResult(entry,ownerId){
+   const c=current();if(c.owner!==ownerId||c.hidden)return;
+   // Deliberately not added to the persisted Smart Input conversation.
+   const row=message(turns,'assistant','บลูด้าจัดแผนการเรียนให้แล้วค่ะ 🐋\n'+entry.headline);
+   const actions=el('div',null,'assistant-answer-actions');actions.append(button('เปิดแผนฉบับเต็ม',()=>{
+     if(proposal||thinkingTimer!==null){status.textContent='ยืนยันหรือยกเลิกรายการก่อนเปิดแผน';return;}
+     host.navigate({id:'coachReport',logId:entry.id},c.owner,c.termId);
+   }));row.querySelector('.assistant-reply').append(actions);updateWelcome();revealLatest();
+ },refreshIfOwnerChanged(){if(owner!==host.owner())refresh();},seed(text='',id=''){closeVoice();refresh();if(proposal&&scope.value!==String(id||'')){reply('เก็บรายการก่อนหน้าไว้ค่ะ ยืนยันหรือยกเลิกก่อนเริ่มคำสั่งใหม่');return;}input.value=text;scope.value=String(id||'');updateScope();input.focus();}};
 }

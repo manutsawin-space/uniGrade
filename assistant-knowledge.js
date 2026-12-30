@@ -53,7 +53,12 @@ export function answerAssistant(text,read,followup=null){
  if(mutation(t)&&!question)return null;
  if(/^(?:สวัสดี|หวัดดี|ดีจ้า|hello|hi|hey)(?:ครับ|ค่ะ|จ้า)?[! ]*$/i.test(t))return answer('สวัสดีค่ะ! บลูด้าช่วยดู GPA งานใกล้ถึง รายวิชา เป้าหมาย และวิธีใช้ UniGrade ได้ ลองถามได้เลย');
  if(/^(?:ขอบคุณ|thank(?:s| you)|โอเค|ok)(?:ครับ|ค่ะ|นะ)?[! ]*$/i.test(t))return answer('ยินดีค่ะ 🐋');
- if(/ช่วยอะไรได้บ้าง|ทำอะไรได้บ้าง|วิธีใช้$|^help$|^ขอความช่วยเหลือ$/.test(t))return answer('บลูด้าช่วยดู GPA/GPAX, คะแนนและเกรดแต่ละวิชา, หน่วยกิต, งานใกล้ถึง, เป้าหมายเกรด และแนะนำการใช้ฟีเจอร์ได้ค่ะ\nลอง “GPA ตอนนี้เท่าไหร่”, “งานที่ใกล้ถึง”, “ทำเป้า 3.50 ได้ไหม” หรือ “ส่งออก PDF ยังไง”');
+ if(/ช่วยอะไรได้บ้าง|ทำอะไรได้บ้าง|วิธีใช้$|^help$|^ขอความช่วยเหลือ$/.test(t))return answer('บลูด้าช่วยดู GPA/GPAX, คะแนนและเกรดแต่ละวิชา, หน่วยกิต, งานใกล้ถึง, เป้าหมายเกรด และแนะนำการใช้ฟีเจอร์ได้ค่ะ รวมถึงวางแผนการเรียนด้วย Gemini เมื่อเลือกใช้\nลอง “GPA ตอนนี้เท่าไหร่”, “งานที่ใกล้ถึง”, “ทำเป้า 3.50 ได้ไหม” หรือ “ส่งออก PDF ยังไง”');
+ // Gemini is opt-in and only used by the dedicated study-planning flow.
+ if(/(?:ประวัติ|แผนเก่า|history|previous).*(?:แผน|อ่าน|study|gemini)|(?:แผนการอ่าน|study plan).*(?:ประวัติ|history)/i.test(t))return open('coachHistory','เปิดประวัติแผนการอ่าน','บลูด้าเปิดประวัติแผนการอ่านที่เก็บในเครื่องได้โดยไม่เรียก Gemini ใหม่ค่ะ');
+ if(/วางแผน(?:การเรียน|การอ่าน|อ่าน|ทบทวน|เตรียมสอบ)|แผนการอ่าน|(?:จัด|สร้าง)ตาราง(?:อ่าน|ทบทวน)|แผนอ่านหนังสือ|เตรียมตัวสอบ|ช่วยเตรียมสอบ|ช่วยอ่านหนังสือ|study plan|revision plan|plan.*study|gemini/i.test(t)){
+   return answer('บลูด้าช่วยจัดแผนการเรียนจากวิชาและเวลาที่มีได้ค่ะ โหมดนี้ใช้ Gemini เฉพาะเมื่อคุณกดเริ่มวิเคราะห์และอนุญาตแล้ว เลือกขอบเขตและเวลาที่ต้องการก่อนนะคะ',[{...action('coach','วางแผนการเรียน'),focus:normalize(text).slice(0,2000)}]);
+ }
  const navigation=/^(?:เปิด|ไป(?:ที่|หน้า)?|พาไป(?:หน้า)?|open|go to|navigate to)\s*/i.exec(t);
  if(navigation){const target=t.slice(navigation[0].length).trim();for(const [re,id,label,description] of topics)if(re.test(target))return open(id,label,description);const m=matchCourse(target,read.subjects);if(m.id!=null)return openSubject(m.id,read);return answer('ยังไม่รู้ว่าต้องการเปิดหน้าไหนค่ะ ลองชื่อเมนูหรือชื่อรายวิชา',[action('dashboard','ภาพรวม'),action('settings','ตั้งค่า')]);}
  const how=/(?:วิธี|ยังไง|อย่างไร|ตรงไหน|อยู่ไหน|ทำไม.*ไม่ได้|how to|where)/i.test(t);

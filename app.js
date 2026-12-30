@@ -1,3 +1,4 @@
+import {createDesktopSettings} from './desktop-settings.js';
 import {normalizeAssistantHistory, normalizeNav, NAV_PAGES, DEFAULT_NAV, buildSmartChanges} from './smart-input.js';
 import {mountAssistant} from './assistant-ui.js';
 import { createDraftStore } from './draft-recovery.js';
@@ -301,6 +302,7 @@ const playUiMotion = (element, variant = 'surface') => {
   uiMotion.set(element, animation);
 };
 let activeModal = null;
+let desktopSettings;
 let modalReturnFocus = null;
 const modalStack = [];
 const modalDockMedia = matchMedia('(max-width: 900px)');
@@ -330,7 +332,7 @@ window.openModal = (id) => {
   const trigger = document.activeElement;
   if (['pdf-export-modal','share-modal','backup-export-modal'].includes(id)) {
     const back = modal.querySelector('.screen-back');
-    if (back) back.textContent = activeModal?.id==='settings-data-page' ? '← ข้อมูลการเรียน' : '← กลับ';
+    if (back) back.textContent = (activeModal?.id==='settings-data-page'||desktopSettings?.current==='settings-data-page') ? '← ข้อมูลการเรียน' : '← กลับ';
   }
   if (id === 'settings-gemini-history') {
     document.getElementById('gemini-history-back').textContent = activeModal?.id === 'gemini-modal' ? 'คำแนะนำการอ่าน' : 'ช่วยเหลือ';
@@ -347,6 +349,7 @@ window.openModal = (id) => {
     document.getElementById('settings-recovery-detail').textContent = available
       ? 'ดาวน์โหลดจุดกู้คืนก่อนหน้า' : 'ยังไม่มีจุดกู้คืนในเครื่องนี้';
   }
+  if (!activeModal && desktopSettings?.open(modal)) return;
   if (activeModal) {
     modalStack.push({ modal:activeModal, focus:modalReturnFocus, trigger });
     if (activeModal.contains(document.activeElement)) document.activeElement.blur();
@@ -370,6 +373,7 @@ window.openModal = (id) => {
   });
 };
 window.closeModal = (id) => {
+  if(desktopSettings?.close(id))return;
   const modal = document.getElementById(id);
   if (!modal) return;
   if (id === 'pdf-export-modal') { previewVersion++; previewPages = []; pdfPreview.replaceChildren(); }
@@ -669,6 +673,7 @@ const saveData = ({ requireLocal = false, data = appData } = {}) => {
 const loadData = async () => {
   const key=dataKey();if(!key)return;
   if(dataOwner!==key){
+    desktopSettings?.close();desktopSettings?.sync('dashboard');
     stopSync();dataOwner=key;currentSubjId=null;subjectDraft=null;currentView='dashboard';applyData(emptyAppData());localDirty=storageGet(key+':pending')==='true';remotePayload=storageGet(key+':base');
     const local=storageGet(key);
     if(local){try{applyData(JSON.parse(local));}catch{toast('ข้อมูลในเครื่องอ่านไม่ได้ กรุณากู้คืนจากไฟล์สำรอง',true);}}
@@ -1432,6 +1437,7 @@ const switchView = (view, subjId = null, fromHistory = false) => {
     confirmDiscardSubject(() => switchView(view, subjId, fromHistory));
     return;
   }
+  const previousView={view:currentView,subject:currentSubjId,owner:dataKey()};
   const changedView = currentView !== view || (view === 'subject' && subjId !== null && currentSubjId !== subjId);
   if (changedView && (scoreEditorVisible() || workspaceFormDirty(openWorkspaceForm()))) {
     confirmWorkspaceLeave(() => switchView(view,subjId,fromHistory)); return;
@@ -1501,7 +1507,9 @@ const switchView = (view, subjId = null, fromHistory = false) => {
     else btn.removeAttribute('aria-current');
   });
   
+  const enteredSettings=desktopSettings?.sync(view,previousView);
   renderApp();
+  if(enteredSettings&&!activeModal)openModal('settings-account-page');
   wrap.scrollTop = restoreY;
   // Keep the optical dock independent: animate only the first visible content
   // region on mobile rather than the full scrolling page.
@@ -1579,7 +1587,7 @@ document.querySelectorAll('.dock-item[data-view]').forEach(button => {
       return;
     }
     switchView(button.dataset.view);
-    if (!activeModal) button.focus({preventScroll:true});
+    if (!activeModal&&button.getClientRects().length) button.focus({preventScroll:true});
   });
 });
 
@@ -1599,11 +1607,34 @@ const updateSidebarToggle = (collapsed, persist = false) => {
   if (persist) storageSet('st_sidebar_collapsed', String(collapsed));
 };
 updateSidebarToggle(storageGet('st_sidebar_collapsed') === 'true');
+desktopSettings=createDesktopSettings({
+ root:mainApp,content:document.getElementById('desktop-settings-content'),nav:document.getElementById('desktop-settings-nav'),media:matchMedia('(min-width:901px)'),
+ onMode:enabled=>updateSidebarToggle(enabled?false:storageGet('st_sidebar_collapsed')==='true'),
+ onBack:previous=>{
+   const valid=previous&&previous.owner===dataKey()&&previous.view!=='settings';
+   const view=valid?previous.view:'dashboard';
+   if(view==='subject'&&!getSubjects().some(s=>s.id===previous.subject)){switchView('subjects');return;}
+   switchView(view,view==='subject'?previous.subject:null);
+   document.querySelector('.dock-item.active')?.focus({preventScroll:true});
+ },
+ activate:id=>{
+   if(activeModal)return;
+   if(id==='settings-profile-page')window.openStudentProfile();
+   else if(id==='settings-theme')document.getElementById('btn-theme-toggle-modal').click();
+   else if(id==='settings-nav-page')window.openNavSettings();
+   else if(id==='settings-hide-grades')document.getElementById('btn-hide-grades-settings').click();
+   else if(id==='pwa-install-modal')document.getElementById('btn-pwa-install').click();
+   else if(id==='pin')document.getElementById('btn-pin-toggle').click();
+   else openModal(id);
+ }
+});
 sidebarToggle.addEventListener('click', () => {
   updateSidebarToggle(!mainApp.classList.contains('sidebar-collapsed'), true);
 });
 compactTermLayout.addEventListener('change', () => {
-  updateSidebarToggle(mainApp.classList.contains('sidebar-collapsed'));
+  const entered=desktopSettings.sync(currentView,{view:'dashboard',owner:dataKey()});
+  updateSidebarToggle(desktopSettings.enabled?false:storageGet('st_sidebar_collapsed')==='true');
+  if(entered&&!activeModal)openModal('settings-account-page');
 });
 
 const themeOptions = document.querySelectorAll('[data-theme-choice]');
@@ -2111,7 +2142,7 @@ const renderDashboard = () => {
 
       <button type="button" class="reg-advisor study-link" onclick="openGeminiCoach('term')" ${!subjects.length?'hidden':''}>
         <span class="reg-advisor-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg></span>
-        <span><strong>วางแผนอ่านหนังสือด้วย AI</strong><small>ประเมินจุดแข็งและจัดตารางทบทวนตามเวลาที่มี</small></span>
+        <span><strong>วางแผนกับบลูด้า</strong><small>ประเมินจุดแข็งและจัดตารางทบทวนตามเวลาที่มี</small></span>
         ${UI_ICONS.chevron}
       </button>
     </aside>
@@ -5121,7 +5152,7 @@ document.getElementById('calendar-export-download')?.addEventListener('click',as
 });
 
 // Gemini receives only an explicit learning-data projection after the user opts in.
-let geminiController=null,geminiProgressTimer=null,geminiOpenGeneration=0;
+let geminiController=null,geminiProgressTimer=null,geminiOpenGeneration=0,geminiStatusReady=false,geminiSubjectId=null;
 const geminiProgressMessages=[['กำลังวิเคราะห์ข้อมูลการเรียน','รวบรวมเกรด คะแนน และเป้าหมายที่เลือก'],['กำลังมองหารูปแบบ','เปรียบเทียบจุดแข็งและวิชาที่ควรโฟกัส'],['กำลังจัดลำดับสิ่งสำคัญ','เลือกหัวข้อและแบบฝึกที่เหมาะกับเวลาของคุณ'],['กำลังสร้างแผนส่วนตัว','เรียบเรียงคำแนะนำและแผนอ่านหนังสือรายสัปดาห์']];
 function setGeminiProcessing(state='idle'){
   clearInterval(geminiProgressTimer);geminiProgressTimer=null;
@@ -5132,29 +5163,74 @@ function setGeminiProcessing(state='idle'){
   const title=document.getElementById('gemini-processing-title'),text=document.getElementById('gemini-processing-text');
   let index=0;const show=()=>{title.textContent=geminiProgressMessages[index][0];text.textContent=geminiProgressMessages[index][1];index=(index+1)%geminiProgressMessages.length;};show();geminiProgressTimer=setInterval(show,4200);
 }
-function cancelGeminiRequest(){geminiOpenGeneration++;geminiController?.abort();geminiController=null;const button=document.getElementById('gemini-generate');if(button)button.disabled=false;setGeminiProcessing('idle');}
+function cancelGeminiRequest(){geminiStatusReady=false;geminiOpenGeneration++;geminiController?.abort();geminiController=null;const button=document.getElementById('gemini-generate');if(button)button.disabled=false;setGeminiProcessing('idle');}
 const geminiFeedback=message=>document.getElementById('gemini-feedback').textContent=message;
+async function readGeminiJson(response){
+ const type=response.headers.get('content-type')||'';
+ if(!type.includes('application/json'))throw new Error('API Gemini ไม่ตอบ JSON กรุณาตรวจการติดตั้งเซิร์ฟเวอร์');
+ try{return await response.json();}catch{throw new Error('API Gemini ส่งข้อมูลไม่สมบูรณ์ กรุณาลองใหม่');}
+}
+async function checkGeminiService(generation=geminiOpenGeneration){
+ const button=document.getElementById('gemini-generate'),retry=document.getElementById('gemini-check'),search=document.getElementById('gemini-search');
+ geminiStatusReady=false;button.disabled=true;retry.hidden=true;search.disabled=true;search.checked=false;geminiFeedback('กำลังตรวจการเชื่อมต่อ Gemini…');
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+ try{
+   const response=await fetch('/api/ai/analyze',{cache:'no-store',signal:controller.signal}),status=await readGeminiJson(response);
+   if(generation!==geminiOpenGeneration)return;
+   if(!response.ok||typeof status.configured!=='boolean')throw new Error(status.error||'ตรวจสถานะ Gemini ไม่สำเร็จ');
+   if(!status.configured){geminiFeedback('Gemini ยังไม่ได้ตั้งค่า API key บนเซิร์ฟเวอร์ กรุณาแจ้งผู้ดูแล');retry.hidden=false;return;}
+   geminiStatusReady=true;button.disabled=false;search.disabled=!status.searchAvailable;search.checked=false;geminiFeedback('');
+   search.closest('label').title=status.searchAvailable?'':'บัญชีบริการนี้ยังไม่เปิดใช้การค้นเว็บ';
+ }catch(e){if(generation===geminiOpenGeneration){geminiFeedback(e.name==='AbortError'?'ตรวจการเชื่อมต่อ Gemini ใช้เวลานานเกินไป':e.message||'ตรวจการเชื่อมต่อ Gemini ไม่สำเร็จ');retry.hidden=false;}}
+ finally{clearTimeout(timer);}
+}
+document.getElementById('gemini-check').addEventListener('click',()=>checkGeminiService());
+const geminiConsentKey=owner=>owner?owner+':gemini-consent:v1':null;
+const geminiConsentGranted=owner=>!!owner&&storageGet(geminiConsentKey(owner))==='true';
+function refreshGeminiConsent(){
+ const grant=geminiConsentGranted(dataKey()),control=document.getElementById('gemini-consent');
+ control.checked=grant;control.required=!grant;
+ document.getElementById('gemini-consent-label').hidden=grant;document.getElementById('gemini-consent-saved').hidden=!grant;
+}
+document.getElementById('gemini-consent-revoke').onclick=()=>{
+ const key=geminiConsentKey(dataKey());if(key)storageRemove(key);refreshGeminiConsent();geminiFeedback('ถอนสิทธิ์แล้ว ต้องอนุญาตอีกครั้งก่อนวิเคราะห์');
+};
 const geminiSelectedScope=()=>document.getElementById('gemini-scope').value;
-const getGeminiContext=()=>({...buildCoachContext(appData,{scope:geminiSelectedScope(),termId:currentTermId,subjectId:currentSubjId,
+const getGeminiContext=()=>({...buildCoachContext(appData,{scope:geminiSelectedScope(),termId:currentTermId,subjectId:geminiSubjectId,
   hours:Number(document.getElementById('gemini-hours').value),focus:document.getElementById('gemini-focus').value,includeNotes:document.getElementById('gemini-notes').checked},s=>{
     const result=calcSubject(s);return {letter:resultGrade(result.score,s).letter,score:s.quickMode?null:result.score,finalized:isFinalized(s)};
-  }),search:document.getElementById('gemini-search').checked,consent:document.getElementById('gemini-consent').checked});
+  }),search:document.getElementById('gemini-search').checked,consent:geminiConsentGranted(dataKey())||document.getElementById('gemini-consent').checked});
 function updateGeminiScope(){
   try{const data=getGeminiContext();const courses=data.terms.reduce((n,t)=>n+t.subjects.length,0);document.getElementById('gemini-data-summary').textContent=`ใช้ข้อมูล ${data.terms.length} เทอม · ${courses} วิชา · เทียบกับประวัติการเรียนที่บันทึกไว้`;}
   catch(error){document.getElementById('gemini-data-summary').textContent=error.message;}
 }
-window.openGeminiCoach=async(scope)=>{
+const startGeminiCoach=async(selected,subjectId,focus)=>{
   if (activeModal?.id === 'gemini-modal') return;
   cancelGeminiRequest();
   const generation = geminiOpenGeneration;
   document.getElementById('gemini-result-actions').hidden = true;
-  const selected=scope || (currentView==='subject'?'subject':currentView==='analytics'?'all':'term');
-  const select=document.getElementById('gemini-scope');select.querySelector('option[value="subject"]').disabled=!getSubject();select.value=selected==='subject'&&!getSubject()?'term':selected;
-  document.getElementById('gemini-consent').checked=false;document.getElementById('gemini-result').replaceChildren();document.querySelector('.gemini-options').open=false;
+  geminiSubjectId=getSubjects().some(s=>String(s.id)===String(subjectId))?getSubjects().find(s=>String(s.id)===String(subjectId)).id:null;
+  const select=document.getElementById('gemini-scope');select.querySelector('option[value="subject"]').disabled=geminiSubjectId===null;select.value=selected==='subject'&&geminiSubjectId===null?'term':selected;
+  refreshGeminiConsent();if(typeof focus==='string')document.getElementById('gemini-focus').value=focus.slice(0,2000);document.getElementById('gemini-result').replaceChildren();document.querySelector('.gemini-options').open=false;
   geminiFeedback('');updateGeminiScope();openModal('gemini-modal');
-  try{const response=await fetch('/api/ai/analyze',{cache:'no-store'}),status=await response.json();if(generation!==geminiOpenGeneration)return;const search=document.getElementById('gemini-search');search.disabled=!status.searchAvailable;search.checked=!!status.searchAvailable;
-    if(!status.configured)geminiFeedback('ส่วนวิเคราะห์ยังไม่เปิดใช้งาน');else if(!status.searchAvailable)search.closest('label').title='แพ็กเกจปัจจุบันยังไม่รองรับการค้นเว็บ';}catch{geminiFeedback('ตรวจการเชื่อมต่อ Gemini ไม่สำเร็จ กรุณาลองอีกครั้ง');}
+  await checkGeminiService(generation);
 };
+const goBluda=(next)=>{
+ const owner=dataKey(),term=currentTermId;
+ if(!owner||owner!==dataOwner||document.documentElement.classList.contains('hide-grades')){toast('ปิดโหมดซ่อนเกรดก่อนใช้บลูด้า',true);return;}
+ confirmWorkspaceLeave(()=>{
+   if(owner!==dataKey()||term!==currentTermId||document.documentElement.classList.contains('hide-grades'))return;
+   while(activeModal)closeModal(activeModal.id);
+   if(currentView!=='assistant')switchView('assistant');
+   if(currentView==='assistant')next();
+ });
+};
+window.openGeminiCoach=(scope,subjectId,focus)=>{
+ const selected=scope||(currentView==='subject'?'subject':currentView==='analytics'?'all':'term');
+ const subject=subjectId??(currentView==='subject'?currentSubjId:null);
+ goBluda(()=>startGeminiCoach(selected,subject,focus));
+};
+window.openBludaHistory=()=>goBluda(()=>openModal('settings-gemini-history'));
 ['gemini-scope','gemini-notes','gemini-search'].forEach(id=>document.getElementById(id)?.addEventListener('change',updateGeminiScope));
 let historyDatabase;
 try { historyDatabase = window.indexedDB; } catch {}
@@ -5243,13 +5319,15 @@ function renderGeminiReport(payload,context,rootId='gemini-result',scroll=true){
   if(scroll)root.scrollIntoView({behavior:'smooth',block:'start'});
 }
 document.getElementById('gemini-form')?.addEventListener('submit',async event=>{
-  event.preventDefault();if(geminiController)return;
+  event.preventDefault();if(geminiController||!geminiStatusReady||document.documentElement.classList.contains('hide-grades')||dataKey()!==dataOwner||!dataKey())return;
   let context;try{context=getGeminiContext();if(!context.consent)throw new Error('ยืนยันการส่งข้อมูลที่เลือกให้ Gemini ก่อนเริ่มวิเคราะห์');}catch(error){geminiFeedback(error.message);return;}
-  const owner=dataKey(),controller=new AbortController();geminiController=controller;document.getElementById('gemini-generate').disabled=true;
+  const owner=dataKey(),controller=new AbortController();
+  if(!geminiConsentGranted(owner)&&context.consent){storageSet(geminiConsentKey(owner),'true');refreshGeminiConsent();}
+  geminiController=controller;document.getElementById('gemini-generate').disabled=true;
   document.getElementById('gemini-result').replaceChildren();document.getElementById('gemini-result-actions').hidden=true;geminiFeedback('');setGeminiProcessing('loading');
   const timer=setTimeout(()=>controller.abort(),170000);
   try{
-    const response=await fetch('/api/ai/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(context),signal:controller.signal,cache:'no-store'}),payload=await response.json();
+    const response=await fetch('/api/ai/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(context),signal:controller.signal,cache:'no-store'}),payload=await readGeminiJson(response);
     if(!response.ok)throw new Error(payload.error || 'วิเคราะห์ไม่สำเร็จ');
     if(owner!==dataKey() || geminiController!==controller)return;
     const entry = createAiHistoryEntry(payload, context);
@@ -5261,7 +5339,9 @@ document.getElementById('gemini-form')?.addEventListener('submit',async event=>{
     renderGeminiReport(payload, context);
     const actions = document.getElementById('gemini-result-actions');
     const retry = document.getElementById('gemini-save-retry');
+    let postedToChat=false;
     const showSavedState = () => {
+      if(saved&&!postedToChat){postedToChat=true;assistantUI.showCoachResult(entry,owner);}
       geminiFeedback(saved ? 'บันทึกในประวัติคำแนะนำของอุปกรณ์นี้แล้ว' : 'ยังบันทึกคำแนะนำไม่ได้ ลองบันทึกอีกครั้งได้โดยไม่ต้องวิเคราะห์ใหม่');
       retry.hidden = saved;
       document.getElementById('gemini-open-history').hidden = !saved;
@@ -5596,6 +5676,9 @@ const assistantRead = () => {
 const assistantNavigate = (action,owner,termId) => {
   const c=assistantContext();
   if(!c.owner||c.owner!==owner||c.hidden||c.termId!==termId)return false;
+  if(action.id==='coach'){window.openGeminiCoach(action.courseId?'subject':'term',action.courseId,action.focus);return true;}
+  if(action.id==='coachHistory'){window.openBludaHistory();return true;}
+  if(action.id==='coachReport'){window.openBludaHistory();if(activeModal?.id==='settings-gemini-history')window.openGeminiLog(action.logId);return true;}
   const pages=['dashboard','subjects','targets','calendar','analytics','settings'];
   if(pages.includes(action.id)){switchView(action.id);return true;}
   if(action.id==='subject'){const s=c.subjects.find(s=>String(s.id)===String(action.courseId));if(!s)return false;switchView('subject',s.id);return true;}

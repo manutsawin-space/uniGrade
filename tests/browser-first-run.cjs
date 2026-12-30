@@ -34,13 +34,31 @@ const mock=`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null})
     await navigate('calendar');await page.locator('.calendar-start-action').waitFor();
     await navigate('settings');
     for(const [trigger,id] of [['[onclick="openModal(\'settings-account-page\')"]','settings-account-page'],['[onclick="openModal(\'settings-reg-page\')"]','settings-reg-page'],['[onclick="openModal(\'settings-term-page\')"]','settings-term-page'],['#btn-theme-toggle-modal','settings-theme'],['#btn-hide-grades-settings','settings-hide-grades'],['[onclick="openModal(\'settings-data-page\')"]','settings-data-page'],['[onclick="openModal(\'settings-help-page\')"]','settings-help-page']]){
-      await page.locator('#view-settings '+trigger).click();
+      await page.locator(width>900?'#desktop-settings-nav [data-settings-target=+id+]':'#view-settings '+trigger).click();
       const selector='#'+id+' > .modal-box';await page.locator(selector).waitFor();
       const geo=await page.locator(selector).evaluate(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,vw:innerWidth,vh:innerHeight,fit:e.scrollWidth<=e.clientWidth+2};});
-      assert.ok(Math.abs(geo.x)<2&&Math.abs(geo.y)<2&&Math.abs(geo.w-geo.vw)<2&&Math.abs(geo.h-geo.vh)<2&&geo.fit,id+': '+JSON.stringify(geo));
-      await page.locator('#'+id+' .screen-back').click();assert.equal(await page.locator('#'+id).isVisible(),false);
+      if(width>900){
+        assert.ok(geo.x>100&&geo.w<geo.vw&&geo.fit,id+': '+JSON.stringify(geo));
+        assert.equal(await page.locator('#apple-dock').isVisible(),false);
+        assert.equal(await page.locator(selector).getAttribute('role'),'region');
+        assert.equal(await page.locator('#desktop-settings-nav [data-settings-target="'+id+'"]').getAttribute('aria-current'),'page');
+      }else{
+        assert.ok(Math.abs(geo.x)<2&&Math.abs(geo.y)<2&&Math.abs(geo.w-geo.vw)<2&&Math.abs(geo.h-geo.vh)<2&&geo.fit,id+': '+JSON.stringify(geo));
+        await page.locator('#'+id+' .screen-back').click();assert.equal(await page.locator('#'+id).isVisible(),false);
+      }
     }
-    assert.deepEqual(errors,[]);await context.close();console.log('PASS first run and full-screen settings '+width+' '+theme);
+    if(width>900){
+      await page.locator('#desktop-settings-nav [data-settings-back]').click();
+      await page.locator('#view-calendar').waitFor();
+      await page.locator('#apple-dock').waitFor();
+      await navigate('settings');
+      await page.setViewportSize({width:390,height:840});
+      await page.locator('#desktop-settings-nav').waitFor({state:'hidden'});
+      await page.locator('#view-settings button[onclick="openModal(\'settings-account-page\')"]').click();
+      assert.equal(await page.locator('#settings-account-page > .modal-box').getAttribute('role'),'dialog');
+      await page.locator('#settings-account-page .screen-back').click();
+    }
+    assert.deepEqual(errors,[]);await context.close();console.log('PASS first run and responsive settings '+width+' '+theme);
   }
   await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});
