@@ -73,7 +73,7 @@
 <link rel="stylesheet" href="zaki-dock.css?v=5">
 <link rel="stylesheet" href="interaction.css?v=17">
 <link rel="stylesheet" href="motion.css?v=7">
-<link rel="stylesheet" href="assistant.css?v=15">
+<link rel="stylesheet" href="assistant.css?v=16">
 <link rel="stylesheet" href="desktop-settings.css?v=5">
 </head>
 <body>
@@ -690,6 +690,7 @@
       <header class="assistant-heading">
         <div class="assistant-identity"><img src="assets/bluda.webp" width="44" height="44" alt=""><h2>บลูด้า</h2></div>
         <button type="button" class="text-link" id="assistant-new"><svg class="ui-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> แชตใหม่</button>
+        <button type="button" id="bluda-meter" aria-label="ดูโควตาอัตโนมัติ"><span>โควตา AI</span><progress hidden aria-label="จำนวนครั้งคงเหลือ"></progress><strong>ดูการใช้งาน</strong></button>
         <details id="bluda-more"><summary aria-label="ตัวเลือกแชต"><svg class="audit-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="3" d="M5 12h.01m7 0h.01m7 0h.01"/></svg></summary><div>
           <div id="bluda-usage" hidden>
             <strong>การใช้งาน AI วันนี้</strong>
@@ -704,7 +705,6 @@
       </header>
       <div id="assistant-private" class="surface-callout" hidden>ปิดโหมดซ่อนเกรดก่อนเปิดแชตส่วนตัว</div>
       <div id="assistant-body">
-        <button type="button" id="bluda-meter" aria-label="ดูโควตาอัตโนมัติ"><span>โควตา AI</span><progress hidden aria-label="จำนวนครั้งคงเหลือ"></progress><strong>ดูการใช้งาน</strong></button>
         <div class="assistant-conversation" aria-label="การสนทนากับบลูด้า">
           <div id="assistant-history" class="assistant-history"></div>
           <div class="assistant-start" id="assistant-welcome">

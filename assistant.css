@@ -277,3 +277,17 @@ html body #main-app #view-assistant .bluda-card.is-danger .assistant-answer-acti
 @media(max-height:640px){#view-assistant .assistant-hero-mascot{width:64px;height:64px}#view-assistant .assistant-start{align-content:start}}
 
 @media(max-width:600px){#view-assistant #bluda-meter{min-height:44px}}
+#view-assistant .assistant-heading #bluda-meter{min-width:0;max-width:220px;flex:1 1 130px;}
+#view-assistant .assistant-heading #bluda-meter progress{width:auto;}
+html.hide-grades #view-assistant #bluda-meter{display:none;}
+@media(max-width:600px){
+  #view-assistant .assistant-heading{gap:6px;}
+  #view-assistant .assistant-heading .assistant-identity{flex:none;gap:4px;}
+  #view-assistant .assistant-heading .assistant-identity img{width:30px;height:30px;}
+  #view-assistant .assistant-heading .assistant-identity h2{font-size:16px;}
+  #view-assistant .assistant-heading #assistant-new{flex:none;font-size:12px;padding-inline:4px;}
+  #view-assistant .assistant-heading #bluda-meter{flex:1 1 0;display:grid;gap:3px;justify-items:center;padding-inline:3px;}
+  #view-assistant .assistant-heading #bluda-meter > span{display:none;}
+  #view-assistant .assistant-heading #bluda-meter strong{margin:0;text-align:center;overflow-wrap:anywhere;}
+  #view-assistant .assistant-heading #bluda-meter progress{width:100%;}
+}
