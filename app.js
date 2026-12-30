@@ -1,6 +1,6 @@
 import {createDesktopSettings} from './desktop-settings.js';
 import {normalizeAssistantHistory, normalizeNav, NAV_PAGES, DEFAULT_NAV, buildSmartChanges} from './smart-input.js';
-import {mountAssistant} from './assistant-ui.js?v=5';
+import {mountAssistant} from './assistant-ui.js?v=6';
 import { createDraftStore } from './draft-recovery.js';
 import { buildGpaPlans } from './gpa-planner.js';
 import { SHARE_ID, SHARE_COLLECTION, SHARE_LIFETIME_MS, createGradeShareId, normalizeGradeReport } from './grade-share.js';

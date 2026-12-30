@@ -10,6 +10,9 @@ export function mountAssistant(root,host){
  const $=id=>root.querySelector('#'+id);
  const input=$('assistant-input'), preview=$('assistant-preview'), status=$('assistant-status'), history=$('assistant-history'), submit=$('assistant-confirm'), scope=$('assistant-course');
  let proposal=null, context=null, undo=null, owner=null, timer, lastHistory='', lastScope='', thread=[], followup=null, thinkingTimer=null;
+ root.addEventListener('mousedown',event=>{
+   if(document.documentElement.classList.contains('keyboard-open')&&event.target.closest('.bluda-card button'))event.preventDefault();
+ });
  const turns=$('assistant-turns'), welcome=$('assistant-welcome'), thinking=$('assistant-thinking'), send=$('assistant-analyze');
  const mic=$('assistant-mic'), voicePanel=$('assistant-voice-panel'), voiceLang=$('assistant-voice-lang'), voiceStatus=$('assistant-voice-status'), voiceInstall=$('assistant-voice-install');
  const voice=createVoiceInput({
