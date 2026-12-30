@@ -549,7 +549,7 @@
     flex:0 1 auto; min-width:44px; width:4.3ch; max-width:100%; min-height:52px;
     font-size:clamp(32px,5vw,46px)!important; font-weight:750; letter-spacing:-.035em;
     line-height:1.15; padding:0 0 3px; color:var(--ink); background:transparent!important;
-    border:0!important; border-bottom:1px dashed var(--border-strong)!important; border-radius:0;
+    border:0!important; border-bottom:1px solid var(--border-strong)!important; border-radius:0;
     box-shadow:none!important; text-align:left; font-variant-numeric:tabular-nums;
   }
   #main-app #view-targets .goal-input-panel #target-gpa-exact:focus-visible {
@@ -642,3 +642,20 @@
     filter:none!important;
   }
 }
+
+/* Audit: preserve table cells, semantic urgent states, and touch targets. */
+.reg-title-cell{min-width:0;display:flex}.reg-title-cell .reg-title{width:100%;min-width:0;text-align:start}
+#main-app :is(.next-deadline.is-overdue span,.next-deadline.is-overdue strong,.directory-next.is-overdue){color:var(--red)!important}
+#main-app .goal-value-control{border-style:solid!important;border-color:var(--border)!important;border-radius:var(--control-radius)!important}
+#main-app :is(.entry-action,#btn-edit-subject,#show-overdue,#calendar-task-status,#sidebar-toggle){min-height:38px}
+#cm-error{color:var(--red);font-size:13px;margin:4px 0}
+#main-app input[type=number]{appearance:textfield;-moz-appearance:textfield}#main-app input[type=number]::-webkit-inner-spin-button,#main-app input[type=number]::-webkit-outer-spin-button{appearance:none;margin:0}
+#main-app .settings-row[href]{text-decoration:none}
+@media(max-width:767px){#main-app :is(.entry-action,#btn-edit-subject,#show-overdue,#calendar-task-status,#sidebar-toggle){min-height:44px}#main-app:has(#main-wrap[data-current-view=settings]) .tide-find{display:none!important}}
+
+#hide-grades-indicator{position:fixed;top:90px;right:20px;z-index:700;background:var(--paper);border:1px solid var(--border);border-radius:var(--pill-radius);padding:8px 16px;display:none;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink2)}
+#main-app .planner-matrix-wrap.single-plan{max-width:680px}
+#main-app .calendar-complete{border-radius:50%}
+#main-app #view-calendar .study-calendar-filters [aria-pressed=true]{background:var(--accent-light);color:var(--accent);border-color:var(--accent)}
+#main-app #view-subject:has(#inline-score-editor:not([hidden])) #btn-add-score-direct{display:none!important}
+@media(min-width:901px){#main-app .analytics-hero .analytics-report-actions{justify-content:flex-end}#main-app #view-calendar .buu-actions .btn{flex:0 1 auto}}

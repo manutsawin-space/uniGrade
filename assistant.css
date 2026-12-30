@@ -195,7 +195,7 @@ html body #main-app #view-assistant .assistant-composer:focus-within{
   flex:1 1 0%;width:0!important;max-width:205px!important;min-width:0!important;overflow:hidden;margin-right:auto;
 }
 #view-assistant .assistant-composer .bluda-tools :is(details,button){flex-shrink:0}
-@media screen and (max-height:540px){
+@media screen and (max-height:640px){
   html body #main-app #main-wrap[data-current-view=assistant] #view-assistant{height:100%!important;min-height:0!important}
   html body #main-app #view-assistant #assistant-body{gap:4px;min-height:0}
   html body #main-app #view-assistant #assistant-body .assistant-conversation{min-height:0!important;align-content:start;padding-block:0}
@@ -213,7 +213,7 @@ html body #main-app #view-assistant .assistant-composer:focus-within{
 #view-assistant #bluda-meter{
   display:flex;align-items:center;gap:12px;border:0;background:transparent;
   font:500 12px/1.5 var(--body);color:var(--ink2);padding:4px 8px;
-  min-width:0;max-width:100%;cursor:pointer;min-height:30px;border-radius:12px;
+  min-width:0;max-width:100%;cursor:pointer;min-height:38px;width:fit-content;border-radius:var(--control-radius);
 }
 #view-assistant #bluda-meter:hover{background:var(--surface-muted)}
 #bluda-meter strong{margin-inline-start:auto;color:var(--accent);font-weight:650}
@@ -240,7 +240,7 @@ html body #main-app #view-assistant .assistant-composer:focus-within{
 .bluda-changes dt{color:var(--ink2)}
 .bluda-changes dd{margin:0;font-weight:650;text-align:end;white-space:pre-wrap}
 #view-assistant .bluda-card .assistant-answer-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:8px;margin:0;padding-top:12px;border-top:1px solid var(--border)}
-#view-assistant .bluda-card .assistant-answer-actions button{width:100%;min-width:0;min-height:44px;height:auto;border-radius:13px;padding:9px 12px;font:650 14px/1.5 var(--body);cursor:pointer}
+#view-assistant .bluda-card .assistant-answer-actions button{width:100%;min-width:0;min-height:44px;height:auto;border-radius:var(--control-radius);padding:9px 12px;font:650 14px/1.5 var(--body);cursor:pointer}
 #view-assistant .bluda-card .assistant-answer-actions button:first-child{background:var(--blue-action);color:var(--on-action);border-color:transparent}
 #view-assistant .bluda-card.is-danger .assistant-answer-actions button:first-child{background:var(--red);color:var(--on-action)}
 #view-assistant .bluda-card .assistant-answer-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -270,3 +270,5 @@ html body #main-app #view-assistant .bluda-card.is-danger .assistant-answer-acti
 #view-assistant .assistant-reply,#view-assistant .bluda-card-heading,#view-assistant .bluda-changes{min-width:0;overflow-wrap:anywhere}
 #view-assistant .assistant-composer,#view-assistant .assistant-input-row,#view-assistant #assistant-input{min-width:0;max-width:100%;box-sizing:border-box}
 @media(max-height:640px){#view-assistant .assistant-hero-mascot{width:64px;height:64px}#view-assistant .assistant-start{align-content:start}}
+
+@media(max-width:600px){#view-assistant #bluda-meter{min-height:44px}}

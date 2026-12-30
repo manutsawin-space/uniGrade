@@ -2,7 +2,7 @@
    The Liquid Glass dock owns its own animation; never animate its lens twice. */
 :root {
   --motion-press:130ms;
-  --motion-state:220ms;
+  --motion-state:160ms;
   --motion-surface:240ms;
   --motion-ease:cubic-bezier(.18,.8,.22,1);
 }

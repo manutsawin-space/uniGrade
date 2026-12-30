@@ -22,7 +22,7 @@ run(src.slice(src.indexOf('const scoreLabel = value =>'),src.indexOf('function s
 check('stylesheet and planner module versions are included in the offline shell',()=>{
   const sw=fs.readFileSync(path.join(__dirname,'../unigrade-sw.js'),'utf8');
   const links=[...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m=>m[1]);
-  assert.ok(links.indexOf('design-system.css?v=1')<links.indexOf('burapha.css?v=46'));
+  assert.ok(links.indexOf('design-system.css?v=1')<links.indexOf('burapha.css?v=47'));
   assert.ok(links.includes('access.css?v=7'));
   assert.ok(sw.includes("'./assets/bangsaen-aerial.webp'"));
   for(const link of links){assert.ok(fs.existsSync(path.join(__dirname,'..',link.split('?')[0])));assert.ok(sw.includes("'./"+link+"'"))}
@@ -364,3 +364,4 @@ check('storage keys separate guest and accounts',()=>{run(`storageSet('guest_mod
  check('storage failure is handled',()=>{run(`localStorage.setItem=()=>{throw new Error('QuotaExceededError')}`);assert.equal(run(`storageSet('test','x')`),false);});
  console.log(`${tests} checks passed`);
 })().catch(e=>{console.error(e);process.exit(1)});
+

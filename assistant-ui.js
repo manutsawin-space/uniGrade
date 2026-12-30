@@ -219,7 +219,7 @@ export function mountAssistant(root,host){
    closeVoice();if(b.dataset.assistantExample==='วางแผนการเรียน'){openCoachAction('coach');return;}
    input.value=b.dataset.assistantExample;analyze();
  });
- return {refresh,beginPlan(selected,id,focus){refresh();chat.begin(selected,id,focus);},refreshIfOwnerChanged(){if(owner!==host.owner())refresh();},seed(text='',id=''){closeVoice();refresh();if(proposal&&scope.value!==String(id||'')){reply('เก็บรายการก่อนหน้าไว้ค่ะ ยืนยันหรือยกเลิกก่อนเริ่มคำสั่งใหม่');return;}input.value=text;scope.value=String(id||'');updateScope();input.focus();}};
+ return {refresh,beginPlan(selected,id,focus){refresh();chat.begin(selected,id,focus);},refreshIfOwnerChanged(){if(owner!==host.owner())refresh();},seed(text='',id=''){closeVoice();refresh();if(proposal&&scope.value!==String(id||'')){reply('เก็บรายการก่อนหน้าไว้ค่ะ ยืนยันหรือยกเลิกก่อนเริ่มคำสั่งใหม่');return;}input.value=text;scope.value=[...scope.options].some(o=>o.value===String(id||''))?String(id||''):'';updateScope();input.focus();}};
 }
 
 

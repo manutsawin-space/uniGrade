@@ -67,9 +67,9 @@
   }
   #main-app.desktop-settings-mode #view-settings .settings-directory .settings-row:last-child{border-bottom:none!important}
   #main-app.desktop-settings-mode #view-settings .settings-directory .settings-row:hover{background:var(--surface-muted)!important}
-  #main-app.desktop-settings-mode #view-settings .settings-row-icon{background:var(--accent-light)!important;color:var(--accent)!important;width:38px;height:38px;flex:none;border-radius:12px!important}
-  #main-app.desktop-settings-mode #view-settings .settings-row-label{flex:1;min-width:0;font:650 15px/1.5 var(--body)!important;color:var(--ink)!important;white-space:normal!important}
-  #main-app.desktop-settings-mode #view-settings .settings-row-label small{display:block!important;color:var(--ink2)!important;font:400 13px/1.55 var(--body)!important;margin-top:2px}
+  #main-app.desktop-settings-mode #view-settings .settings-directory .settings-row-icon{background:var(--accent-light)!important;color:var(--accent)!important;width:38px;height:38px;flex:none;border-radius:12px!important}
+  #main-app.desktop-settings-mode #view-settings .settings-directory .settings-row-label{flex:1;min-width:0;font:650 15px/1.5 var(--body)!important;color:var(--ink)!important;white-space:normal!important}
+  #main-app.desktop-settings-mode #view-settings .settings-directory .settings-row-label small{display:block!important;color:var(--ink2)!important;font:400 13px/1.55 var(--body)!important;margin-top:2px}
   #main-app.desktop-settings-mode #view-settings .settings-row-chevron{display:block!important;color:var(--ink3);flex:none}
   #main-app.desktop-settings-mode #view-settings .settings-directory.search-miss,#main-app.desktop-settings-mode #view-settings .settings-row.search-miss{display:none!important}
   #view-settings .settings-body:has(.settings-directory.search-miss) .settings-directory:not(.search-miss){grid-column:1/-1}
@@ -86,3 +86,6 @@
   #main-app.desktop-settings-mode #settings-search::placeholder{color:var(--ink2);opacity:1}
   #main-app.desktop-settings-mode #view-settings .settings-directory .settings-row .settings-row-chevron{stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 }
+
+
+@media(min-width:900px){#main-app.desktop-settings-mode #desktop-settings-content .settings-row.danger :is(.settings-row-label,.settings-row-icon,strong){color:var(--red)!important}#main-app.desktop-settings-mode #desktop-settings-content .settings-row.danger .settings-row-icon{background:var(--red-light)!important}}

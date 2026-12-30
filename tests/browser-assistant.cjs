@@ -19,7 +19,7 @@ const assert=require('node:assert/strict');
     Object.defineProperty(window,'SpeechRecognition',{value:MockRecognition,configurable:true});
   });
   await page.goto(process.env.TEST_URL||'http://127.0.0.1:8856');
-  await page.locator('#access-other-methods > summary').click();await page.locator('#btn-login-guest').click();
+  await page.locator('#btn-login-guest').click();
   await page.locator('#main-app').waitFor();
   await page.evaluate(()=>window.switchView('assistant'));
   await page.locator('#assistant-mic').click();
@@ -50,3 +50,4 @@ const assert=require('node:assert/strict');
  }
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});
+
