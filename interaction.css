@@ -937,3 +937,11 @@ html body .modal-overlay .modal-box .screen-back {min-height:38px;}
     font-variant-numeric:tabular-nums;
   }
 }
+/* The dashboard agenda shares date badges with the older deadline list. */
+html body #main-app #view-dashboard .ledger-agenda,
+html body #main-app #view-dashboard .ledger-agenda :is(button,time,.deadline-date,.deadline-detail) {
+  font-family:var(--body)!important;
+}
+html body #main-app #view-dashboard .ledger-agenda .deadline-date {
+  font-variant-numeric:tabular-nums;
+}
