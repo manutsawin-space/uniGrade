@@ -52,3 +52,9 @@ test('a newly opened planning form resets previous focus and private optional no
  assert.match(app,/gemini-notes'\)\.checked=false/);
  assert.match(app,/gemini-hours'\)\.value='8'/);
 });
+
+test('short planning command asks which plan instead of falling back to Smart Input',()=>{
+ for(const q of ['วางแผน','วางแผนหน่อย','ช่วยวางแผน','plan']){
+  const result=ask(q,read);assert.deepEqual(result.actions.map(a=>a.id),['coach','targets']);assert.equal(result.actions[0].focus,'');
+ }
+});
