@@ -18,11 +18,15 @@ UniGrade ช่วยรวมข้อมูลรายวิชา คะแ�
 
 ## Final release — 30 ธันวาคม 2569
 
-เก็บรายละเอียดการใช้งานครั้งสุดท้ายโดยไม่เปลี่ยนสูตรคำนวณหรือโครงสร้างข้อมูลเดิม: ปฏิทินจัดคอลัมน์แยกอิสระ, รายวิชาใช้พื้นที่ตามจำนวนรายการ, จัดปุ่มงานไว้กับกำหนดการ, แก้ช่องเลือกในฟอร์มคะแนน, จัดสรุป GPA และรายงาน PDF/แชร์ให้เป็นกลุ่มเดียวกัน พร้อมสถานะข้อผิดพลาดและปุ่มลองอีกครั้งเมื่อการแสดงผลขัดข้อง
+เก็บรายละเอียดการใช้งานและปรับปรุงข้ามอุปกรณ์โดยไม่เปลี่ยนสูตรคำนวณหรือโครงสร้างข้อมูลเดิม:
 
-- [บันทึกการตรวจสอบและข้อจำกัด](tests/workspace-ux-audit.md)
-- รัน `npm test` เพื่อทดสอบ regression และ logic โดยใช้ข้อมูลจำลอง
-- บัญชี Google, BUU REG และการซิงก์จริงต้องใช้บัญชีทดสอบที่ได้รับอนุญาต ไม่รวมอยู่ในผลทดสอบอัตโนมัติ
+- **Top Bar & Sidebar (PC):** ตัวสลับธีมแบบ 3 ปุ่ม (`สว่าง` / `มืด` / `ตามระบบ`) กดแล้วเปลี่ยนทันที, จัดระยะห่าง Top Bar สมมาตร (`ค้นหา` | `เทอม` → `ธีม` → `โปรไฟล์` → `สถานะซิงก์`), ย่อ Sidebar เหลือ `72px` โดยคงโลโก้ `U` และปุ่มขยายคร่อมเส้นขอบขวา พร้อมออกแบบปุ่ม `BUU REG` ใหม่ทั้งตอนขยายและตอนย่อ
+- **หน้าภาพรวม & ปฏิทิน:** ปรับจำนวนรายการใน `กำหนดการสำคัญ` อัตโนมัติและยืดกรอบฝั่งขวาตามลำดับความสำคัญ (`กำหนดการสำคัญ` → `แนวโน้ม GPA` → `วางแผนกับบลูด้า`) ให้ขอบล่างเสมอกรอบ `รายวิชา` พร้อมแก้ระยะขอบกราฟ GPA ไม่ให้ตัดจุดที่ `4.00`, รวมกิจกรรมหลายวันในปฏิทินเป็นแถบต่อเนื่องแบบ Google Calendar และปรับหัวกรอบ `กำหนดการสำคัญ` บน iPad ให้อยู่บรรทัดเดียว
+- **ตั้งค่า & PIN:** นำหน้าภาพรวมการตั้งค่าออกบน PC (เปิดโปรไฟล์เป็นหน้าแรก), ปรับหน้าต่างตั้งและยืนยัน PIN เป็น modal ขนาดกะทัดรัด, และย้ายปุ่มเปลี่ยนชื่อเทอมไปขวาสุด
+- **iPadOS 27 PWA Safe Area:** เพิ่มการตรวจจับ `pwa-standalone` / `ipados-standalone` และกันระยะปลอดภัยด้านบน-ล่าง-ซ้าย-ขวาครบทุกโหมดหน้าจอ (Full Screen, Windowed/Stage Manager, Split View และ Slide Over)
+- **BUU REG บน Cloudflare Pages:** เพิ่ม `functions/api/buu/grades.js`, `functions/api/buu/refresh.js` และ `server/buu-pages-http.mjs` (Web Crypto AES-256-GCM/SHA-256) พร้อมปรับ `server/buu-x1.mjs` ให้ใช้ Web-standard `TextEncoder`/`btoa` เพื่อเชื่อมต่อและดึงเกรด/ปฏิทินได้โดยตรงบน `unigpa.pages.dev`
+- [บันทึกการตรวจสอบและข้อจำกัด](tests/workspace-ux-audit.md) และ [รายงานตรวจสอบ UX/UI ฉบับเต็ม](UX_UI_AUDIT_REPORT.md)
+- รัน `npm test` เพื่อทดสอบ regression และ logic โดยใช้ข้อมูลจำลอง (บัญชี Google, BUU REG และการซิงก์จริงต้องใช้บัญชีทดสอบที่ได้รับอนุญาต)
 
 ## เส้นทางการใช้งาน
 
@@ -120,7 +124,7 @@ flowchart TB
     sw -. แคชเฉพาะ app shell .-> html
   end
 
-  subgraph server["Vercel Functions"]
+  subgraph server["Cloudflare Pages / Vercel Functions"]
     regApi["/api/buu/grades<br/>และ /api/buu/refresh"]
     aiApi["/api/ai/analyze"]
   end
@@ -144,9 +148,12 @@ flowchart LR
   aiApi --> gemini["Gemini"]
 ```
 
-## Gemini บน Cloudflare Pages
+## Cloudflare Pages (BUU REG และ Gemini)
 
-Cloudflare Pages ใช้ `functions/api/ai/analyze.js` เป็น endpoint เดียวกับ Vercel โดยเรียกโมดูล coach เดิมฝั่งเซิร์ฟเวอร์ ตั้งค่า **Production / Preview ตามที่ต้องการ** ใน Cloudflare Pages → Settings → Variables and Secrets: `GOOGLE_GENERATIVE_AI_API_KEY` เป็น Secret, `GEMINI_MODEL` และ `GEMINI_ENABLE_SEARCH` เป็นตัวเลือก (เปิด Node.js compatibility สำหรับ runtime ถ้าต้องใช้ SDK) แล้ว deploy ใหม่ ตรวจ GET `/api/ai/analyze` ว่าได้ JSON `configured: true` ก่อนทดสอบด้วยข้อมูลจำลองและความยินยอมของผู้ใช้ โควตา/โมเดลขึ้นกับบัญชี Gemini; rate limit ใน Pages เป็นแบบต่อ Worker isolate ไม่ใช่โควตารวมข้ามทุกเครื่อง
+Cloudflare Pages (`unigpa.pages.dev`) รองรับทั้ง BUU REG และ Gemini ผ่านโฟลเดอร์ `functions/`:
+
+- **BUU REG:** `functions/api/buu/grades.js` และ `functions/api/buu/refresh.js` เรียก `server/buu-pages-http.mjs` (ใช้ Web Crypto API `crypto.subtle`) และ `server/buu-x1.mjs` (Web-standard `TextEncoder`/`btoa`) ตั้งค่า `REG_SESSION_KEY` (hex 64 ตัวอักษร) ใน Cloudflare Pages → Settings → Variables and Secrets เพื่อเปิดใช้การจำบัญชีอัปเดตอัตโนมัติ (หากไม่ตั้งค่า ยังสามารถเชื่อมต่อและนำเข้าเกรด/ปฏิทินได้ตามปกติ)
+- **Gemini:** `functions/api/ai/analyze.js` เรียกโมดูล coach เดิมฝั่งเซิร์ฟเวอร์ ตั้งค่า `GOOGLE_GENERATIVE_AI_API_KEY` เป็น Secret, `GEMINI_MODEL` และ `GEMINI_ENABLE_SEARCH` เป็นตัวเลือก (เปิด Node.js compatibility สำหรับ runtime ถ้าต้องใช้ SDK) แล้ว deploy ใหม่ ตรวจ GET `/api/ai/analyze` ว่าได้ JSON `configured: true` ก่อนทดสอบด้วยข้อมูลจำลองและความยินยอมของผู้ใช้ โควตา/โมเดลขึ้นกับบัญชี Gemini; rate limit ใน Pages เป็นแบบต่อ Worker isolate ไม่ใช่โควตารวมข้ามทุกเครื่อง
 
 ## เริ่มต้นใช้งาน
 
@@ -160,7 +167,7 @@ python3 -m http.server 4173
 
 จากนั้นเปิด <http://localhost:4173>
 
-วิธีนี้เหมาะสำหรับดูหน้าเว็บและทดสอบการทำงานฝั่งเบราว์เซอร์ แต่ API ของ BUU REG ต้องรันผ่าน Vercel Functions; Gemini รองรับ Vercel Functions และ Cloudflare Pages Functions
+วิธีนี้เหมาะสำหรับดูหน้าเว็บและทดสอบการทำงานฝั่งเบราว์เซอร์ แต่ API ของ BUU REG และ Gemini ต้องรันผ่าน Cloudflare Pages Functions หรือ Vercel Functions
 
 ### ติดตั้ง dependency และรันทดสอบ
 
@@ -265,12 +272,17 @@ openssl rand -hex 32
 ├── grade-share.js             # สร้างและตรวจข้อมูลแชร์ผล
 ├── ai-context.js              # เตรียมบริบทที่เลือกสำหรับ AI
 ├── ai-history.js              # ประวัติคำแนะนำ
+├── functions/
+│   ├── api/ai/analyze.js      # Cloudflare Pages AI endpoint
+│   ├── api/buu/grades.js      # Cloudflare Pages BUU REG connect/import
+│   ├── api/buu/refresh.js     # Cloudflare Pages BUU REG refresh
+│   └── __/auth/[[path]].js    # Firebase Auth proxy
 ├── api/
-│   ├── ai/analyze.js          # API ผู้ช่วย AI
+│   ├── ai/analyze.js          # Vercel API ผู้ช่วย AI
 │   └── buu/
-│       ├── grades.js          # เชื่อมต่อและดึงข้อมูล REG
-│       └── refresh.js         # อัปเดต REG
-├── server/                    # clients, parsers และบริการฝั่ง server
+│       ├── grades.js          # Vercel เชื่อมต่อและดึงข้อมูล REG
+│       └── refresh.js         # Vercel อัปเดต REG
+├── server/                    # clients, parsers, Web-standard handlers และบริการฝั่ง server
 ├── assets/                    # ภาพประกอบและไอคอนปัจจุบัน
 ├── archive/template/          # เทมเพลตเก่า (ไม่ใช่ runtime)
 ├── tests/                     # regression และ backend tests

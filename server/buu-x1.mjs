@@ -7,6 +7,12 @@
  * The browser's xxR uses UTF-16 code units; dTF reverses UTF-16 code units.
  * bzE then uses TextEncoder (UTF-8) before btoa.
  */
+const bytesToBase64 = bytes => {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+};
+
 export function xEpxCompatible(value, key, mode) {
   if (typeof value !== 'string' || typeof key !== 'string' || key.length === 0) {
     throw new TypeError('Expected a string value and nonempty string key');
@@ -22,7 +28,7 @@ export function xEpxCompatible(value, key, mode) {
   for (let i = 0; i < reversed.length; i++) {
     transformed += String.fromCharCode(reversed.charCodeAt(i) ^ 0x2a);
   }
-  return Buffer.from(transformed, 'utf8').toString('base64');
+  return bytesToBase64(new TextEncoder().encode(transformed));
 }
 
 /** Equivalent to JSON.stringify(btoa([xEpx(password), xEpx(username)])) */
@@ -30,6 +36,6 @@ export function buildBuuX1(username, password, key, mode) {
   const encodedPassword = xEpxCompatible(password, key, mode);
   const encodedUsername = xEpxCompatible(username, key, mode);
   const commaJoined = `${encodedPassword},${encodedUsername}`;
-  const secondBase64 = Buffer.from(commaJoined, 'latin1').toString('base64');
+  const secondBase64 = btoa(commaJoined);
   return JSON.stringify(secondBase64);
 }
