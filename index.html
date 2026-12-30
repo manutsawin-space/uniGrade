@@ -73,7 +73,7 @@
 <link rel="stylesheet" href="zaki-dock.css?v=4">
 <link rel="stylesheet" href="interaction.css?v=11">
 <link rel="stylesheet" href="motion.css?v=5">
-<link rel="stylesheet" href="assistant.css?v=2">
+<link rel="stylesheet" href="assistant.css?v=3">
 </head>
 <body>
 
@@ -720,7 +720,7 @@
           <div id="assistant-history" class="assistant-history"></div>
           <div class="assistant-start" id="assistant-welcome">
             <img class="assistant-hero-mascot" src="assets/bluda.webp" width="112" height="112" alt="บลูด้า วาฬสีฟ้า">
-            <h3>สวัสดี! บลูด้าเอง 🐋</h3><p>อยากเพิ่มวิชา บันทึกคะแนน หรือจัดเกณฑ์คะแนนอะไร พิมพ์บอกได้เลยนะ</p>
+            <h3>สวัสดี! บลูด้าเอง 🐋</h3><p>อยากเพิ่มวิชา บันทึกคะแนน หรือจัดเกณฑ์คะแนนอะไร พิมพ์หรือพูดบอกได้เลยนะ</p>
             <div class="assistant-examples">
               <button type="button" data-assistant-example="เพิ่มวิชา OOP 3 หน่วยกิต">เพิ่มวิชาใหม่</button>
               <button type="button" data-assistant-example="OOP กลางภาค 24/30">บันทึกคะแนน</button>
@@ -737,7 +737,12 @@
           <div id="assistant-suggestions" aria-label="รายวิชาที่เกี่ยวข้อง"></div>
           <div class="assistant-input-row">
             <label for="assistant-input" class="sr-only">ข้อความถึงบลูด้า</label><textarea id="assistant-input" class="w-input" rows="1" maxlength="4000" placeholder="ถามหรือบอกบลูด้า..." enterkeyhint="send"></textarea>
+            <button type="button" class="btn btn-outline assistant-mic" id="assistant-mic" aria-label="พูดเป็นข้อความ" aria-pressed="false" aria-controls="assistant-voice-panel" title="พูดเป็นข้อความ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-3 0h6"/></svg></button>
             <button type="button" class="btn btn-accent assistant-send" id="assistant-analyze" aria-label="ส่งข้อความ" title="ส่งข้อความ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+          </div>
+          <div id="assistant-voice-panel" class="assistant-voice-panel" hidden>
+            <div class="assistant-voice-controls"><label for="assistant-voice-lang">ภาษาเสียง</label><select id="assistant-voice-lang"><option value="th-TH">ไทย</option><option value="en-US">English</option></select><button type="button" class="btn btn-outline" id="assistant-voice-install" hidden>ดาวน์โหลดภาษา</button><button type="button" class="text-link" id="assistant-voice-keyboard" hidden>ใช้แป้นพิมพ์</button><button type="button" class="text-link" id="assistant-voice-close">ปิด</button></div>
+            <p id="assistant-voice-status" role="status" aria-live="polite"></p>
           </div>
           <small id="assistant-storage" class="assistant-storage"></small>
         </div>
@@ -1270,7 +1275,7 @@
 <script type="module" src="liquid-glass.js?v=10"></script>
 <script type="module" src="zaki-dock.js?v=5"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-92');
+  import('./app.js?v=pwa-studio-93');
 </script>
 </body>
 </html>

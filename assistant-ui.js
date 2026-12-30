@@ -1,3 +1,4 @@
+import {createVoiceInput} from './assistant-voice.js';
 import {ruleBasedProvider,validateSmartRows,applyAssistantReply,assistantQuestion,configurePendingDefaults} from './smart-input.js';
 
 // UI never mutates learning records. The host commits a validated, owner-bound
@@ -7,6 +8,27 @@ export function mountAssistant(root,host){
  const input=$('assistant-input'), preview=$('assistant-preview'), status=$('assistant-status'), history=$('assistant-history'), submit=$('assistant-confirm'), scope=$('assistant-course');
  let proposal=null, context=null, undo=null, owner=null, timer, lastHistory='', lastScope='', thread=[];
  const turns=$('assistant-turns'), welcome=$('assistant-welcome');
+ const mic=$('assistant-mic'), voicePanel=$('assistant-voice-panel'), voiceLang=$('assistant-voice-lang'), voiceStatus=$('assistant-voice-status'), voiceInstall=$('assistant-voice-install');
+ const voice=createVoiceInput({
+   Recognition:window.SpeechRecognition||window.webkitSpeechRecognition,
+   canListen:()=>!!host.owner()&&host.owner()===owner&&!current().hidden&&root.getClientRects().length>0&&!document.hidden,
+   onState:({phase,message})=>{
+     const active=['starting','listening','stopping','checking'].includes(phase);
+     mic.setAttribute('aria-pressed',String(active));mic.dataset.voicePhase=phase;
+     mic.setAttribute('aria-label',active?'หยุดฟังเสียง':'พูดเป็นข้อความ');
+     voiceLang.disabled=active;voiceInstall.hidden=phase!=='download';$('assistant-voice-keyboard').hidden=!['fallback','error'].includes(phase);voiceStatus.textContent=message;
+   },
+   onText:text=>{input.value=(input.value.trimEnd()+(input.value.trim()?' ':'')+text).slice(0,4000);input.dispatchEvent(new Event('input',{bubbles:true}));}
+ });
+ mic.onclick=()=>{voicePanel.hidden=false;if(['starting','listening','stopping','checking'].includes(voice.phase)){voice.stop();return;}voice.start(voiceLang.value);};
+ voiceInstall.onclick=()=>voice.install(voiceLang.value);
+ voiceLang.onchange=()=>{voice.cancel();voiceStatus.textContent='แตะไมโครโฟนเพื่อพูดภาษาที่เลือก';};
+ $('assistant-voice-keyboard').onclick=()=>{closeVoice();input.focus();};
+ $('assistant-voice-close').onclick=()=>{voice.cancel();voicePanel.hidden=true;mic.focus();};
+ const closeVoice=()=>{voice.cancel();voicePanel.hidden=true;};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)closeVoice();});
+ window.addEventListener('pagehide',closeVoice);
+ new MutationObserver(()=>{if(!root.getClientRects().length)closeVoice();}).observe(root,{attributes:true,attributeFilter:['style','hidden','class']});
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
  const button=(text,fn,cls='btn btn-outline')=>{const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;};
  const options=(items,selected)=>{const s=el('select');for(const [v,t] of items){const o=el('option',t);o.value=v;s.append(o);}s.value=String(selected??'');return s;};
@@ -31,10 +53,11 @@ export function mountAssistant(root,host){
  function current(){return host.context();}
  function refresh(){
    const c=current();
-   if(owner!==c.owner){owner=c.owner;clearTimeout(timer);$('assistant-suggestions').replaceChildren();input.value='';undo=null;reset();clearThread();lastHistory='';lastScope='';}
+   if(owner!==c.owner){closeVoice();owner=c.owner;clearTimeout(timer);$('assistant-suggestions').replaceChildren();input.value='';undo=null;reset();clearThread();lastHistory='';lastScope='';}
    if(!c.owner){history.replaceChildren();clearThread();return;}
    const scopeSig=JSON.stringify([c.termId,c.subjects.map(s=>[s.id,s.name])]);
    if(scopeSig!==lastScope){
+     if(lastScope)closeVoice();
      const prev=scope.value;scope.replaceChildren();
      for(const [v,t] of [['','ทุกวิชาในเทอมนี้'],...c.subjects.map(s=>[s.id,s.name])]){const o=el('option',t);o.value=v;scope.append(o);}
      if([...scope.options].some(o=>o.value===prev))scope.value=prev;lastScope=scopeSig;updateScope();
@@ -47,7 +70,7 @@ export function mountAssistant(root,host){
    $('assistant-clear').disabled=!c.history.length&&!thread.length;updateWelcome();
    $('assistant-private').hidden=!c.hidden;
    $('assistant-body').hidden=c.hidden;
-   if(c.hidden){input.value='';reset();clearThread();history.replaceChildren();lastHistory='';}
+   if(c.hidden){closeVoice();input.value='';reset();clearThread();history.replaceChildren();lastHistory='';}
  }
  function validation(){
    if(!proposal)return;
@@ -95,7 +118,7 @@ export function mountAssistant(root,host){
  }
  function analyze(){
    const c=current();if(!c.owner||c.hidden)return;
-   const text=input.value.trim();if(!text){input.focus();return;}
+   closeVoice();const text=input.value.trim();if(!text){input.focus();return;}
    input.value='';clearTimeout(timer);$('assistant-suggestions').replaceChildren();
    append('user',text);
    if(proposal){
@@ -122,15 +145,16 @@ export function mountAssistant(root,host){
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();analyze();}});
  input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>{const term=input.value.trim().split(/\s+/).at(-1)?.toLowerCase();const matches=term&&term.length>=2?host.subjects().filter(s=>s.name.toLowerCase().includes(term)).slice(0,3):[];const target=$('assistant-suggestions');target.replaceChildren();for(const s of matches)target.append(button(s.name,()=>{if(proposal){input.value=s.name;analyze();}else{scope.value=String(s.id);updateScope();target.replaceChildren();input.focus();}},'text-link'));},180);});
  scope.addEventListener('change',()=>{updateScope();if(proposal){const missing=proposal.rows.filter(r=>r.kind!=='course'&&!r.courseId);if(missing.length===1&&scope.value){missing[0].courseId=scope.value;render();reply(assistantQuestion(proposal.rows,current().subjects));}else status.textContent='บริบทใหม่จะใช้กับคำสั่งถัดไป';}});
- $('assistant-discard').onclick=()=>{reset();reply('ยกเลิกรายการนี้แล้วค่ะ ข้อมูลการเรียนไม่เปลี่ยนแปลง');input.focus();};
+ $('assistant-discard').onclick=()=>{closeVoice();reset();reply('ยกเลิกรายการนี้แล้วค่ะ ข้อมูลการเรียนไม่เปลี่ยนแปลง');input.focus();};
  submit.onclick=()=>{
    if(!proposal||submit.disabled)return;
+   closeVoice();
    const result=host.commit(proposal.rows,{...context,text:conversationText(),messages:thread.slice(-30)});
    if(!result.ok){status.textContent=result.message;return;}
    undo=result.undo;input.value='';reset();clearThread();refresh();status.textContent=result.message;revealLatest();
  };
  $('assistant-undo').onclick=()=>{if(!undo)return;const result=host.undo(undo);status.textContent=result.message;if(result.ok){undo=null;refresh();}};
  $('assistant-clear').onclick=()=>host.clearHistory(()=>{undo=null;reset();clearThread();refresh();status.textContent='ล้างประวัติแล้ว';});
- root.querySelectorAll('[data-assistant-example]').forEach(b=>b.onclick=()=>{input.value=b.dataset.assistantExample;input.focus();});
- return {refresh,refreshIfOwnerChanged(){if(owner!==host.owner())refresh();},seed(text='',id=''){refresh();if(proposal&&scope.value!==String(id||'')){reply('เก็บรายการก่อนหน้าไว้ค่ะ ยืนยันหรือยกเลิกก่อนเริ่มคำสั่งใหม่');return;}input.value=text;scope.value=String(id||'');updateScope();input.focus();}};
+ root.querySelectorAll('[data-assistant-example]').forEach(b=>b.onclick=()=>{closeVoice();input.value=b.dataset.assistantExample;input.focus();});
+ return {refresh,refreshIfOwnerChanged(){if(owner!==host.owner())refresh();},seed(text='',id=''){closeVoice();refresh();if(proposal&&scope.value!==String(id||'')){reply('เก็บรายการก่อนหน้าไว้ค่ะ ยืนยันหรือยกเลิกก่อนเริ่มคำสั่งใหม่');return;}input.value=text;scope.value=String(id||'');updateScope();input.focus();}};
 }

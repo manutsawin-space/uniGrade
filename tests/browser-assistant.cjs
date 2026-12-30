@@ -8,11 +8,26 @@ const assert=require('node:assert/strict');
   await page.route('https://**',r=>r.abort());
   await page.route('**/vendor/firebase-11.6.1.js*',r=>r.fulfill({contentType:'application/javascript',body:`export const initializeApp=()=>({}),getAuth=()=>({currentUser:null}),getFirestore=()=>({}),onAuthStateChanged=(a,cb)=>{setTimeout(()=>cb(null),0);return ()=>{}};export class GoogleAuthProvider{};export const signInWithPopup=()=>{},signInWithCustomToken=()=>{},signOut=async()=>{},doc=()=>{},setDoc=()=>{},onSnapshot=()=>{},runTransaction=()=>{},getDocFromServer=()=>{},deleteDoc=()=>{},serverTimestamp=()=>{};`}));
   await page.addInitScript(()=>{localStorage['st_data:guest:reg-intro-dismissed']='true';localStorage['st_data:guest']=JSON.stringify({terms:[{id:1,name:'Demo',subjects:[]}],currentTermId:1});});
+  await page.addInitScript(()=>{
+    class MockRecognition {
+      processLocally=false;
+      static async available(options){return options.processLocally?'available':'unavailable';}
+      start(){window.testRecognition=this;this.onstart();}
+      stop(){this.onend();}
+      abort(){this.aborted=true;}
+    }
+    Object.defineProperty(window,'SpeechRecognition',{value:MockRecognition,configurable:true});
+  });
   await page.goto(process.env.TEST_URL||'http://127.0.0.1:8856');
   await page.locator('#access-other-methods > summary').click();await page.locator('#btn-login-guest').click();
   await page.locator('#main-app').waitFor();
   await page.evaluate(()=>window.switchView('assistant'));
-  await page.locator('#assistant-input').fill('เพิ่มวิชา Test course');
+  await page.locator('#assistant-mic').click();
+  await page.waitForFunction(()=>window.testRecognition?.processLocally===true);
+  await page.evaluate(()=>{const r=window.testRecognition;r.onresult({resultIndex:0,results:[Object.assign([{transcript:'เพิ่มวิชา Test course'}],{isFinal:true})]});r.onend();});
+  assert.equal(await page.locator('#assistant-input').inputValue(),'เพิ่มวิชา Test course');
+  assert.equal(await page.locator('#assistant-turns .assistant-user-message').count(),0);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage['st_data:guest']).terms[0].subjects.length),0);
   await page.locator('#assistant-analyze').click();assert.equal(await page.locator('#assistant-confirm').isEnabled(),false);
   await page.locator('#assistant-input').fill('3 หน่วยกิต');
   await page.locator('#assistant-analyze').click();assert.equal(await page.locator('#assistant-confirm').isEnabled(),true);
