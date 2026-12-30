@@ -1,6 +1,6 @@
 import {createDesktopSettings} from './desktop-settings.js';
 import {normalizeAssistantHistory, normalizeNav, NAV_PAGES, DEFAULT_NAV, buildSmartChanges} from './smart-input.js';
-import {mountAssistant} from './assistant-ui.js?v=2';
+import {mountAssistant} from './assistant-ui.js?v=3';
 import { createDraftStore } from './draft-recovery.js';
 import { buildGpaPlans } from './gpa-planner.js';
 import { SHARE_ID, SHARE_COLLECTION, SHARE_LIFETIME_MS, createGradeShareId, normalizeGradeReport } from './grade-share.js';
@@ -4558,17 +4558,9 @@ function preparePdfReport({term, grades, name, date, cumulative}) {
   return pages;
 }
 
-pdfDownload.addEventListener('click', async () => {
-  if (pdfDownload.disabled) return;
-  pdfBusy = true;
-  updatePdfActions();
-  pdfFeedback.textContent = 'กำลังจัดหน้ารายงาน…';
-  const selection = captureReportSelection();
-  const owner = dataKey(), version = previewVersion;
-  const valid = () => owner === dataKey() && version === previewVersion && activeModal?.id === 'pdf-export-modal' && !(selection.grades && gradesPrivate());
-  try {
+async function downloadPdfSelection(selection,valid) {
     const [html2pdf] = await Promise.all([FEATURE_LIBRARIES.html2pdf(), reportAssetsReady()]);
-    if (!valid()) return;
+    if (!valid()) throw Error('ข้อมูลหรือบัญชีเปลี่ยนแล้ว');
     const pages = preparePdfReport(selection);
     const opt = {
       margin:10,
@@ -4583,7 +4575,7 @@ pdfDownload.addEventListener('click', async () => {
     const pdf = await worker.toPdf().get('pdf');
     const initialPages = pdf.getNumberOfPages();
     for (const [index, page] of pages.entries()) {
-      if (!valid()) return;
+      if (!valid()) throw Error('ข้อมูลหรือบัญชีเปลี่ยนแล้ว');
       const canvas = index === 0 ? firstCanvas : await html2pdf().set(opt).from(page).toCanvas().get('canvas');
       const width = Math.min(190, 276 * canvas.width / canvas.height);
       pdf.addPage();
@@ -4591,18 +4583,19 @@ pdfDownload.addEventListener('click', async () => {
       canvas.width = canvas.height = 1;
     }
     for (let i = 0; i < initialPages; i++) pdf.deletePage(1);
-    if (!valid()) return;
+    if (!valid()) throw Error('ข้อมูลหรือบัญชีเปลี่ยนแล้ว');
     pdf.setProperties({title:'UniGrade · สรุปผลการเรียน',creator:'UniGrade'});
     downloadFile(pdf.output('blob'), `UniGrade_Report_${fileDate()}.pdf`);
-    pdfFeedback.textContent = `ส่งรายงาน ${pages.length} หน้าไปยังรายการดาวน์โหลดแล้ว`;
-  } catch {
-    if (valid()) pdfFeedback.textContent = 'ดาวน์โหลด PDF โดยตรงไม่สำเร็จ ใช้ปุ่มเปิดหน้าพิมพ์เพื่อบันทึก PDF ได้';
-  } finally {
-    pdfWrap.replaceChildren();
-    pdfBusy = false;
-    if (!valid() && activeModal?.id === 'pdf-export-modal') updatePdfPreview();
-    else updatePdfActions();
-  }
+    return pages.length;
+}
+pdfDownload.addEventListener('click', async () => {
+  if (pdfDownload.disabled) return;
+  pdfBusy=true;updatePdfActions();pdfFeedback.textContent='กำลังจัดหน้ารายงาน…';
+  const selection=captureReportSelection(),owner=dataKey(),version=previewVersion;
+  const valid=()=>owner===dataKey()&&version===previewVersion&&activeModal?.id==='pdf-export-modal'&&!(selection.grades&&gradesPrivate());
+  try{const n=await downloadPdfSelection(selection,valid);pdfFeedback.textContent='ส่งรายงาน '+n+' หน้าไปยังรายการดาวน์โหลดแล้ว';}
+  catch{if(valid())pdfFeedback.textContent='ดาวน์โหลด PDF โดยตรงไม่สำเร็จ ใช้ปุ่มเปิดหน้าพิมพ์เพื่อบันทึก PDF ได้';}
+  finally{pdfWrap.replaceChildren();pdfBusy=false;if(!valid()&&activeModal?.id==='pdf-export-modal')updatePdfPreview();else updatePdfActions();}
 });
 pdfPrint.addEventListener('click', () => {
   if (pdfPrint.disabled) return;
@@ -5095,11 +5088,13 @@ async function runRegRefresh(manual=false,mode='grades'){
       const resultMessage = mode === 'calendar' ? 'อัปเดตปฏิทิน REG แล้ว' : 'อัปเดตผลการเรียนจาก REG แล้ว';
       toast([resultMessage,regRuntime.error].filter(Boolean).join(' · '));
     }
+    return true;
   }catch(error){
     if(owner!==dataKey() || generation!==regRuntime.generation)return;
     regRuntime.error = regRequestMessage(error);
     if(error.status===401){regRuntime.pausedOwner=owner;if(manual){openBuuImport(mode);toast('กรุณาเชื่อมต่อ REG เพื่อจำบัญชีอีกครั้ง',true);}}
     else if(manual)toast(regRuntime.error,true);
+    return false;
   }finally{regRuntime.busy=false;renderRegSyncStatus();}
 }
 window.updateRegNow=(mode='grades')=>{
@@ -5566,19 +5561,25 @@ import {prepareAction} from './bluda-actions.js';
 function learningContext(){
   const c=assistantContext();
   if(!c.owner||c.hidden)throw Error('ไม่สามารถเข้าถึงข้อมูลได้');
-  return JSON.stringify({
+  const info={
     today:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(new Date()),
-    name:appData.profileName||(!c.guest&&auth?.currentUser?.displayName)||'',
+    name:appData.profileName||(!c.guest&&auth?.currentUser?.uid===userId&&auth.currentUser.displayName)||'',
     currentTermId, cumulative:calcCumGPA(), gpaxTarget:appData.gpaxTarget,
     terms:appData.terms.map(t=>({id:t.id,name:t.name,gpaTarget:termGoal(t),result:calcTermGPA(t),
       forecasts:t.forecastGrades,subjects:t.subjects.map(s=>{
         const result=calcSubject(s);
-        return {...s,finalized:isFinalized(s),score:s.quickMode?null:result.score,
+        return {id:s.id,name:s.name,credits:s.credits,regCode:s.regCode,regStatus:s.regStatus,note:s.note,goalGrade:s.goalGrade,quickMode:s.quickMode,quickGrade:s.quickGrade,customBoundaries:s.customBoundaries,categories:s.categories.map(c=>({id:c.id,type:c.type,name:c.name,items:c.items.map(i=>({id:i.id,name:i.name,score:i.score,maxScore:i.maxScore,weight:i.weight,locked:i.locked,deadline:i.deadline,completed:i.completed}))})),finalized:isFinalized(s),score:s.quickMode?null:result.score,
           grade:s.quickMode?s.quickGrade:resultGrade(result.score,s).letter};
       })})),
     calendar:appData.calendar?.events?.map(({title,start,end})=>({title,start,end})),
-    theme:themeChoice,navigation:appData.mobileNav
-  });
+    theme:themeChoice,navigation:appData.mobileNav,regConnected:!!appData.regSync?.remembered,regAuto:!!appData.regSync?.enabled
+  };
+  // Bound the projection without passing raw auth, profile pictures, history or sync credentials.
+  const fits=()=>new TextEncoder().encode(JSON.stringify(info)).length<=160000;
+  if(!fits()){info.omitted='ข้อมูลบางส่วนย่อเนื่องจากขนาด';for(const t of info.terms){if(t.id===currentTermId)continue;for(const c of t.subjects){delete c.note;delete c.categories;}}}
+  if(!fits())for(const t of info.terms)for(const c of t.subjects)delete c.note;
+  if(!fits())throw Error('ข้อมูลการเรียนใหญ่เกินไป ลองใช้คำสั่งในเครื่องหรือส่งเฉพาะคำถาม');
+  return JSON.stringify(info);
 }
 const assistantContext = () => ({
   termName:dataKey()===dataOwner?getTerm()?.name:'',
@@ -5668,10 +5669,11 @@ const assistantCommit = (rows,ctx,prepared=null) => {
   } catch(error){return {ok:false,message:error.message};}
 };
 function refreshNativeChanges(){
+  if(currentTermId!==appData.currentTermId)currentSubjId=null;
   currentTermId=appData.currentTermId;
   applyMobileNav();
   renderProfile(storageGet('guest_mode')==='true'?null:auth?.currentUser);
-  renderApp();
+  renderApp();renderRegSyncStatus();
 }
 const assistantUndo = undo => {
   const c=assistantContext();
@@ -5680,11 +5682,48 @@ const assistantUndo = undo => {
   if(!saveData({requireLocal:true,data:previous,selectedTermId:previous.currentTermId}))return {ok:false,message:'ย้อนกลับไม่ได้ ข้อมูลเดิมยังอยู่'};
   appData=previous;bustCache();refreshNativeChanges();return {ok:true,message:'ย้อนกลับชุดล่าสุดแล้ว'};
 };
+function assistantEffectSummary(a,c){
+  const v=a.values||{},keys=Object.keys(v),only=(...allowed)=>keys.every(k=>allowed.includes(k));
+  if(a.op==='theme'&&only('choice')&&['light','dark','system'].includes(v.choice))return 'เปลี่ยนธีมเป็น '+({light:'สว่าง',dark:'มืด',system:'ตามระบบ'})[v.choice]+' บนอุปกรณ์นี้';
+  if(a.op==='syncReg'&&only('mode')&&['grades','calendar'].includes(v.mode)){
+    if(!appData.regSync?.remembered)throw Error('ยังไม่ได้เชื่อมต่อ REG ต้องเข้าสู่ระบบ REG ด้วยตัวเองก่อน');
+    return 'อัปเดต'+(v.mode==='grades'?'ผลการเรียน':'ปฏิทิน')+'จากบัญชี REG ที่เชื่อมต่อไว้ สำรองข้อมูลเดิมก่อนอัปเดต';
+  }
+  if(a.op==='exportData'&&only('format','includePast','includeGrades','includeName')&&['backup','pdf','calendar'].includes(v.format)&&['includePast','includeGrades','includeName'].every(k=>!(k in v)||typeof v[k]==='boolean')){
+    return v.format==='backup'?'ดาวน์โหลดไฟล์สำรอง JSON ทุกเทอมลงอุปกรณ์นี้':v.format==='calendar'?'ดาวน์โหลดปฏิทิน REG และกำหนดส่งในเทอมนี้เป็น ICS '+(v.includePast?'ทุกวัน':'เฉพาะวันที่ยังไม่ผ่าน'):'ดาวน์โหลด PDF '+c.termName+' · '+(v.includeGrades===false?'ไม่แสดงเกรด':'แสดงเกรด')+' · '+(v.includeName?'แสดงชื่อ':'ไม่แสดงชื่อ');
+  }
+  throw Error('รายละเอียดคำสั่งไม่ครบหรือไม่รองรับ');
+}
+async function assistantExecute(a,c){
+  const valid=()=>{const now=assistantContext();return !!now.owner&&!now.hidden&&now.owner===c.owner&&now.termId===c.termId&&now.signature===c.signature&&!syncConflict&&tabConflictKey!==c.owner;};
+  if(!valid())throw Error('ข้อมูลเปลี่ยนแล้ว กรุณาสั่งใหม่');
+  assistantEffectSummary(a,c);const v=a.values;
+  if(a.op==='theme'){setThemeChoice(v.choice);return {message:'เปลี่ยนธีมแล้ว'};}
+  if(a.op==='syncReg'){
+    if(regRuntime.busy||!navigator.onLine)throw Error('ระบบ REG ไม่พร้อม กรุณาลองใหม่');
+    const ok=await window.updateRegNow(v.mode);
+    if(!ok)throw Error(regRuntime.error||'ยังไม่ได้อัปเดต REG กรุณาตรวจการเชื่อมต่อและเทอมที่เลือก');
+    if(dataKey()!==c.owner)throw Error('บัญชีเปลี่ยนแล้ว');
+    return {message:'อัปเดต REG สำเร็จแล้ว'};
+  }
+  if(v.format==='backup'){downloadBackup();return {message:'ส่งไฟล์สำรอง JSON ไปยังรายการดาวน์โหลดแล้ว'};}
+  if(v.format==='calendar'){
+    const events=collectCalendarEvents({calendar:appData.calendar,term:getTerm()},{includeReg:true,includeCourse:true,includePast:!!v.includePast});
+    if(!events.length)throw Error('ไม่มีรายการปฏิทินให้ส่งออก');
+    const ics=await buildCalendarIcs(events);if(!valid())throw Error('ข้อมูลเปลี่ยนแล้ว');
+    downloadFile(new Blob([ics],{type:'text/calendar;charset=utf-8'}),'UniGrade_Schedule_'+fileDate()+'.ics');return {message:'ส่งไฟล์ ICS '+events.length+' รายการไปยังรายการดาวน์โหลดแล้ว'};
+  }
+  if(pdfBusy||!getTerm().subjects.length)throw Error('ยังไม่มีวิชาหรือกำลังสร้าง PDF อยู่');
+  pdfBusy=true;const grades=v.includeGrades!==false;
+  try{const count=await downloadPdfSelection({term:JSON.parse(JSON.stringify(getTerm())),grades,name:v.includeName?document.getElementById('profile-name').textContent:'',date:new Date().toLocaleDateString('th-TH',{dateStyle:'medium',timeZone:'Asia/Bangkok'}),cumulative:grades?calcCumGPA().gpa:null},valid);return {message:'ส่ง PDF '+count+' หน้าไปยังรายการดาวน์โหลดแล้ว'};}
+  finally{pdfWrap.replaceChildren();pdfBusy=false;updatePdfActions();}
+}
 const assistantUI=mountAssistant(document.getElementById('view-assistant'),{
-  learningContext,
-  prepare:(a,c)=>prepareAction(a,c,{plan:assistantRead().plan,normalizeNav,normalizeSubject,newCourseCategories,generateId,GRADES,calcTermGPA,scoreProgress,isCalendarDate}),
+  learningContext,effectSummary:assistantEffectSummary,execute:assistantExecute,
+  prepare:(a,c)=>prepareAction(a,c,{plan:assistantRead().plan,normalizeNav,normalizeSubject,newCourseCategories,generateId,GRADES,calcTermGPA,scoreProgress,isCalendarDate,finalNeeded:finalGoalFor,boundaries:getBoundaries,validBoundaries}),
   apply:(prepared,c)=>assistantCommit([prepared.summary],{...c,text:prepared.summary},prepared),
   get:storageGet,set:storageSet,remove:storageRemove,
+  confirmUndo:fn=>showConfirm('ย้อนกลับการแก้ไขล่าสุด','คืนข้อมูลก่อนบลูด้าบันทึกล่าสุด','warn',fn,{confirmLabel:'ย้อนกลับ'}),
   status:async()=>{const res=await fetch('/api/ai/analyze',{cache:'no-store'});return res.json();},
   async request(body,signal){
     const res=await fetch('/api/ai/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal,cache:'no-store'});
@@ -5801,3 +5840,4 @@ document.addEventListener('keydown',e=>{
     window.showFinder();
   }
 });
+

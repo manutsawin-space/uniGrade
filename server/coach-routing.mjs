@@ -1,3 +1,16 @@
+// Best-effort backoff in this worker isolate, not a global usage counter.
+const cooldowns=new Map();
+export function retryDelay(error,now=Date.now()){
+  const direct=Number(error.retryAfter);
+  if(Number.isFinite(direct)&&direct>0)return Math.min(direct*1000,86400000);
+  try{const d=JSON.parse(error.responseBody||'{}').error?.details||[];
+    const ids=d.flatMap(x=>x.violations||[]).map(x=>x.quotaId||'').join(' ');
+    if(/perday/i.test(ids))return 60000;
+    const delay=parseFloat(d.find(x=>x.retryDelay)?.retryDelay);
+    if(delay>0)return Math.min(delay*1000,86400000);
+  }catch{}
+  return 30000;
+}
 const clean = value => typeof value === 'string' ? value.trim() : '';
 export function routes(env, mode='google', search=false) {
   const list=[];
@@ -14,6 +27,10 @@ export function routes(env, mode='google', search=false) {
   if(clean(env.GOOGLE_GENERATIVE_AI_API_KEY)){
     const primary=clean(env.GEMINI_MODEL)||'gemini-3.6-flash';
     add('google',primary);
+  }
+  if(mode==='auto'&&list.length>1){
+    const ready=list.filter(r=>(cooldowns.get(r.model)||0)<=Date.now());
+    if(ready.length)return ready;
   }
   return list;
 }
@@ -37,6 +54,10 @@ export async function firstAvailable(list,run,signal){
     }catch(error){
       signal?.throwIfAborted();
       const status=Number(error.statusCode||error.status);
+      if(status===429&&(error.providerQuota||error.responseBody)){
+        cooldowns.set(route.model,Date.now()+retryDelay(error));
+        for(const [key,until] of cooldowns)if(until<=Date.now())cooldowns.delete(key);
+      }
       if([401,403].includes(status))denied.add(route.provider);
       else if(![404,408,429].includes(status)&&!(status>=500&&status<600)&&
         !['TimeoutError','AbortError','AI_NoObjectGeneratedError','AI_NoOutputGeneratedError'].includes(error.name)&&
@@ -62,7 +83,7 @@ export async function externalPart({provider,model},env,messages,schema,signal,s
         /model.*not found/i.test(message)?404:
         /capacity|timeout|unavailable|5035|internal error/i.test(message)?503:
         Number(error.status||error.statusCode)||502;
-      throw Object.assign(Error('Workers AI unavailable'),{status,workerCode:code||'UNKNOWN'});
+      throw Object.assign(Error('Workers AI unavailable'),{status,workerCode:code||'UNKNOWN',providerQuota:status===429});
     }
     raw=result?.response??result?.choices?.[0]?.message?.content;
     if(!schema&&raw&&typeof raw==='object'&&typeof raw.op==='string')raw=JSON.stringify(raw);
@@ -75,10 +96,10 @@ export async function externalPart({provider,model},env,messages,schema,signal,s
     try{
       response=await send('https://api.groq.com/openai/v1/chat/completions',{
         method:'POST',signal,headers:{Authorization:'Bearer '+env.GROQ_API_KEY.trim(),'Content-Type':'application/json'},
-        body:JSON.stringify({model,messages,...(schema?{response_format:{type:'json_object'}}:{}),reasoning_effort:'low',max_completion_tokens:schema?6000:2200})
+        body:JSON.stringify({model,messages,...(schema?{response_format:{type:'json_object'}}:{}),...(model.startsWith('openai/gpt-oss')?{reasoning_effort:'low'}:{}),max_completion_tokens:schema?6000:2200})
       });
     }catch{throw Object.assign(Error('Network'),{code:'NETWORK'});}
-    if(!response.ok)throw Object.assign(Error('Groq unavailable'),{status:response.status});
+    if(!response.ok)throw Object.assign(Error('Groq unavailable'),{status:response.status,providerQuota:response.status===429,retryAfter:Number(response.headers?.get('retry-after'))||undefined});
     const total=Number(response.headers?.get('x-ratelimit-limit-requests'));
     const left=response.headers?.get('x-ratelimit-remaining-requests');
     if(Number.isSafeInteger(total)&&total>0&&left!=null&&/^\d+$/.test(left)&&Number(left)<=total)
@@ -96,3 +117,4 @@ export async function externalPart({provider,model},env,messages,schema,signal,s
     return {output,sources:[],...(quota?{quota}:{}),usedModel:provider+'/'+model};
   }catch{throw Object.assign(Error('Invalid report'),{code:'BAD_OUTPUT'});}
 }
+

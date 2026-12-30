@@ -3,6 +3,13 @@ import {nativePages} from './bluda-pages.js';
 const reportPattern=/^(?:ช่วย|ขอ|อยาก|ต้องการ|เปิดหน้า|เปิด|ส่ง|please\s*)*(?:รายงาน(?:ปัญหา|บั๊ก|บัค)|แจ้ง(?:ปัญหา|บั๊ก|บัค)|ส่งฟีดแบ็ก|report (?:a )?(?:bug|issue)|feedback)(?:ของ)?(?:แอป|แอพ|ระบบ| UniGrade)?[\s:：-]*/i;
 export function commandIntent(raw){
  const text=raw.trim();
+ const clean=text.replace(/^(?:ช่วย|กรุณา)\s*/,'').replace(/(?:ให้หน่อย|ครับ|ค่ะ|หน่อย|ที|เลย)$/,'').trim();
+ const theme=clean.match(/^(?:เปลี่ยน|ตั้ง|ใช้|เปิด)(?:ธีม|โหมด)\s*(มืด|สว่าง|ตามระบบ|dark|light|system)$/i);
+ if(theme)return {kind:'effect',action:{op:'theme',values:{choice:({'มืด':'dark','สว่าง':'light','ตามระบบ':'system'})[theme[1]]||theme[1].toLowerCase()}}};
+ if(/^(?:ดาวน์โหลด|ส่งออก|สร้าง|ทำ|ขอ)\s*(?:ไฟล์)?\s*(?:สำรองข้อมูล|backup|json)$/i.test(clean))return {kind:'effect',action:{op:'exportData',values:{format:'backup'}}};
+ if(/^(?:ดาวน์โหลด|ส่งออก)\s*(?:ไฟล์)?\s*(?:ปฏิทิน|ics)$/i.test(clean))return {kind:'effect',action:{op:'exportData',values:{format:'calendar'}}};
+ if(/^(?:ดาวน์โหลด|ส่งออก|สร้าง)\s*(?:รายงาน)?\s*(?:ผลการเรียน)?\s*(?:ไฟล์)?\s*pdf$/i.test(clean))return {kind:'effect',action:{op:'exportData',values:{format:'pdf'}}};
+ if(/^(?:อัปเดต|ซิงก์|sync)\s*(?:ผลการเรียน|เกรด|ปฏิทิน)?\s*(?:จาก)?\s*reg$/i.test(clean))return {kind:'effect',action:{op:'syncReg',values:{mode:/ปฏิทิน/.test(clean)?'calendar':'grades'}}};
  if(reportPattern.test(text))return {kind:'report',detail:text.replace(reportPattern,'').trim()};
  if(/^(?:ดู|แสดง|เปิด|ขอดู)?(?:เมนูคำสั่ง|คำสั่ง(?:ทั้งหมด|ที่ใช้ได้)?|ทำอะไรได้บ้าง|ช่วยอะไรได้บ้าง|\/help|commands|help)[?？!\s]*$/i.test(text))return {kind:'commands'};
  if(/^(?:ช่วย|ขอ)?(?:ย้อนกลับ|ยกเลิกการแก้ไข|undo)(?:ล่าสุด|ชุดล่าสุด|ให้หน่อย)?$/i.test(text))return {kind:'undo'};
@@ -133,3 +140,4 @@ export function createCommands({context,choices,exit,respond,host,saved,undoLast
  }
  return {handle};
 }
+

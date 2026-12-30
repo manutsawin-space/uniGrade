@@ -8,13 +8,14 @@ const titles={
 const fields={name:'ชื่อ',credits:'หน่วยกิต',score:'คะแนน',maxScore:'คะแนนเต็ม',weight:'น้ำหนัก (%)',completed:'สถานะ',deadline:'กำหนดส่ง',note:'โน้ต',goalGrade:'เกรดเป้าหมาย',quickGrade:'เกรดที่กรอก',gpa:'GPA',gpax:'GPAX',grade:'เกรดจำลอง'};
 const display=v=>v==null||v===''?'—':typeof v==='boolean'?(v?'เสร็จแล้ว':'ยังไม่เสร็จ'):String(v);
 export function describeAction(a,c){
+ if(a.op==='batch')return {title:'บันทึกหลายรายการ',scope:c.termName,danger:a.actions?.some(x=>x.op?.startsWith('delete'))};
  const s=c.subjects.find(x=>x.id===a.courseId);
  const cat=s?.categories.find(x=>x.id===a.categoryId);
  const item=cat?.items.find(x=>x.id===a.itemId);
  const old=a.op==='editItem'?item:a.op==='editCourse'?s:null;
  const changes=Object.entries(a.values||{}).filter(([k])=>Object.hasOwn(fields,k)).map(([k,v])=>[fields[k],old?display(old[k])+' → '+display(v):display(v)]);
  const onlyScore=a.op==='editItem'&&changes.length===1&&Object.hasOwn(a.values,'score');
- const description=onlyScore?'คะแนนเต็ม '+item.maxScore+' · น้ำหนัก '+item.weight+'% ของวิชา':undefined;
+ const description=onlyScore&&item?'คะแนนเต็ม '+item.maxScore+' · น้ำหนัก '+item.weight+'% ของวิชา':undefined;
  return {title:onlyScore?'แก้ไขคะแนน':titles[a.op],description,danger:a.op.startsWith('delete'),changes,
   scope:[c.termName,s?.name,cat?.name,item?.name].filter(Boolean).join(' · ')};
 }
@@ -40,7 +41,9 @@ export function actionCard(row,bar,{title='เลือกขั้นตอน�
 export function finishCard(bar,label){
  if(!bar)return;
  const state=bar.parentElement?.querySelector('.bluda-state');
+ bar.parentElement?.querySelector('.bluda-dismiss')?.remove();
  for(const field of bar.parentElement?.querySelectorAll('textarea,input')||[])field.disabled=true;
  if(state)state.textContent=label;
  bar.remove();
 }
+
