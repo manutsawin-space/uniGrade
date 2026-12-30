@@ -5916,7 +5916,7 @@ document.addEventListener('keydown',e=>{
      const editing=focused?.matches('textarea,input:not([type=checkbox],[type=radio],[type=button],[type=submit],[type=file],[readonly]),[contenteditable=true]');
      if(previousWidth!==window.innerWidth){previousWidth=window.innerWidth;restingHeight=viewport.height;}
      if(!editing)restingHeight=Math.max(restingHeight,viewport.height);
-     const open=window.innerWidth<=900&&viewport.scale===1&&editing&&Math.max(restingHeight,window.innerHeight)-viewport.height>110;
+     const open=window.innerWidth<=900&&viewport.scale===1&&(editing||root.classList.contains('keyboard-open'))&&Math.max(restingHeight,window.innerHeight)-viewport.height>110;
      root.classList.toggle('keyboard-open',!!open);
      if(open){
        root.style.setProperty('--keyboard-viewport-height',viewport.height+'px');
