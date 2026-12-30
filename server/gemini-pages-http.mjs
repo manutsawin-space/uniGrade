@@ -2,7 +2,7 @@ import {routes} from './coach-routing.mjs';
 // Fetch-native HTTP boundary, shared by the Pages route and mock tests.
 // No credentials, request body, or provider response body is logged.
 const LIMIT=250000;
-const json=(status,body,headers={})=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, private','X-UniGrade-AI':'native-4','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff',...headers}});
+const json=(status,body,headers={})=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, private','X-UniGrade-AI':'native-5','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff',...headers}});
 async function limitedJson(request){
  const size=Number(request.headers.get('content-length')||0);
  if(size>LIMIT)throw Object.assign(new Error('ข้อมูลมากเกินไป กรุณาเลือกทีละเทอม'),{status:413});
@@ -34,7 +34,19 @@ export function createGeminiPagesHandler({load}){
    }catch(e){
      const status=Number(e.statusCode||e.status);
      let invalidKey=false;try{invalidKey=JSON.parse(e.responseBody||'{}').error?.details?.some(d=>['API_KEY_INVALID','API_KEY_SERVICE_BLOCKED'].includes(d.reason))===true;}catch{}
-     if(status===429)return json(429,{error:'โควตา AI เต็มชั่วคราว กรุณาลองใหม่ภายหลัง',code:'AI_QUOTA'});
+     if(status===429){
+       // Return only the quota period and delay. Provider responses may contain private identifiers.
+       let period='unknown',wait=0;
+       try{
+         const details=JSON.parse(e.responseBody||'{}').error?.details||[];
+         const ids=details.flatMap(d=>d.violations||[]).map(v=>v.quotaId||'').join(' ');
+         period=/perday/i.test(ids)?'day':/perminute/i.test(ids)?'minute':'unknown';
+         wait=Math.ceil(parseFloat(details.find(d=>d.retryDelay)?.retryDelay))||0;
+       }catch{}
+       const error=period==='day'?'โมเดลนี้ใช้โควตารายวันของผู้ให้บริการครบแล้ว กรุณาเลือกโมเดลอื่น':
+         wait>0?'ผู้ให้บริการจำกัดคำขอชั่วคราว ลองอีกครั้งใน '+wait+' วินาที':'โควตา AI เต็มชั่วคราว กรุณาลองใหม่ภายหลัง';
+       return json(429,{error,code:'AI_QUOTA',period},period!=='day'&&wait>0?{'Retry-After':String(wait)}:{});
+     }
      if(invalidKey||[401,403].includes(status))return json(503,{error:'AI ไม่อนุญาตการเชื่อมต่อ ผู้ดูแลต้องตรวจ API key',code:'AI_AUTH'});
      if(status===404)return json(503,{error:'ไม่พบโมเดล AI ที่ตั้งค่า',code:'AI_MODEL'});
      if(e.workerCode)return json(502,{error:'Workers AI ยังไม่พร้อม ลองใหม่หรือเลือกโมเดลอื่น',code:'WORKERS_AI_'+e.workerCode});

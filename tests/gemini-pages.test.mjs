@@ -94,3 +94,8 @@ test('Groq chat requests normal text instead of a report object',async()=>{
  });
  assert.equal(result.text,'Plain text');
 });
+test('daily provider quota is distinguished without exposing identifiers',async()=>{
+ const handler=createGeminiPagesHandler({load:async()=>({coachInput:{safeParse:b=>({success:true,data:b})},generateCoachReport:async()=>{throw Object.assign(Error(),{statusCode:429,responseBody:JSON.stringify({error:{details:[{violations:[{quotaId:'PrivatePerDay'}]}]}})});}})});
+ const response=await handler({request:req('POST',{consent:true}),env});
+ const body=await response.json();assert.equal(body.period,'day');assert.equal(response.status,429);assert.ok(!JSON.stringify(body).includes('Private'));
+});

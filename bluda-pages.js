@@ -18,8 +18,11 @@ export function pageTitle(id){
 
 const coursePages=new Set(['subject','editSubject','grade','note','score']);
 export function resolveNavigation(action,text,subjects=[]){
-  const id=action.values?.page??action.page;
-  pageTitle(id);
+  const suggested=action.values?.page??action.page;
+  pageTitle(suggested);
+  // An exact menu label is more specific than a nearby model suggestion.
+  const exact=text.trim().match(/^(?:ช่วย|ขอ)?เปิด(?:หน้า|เมนู|หน้าต่าง)?\s*(.+?)(?:\s*ของวิชา\s+.+?)?(?:\s*ให้หน่อย|ครับ|ค่ะ)?$/u)?.[1]?.trim();
+  const id=Object.keys(nativePages).find(k=>nativePages[k]===exact)??suggested;
   if(!coursePages.has(id))return {id};
   const requested=action.courseId??action.values?.courseId;
   const normalized=text.normalize().toLowerCase();

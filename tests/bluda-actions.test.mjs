@@ -57,3 +57,8 @@ test('usage is per owner and resets at midnight in Bangkok',()=>{
  assert.equal(dailyUsage(data,'guest','',t).chat,0);
  assert.equal(dailyUsage(data,'alice','',new Date(+t+1000)).chat,0);
 });
+test('explicit native labels disambiguate adjacent menu choices',()=>{
+ for(const [expected,wrong] of [['restore','backup'],['draft','recovery'],['photo','profile']]){
+  assert.equal(resolveNavigation({page:wrong},'เปิดหน้า'+pageTitle(expected)).id,expected);
+ }
+});
