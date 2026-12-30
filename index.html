@@ -201,7 +201,7 @@
       </section>
       <section data-info-tab="privacy" hidden>
         <article class="info-card"><h3>ข้อมูลในเครื่องและบัญชี Google</h3><p>โหมด Guest เก็บข้อมูลการเรียนในเบราว์เซอร์นี้ เมื่อเข้าสู่ระบบด้วย Google แอปใช้ Firebase Authentication สำหรับบัญชี และ Cloud Firestore สำหรับซิงก์ข้อมูลการเรียนและโปรไฟล์ที่บันทึก</p><p><a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">ความเป็นส่วนตัวของ Firebase</a></p></article>
-        <article class="info-card"><h3>ประวัติ Assistant</h3><p>Assistant แปลข้อความในอุปกรณ์โดยไม่ใช้ AI API เมื่อยืนยันบันทึก ข้อความและผลการดำเนินการจะเก็บในประวัติส่วนตัว (ล่าสุด 30 ชุด) ที่ซิงก์กับบัญชี Google ผ่าน Firebase หรือเก็บในเบราว์เซอร์สำหรับ Guest ล้างประวัติได้ในหน้า Assistant</p></article><article class="info-card"><h3>ข้อมูลที่ส่งเมื่อวิเคราะห์การเรียนด้วย AI</h3><p>เมื่อกดยินยอม UniGrade จะส่งข้อมูลวิชา คะแนน เกรด เป้าหมาย และข้อความที่คุณกรอกไปประมวลผลกับ Gemini รวมถึงผลเกรดจริงจากเทอมอื่นเพื่อเปรียบเทียบ โน้ตรายวิชาจะรวมเมื่อคุณเลือกตัวเลือกนั้น</p><p>หากเปิดการค้นเว็บ ระบบใช้ชื่อวิชา รหัสวิชา หรือหัวข้อสำหรับค้นด้วย Google ประวัติคำแนะนำเก็บในเบราว์เซอร์นี้แยกตามบัญชีและลบได้ในหน้าประวัติ</p><p><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer">ข้อกำหนดการประมวลผลของ Gemini API</a></p></article>
+        <article class="info-card"><h3>ประวัติ Assistant</h3><p>Assistant แปลข้อความในอุปกรณ์โดยไม่ใช้ AI API เมื่อยืนยันบันทึก ข้อความและผลการดำเนินการจะเก็บในประวัติส่วนตัว (ล่าสุด 30 ชุด) ที่ซิงก์กับบัญชี Google ผ่าน Firebase หรือเก็บในเบราว์เซอร์สำหรับ Guest ล้างประวัติได้ในหน้า Assistant</p></article><article class="info-card"><h3>ข้อมูลที่ส่งเมื่อวิเคราะห์การเรียนด้วย AI</h3><p>เมื่อกดยินยอม UniGrade จะส่งข้อมูลวิชา คะแนน เกรด เป้าหมาย และข้อความที่คุณกรอกไปประมวลผลกับ Cloudflare, Groq หรือ Google ตามโหมดที่อนุญาต รวมถึงผลเกรดจริงจากเทอมอื่นเพื่อเปรียบเทียบ โน้ตรายวิชาจะรวมเมื่อคุณเลือกตัวเลือกนั้น</p><p>หากเปิดการค้นเว็บ ระบบใช้ชื่อวิชา รหัสวิชา หรือหัวข้อสำหรับค้นด้วย Google ประวัติคำแนะนำเก็บในเบราว์เซอร์นี้แยกตามบัญชีและลบได้ในหน้าประวัติ</p><p><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer">ข้อกำหนดการประมวลผลของ Gemini API</a></p></article>
         <article class="info-card"><h3>การเชื่อมต่อ BUU REG</h3><p>รหัสนิสิตและรหัสผ่าน REG ส่งผ่านเซิร์ฟเวอร์ UniGrade ไปยังระบบทะเบียนเพื่อดึงข้อมูล หากเลือกจำบัญชี แอปใช้คุกกี้เข้ารหัสสำหรับการเชื่อมต่อครั้งถัดไป ลบข้อมูลที่จำไว้ได้ที่ <strong>ตั้งค่า BUU REG</strong></p></article>
         <article class="info-card"><h3>ล็อกหน้าจอและการแชร์</h3><p>PIN ใช้ล็อกหน้าจอ UniGrade ข้อมูลรายวิชาและคะแนนยังอยู่ในที่เก็บเดิมและไม่ได้เข้ารหัสด้วย PIN</p><p>ลิงก์ใหม่เก็บสำเนารายงานที่เลือกใน Cloud Firestore ผู้ที่มีลิงก์ดูได้ 7 วันหรือจนกว่าเจ้าของจะยกเลิกลิงก์ สำเนาจะแสดงข้อมูลตามที่เลือกเมื่อสร้างลิงก์</p></article>
       </section>
@@ -246,14 +246,23 @@
 <div id="gemini-modal" class="modal-overlay" hidden aria-hidden="true">
  <div class="bento-card modal-box gemini-modal-box" role="dialog" aria-modal="true" aria-labelledby="gemini-title">
   <div class="buu-head"><button type="button" class="screen-back" onclick="closeModal('gemini-modal')"><span aria-hidden="true">←</span> กลับ</button><h2 class="modal-title" id="gemini-title">บลูด้า · วางแผนการเรียน</h2><button type="button" class="btn-icon" onclick="closeModal('gemini-modal')" aria-label="ปิดแผนการอ่าน">✕</button></div>
-  <p class="buu-description">บลูด้าช่วยจัดแผนจากผลการเรียนและเวลาที่มี โดยใช้ Gemini เฉพาะโหมดวางแผนนี้</p>
+  <p class="buu-description">บลูด้าช่วยจัดแผนจากผลการเรียนและเวลาที่มี โดยใช้ AI เฉพาะโหมดวางแผนนี้</p>
   <form id="gemini-form">
    <div class="gemini-input-grid"><label for="gemini-scope"><span>วิเคราะห์อะไร</span><select id="gemini-scope" class="modal-input app-select"><option value="term">เทอมที่กำลังดู</option><option value="all">ทุกเทอม</option><option value="subject">วิชาที่กำลังเปิด</option></select></label><label for="gemini-hours"><span>เวลาที่มีต่อสัปดาห์</span><div class="gemini-hours-control"><input id="gemini-hours" class="modal-input" type="number" min="1" max="80" value="8" required><span>ชั่วโมง</span></div></label></div>
    <label class="gemini-focus-label" for="gemini-focus"><span>อยากให้ช่วยเรื่องไหน <small>ไม่กรอกก็ได้</small></span><textarea id="gemini-focus" class="modal-input" rows="2" maxlength="2000" placeholder="เช่น SQL ยังไม่แน่น หรืออยากวางแผนก่อนสอบ"></textarea></label>
    <details class="gemini-options"><summary>ตัวเลือกเพิ่มเติม <span aria-hidden="true">＋</span></summary><div><label class="buu-options"><input type="checkbox" id="gemini-notes"><span>ใช้บันทึกในรายวิชาประกอบการวิเคราะห์</span></label><label class="buu-options"><input type="checkbox" id="gemini-search"><span>ค้นข้อมูลรายวิชาเพิ่มเติมด้วย Google Search</span></label></div></details>
    <p class="gemini-data-summary" id="gemini-data-summary"></p>
-   <label class="buu-options gemini-consent" id="gemini-consent-label"><input type="checkbox" id="gemini-consent" required><span>อนุญาตให้บลูด้าใช้ Gemini เพื่อวางแผนการเรียน <small>จดจำสิทธิ์บนอุปกรณ์นี้ ส่งข้อมูลเฉพาะเมื่อกดวิเคราะห์ ไม่ส่งบัญชีหรือรหัสผ่าน REG</small></span></label>
-   <div id="gemini-consent-saved" class="surface-callout" hidden><span>อนุญาต Gemini สำหรับการวางแผนแล้ว</span> <button type="button" class="text-link" id="gemini-consent-revoke">ถอนสิทธิ์</button></div>
+   <label for="coach-provider">โมเดลวางแผนการเรียน</label>
+   <select id="coach-provider" style="width:100%;min-height:44px;font:inherit;color:inherit;background:var(--surface,#fff);border:1px solid #94a3b8;border-radius:12px;padding:8px">
+    <option value="auto">อัตโนมัติ · สลับเมื่อเรียกไม่ได้</option>
+    <option value="cloudflare">Cloudflare · Llama 3.3 70B</option>
+    <option value="openai/gpt-oss-120b">Groq · GPT-OSS 120B</option>
+    <option value="qwen/qwen3.8-27b">Groq · Qwen 3.8 27B</option>
+    <option value="google">Google · Gemini</option>
+   </select>
+   <p class="buu-description" id="coach-routing-note" aria-live="polite"></p>
+   <label class="buu-options gemini-consent" id="gemini-consent-label"><input type="checkbox" id="gemini-consent" required><span>อนุญาตให้ส่งข้อมูลตามโหมดที่เลือก เพื่อวางแผนการเรียน <small>จดจำสิทธิ์บนอุปกรณ์นี้ ส่งข้อมูลเฉพาะเมื่อกดวิเคราะห์ ไม่ส่งบัญชีหรือรหัสผ่าน REG</small></span></label>
+   <div id="gemini-consent-saved" class="surface-callout" hidden><span>อนุญาตโหมดนี้แล้ว</span> <button type="button" class="text-link" id="gemini-consent-revoke">ถอนสิทธิ์</button></div>
    <button type="submit" class="btn btn-accent" id="gemini-generate" disabled>วิเคราะห์การเรียนด้วย AI</button>
    <button type="button" class="btn btn-outline" id="gemini-check" hidden>ตรวจการเชื่อมต่ออีกครั้ง</button>
   </form>
@@ -820,7 +829,7 @@
           </details>
         </section>
         <section class="analytics-coach">
-          <div><h2>วางแผนกับบลูด้า</h2><p>เลือกผลการเรียนที่ต้องการให้ Gemini ช่วยวิเคราะห์</p></div>
+          <div><h2>วางแผนกับบลูด้า</h2><p>เลือกผลการเรียนที่ต้องการให้ AI ช่วยวิเคราะห์</p></div>
           <button type="button" class="btn btn-accent" onclick="openGeminiCoach('all')">เริ่มวิเคราะห์ <span aria-hidden="true">↗</span></button>
         </section>
       </div>
@@ -1305,7 +1314,7 @@
 <script type="module" src="liquid-glass.js?v=10"></script>
 <script type="module" src="zaki-dock.js?v=5"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-95');
+  import('./app.js?v=pwa-studio-96');
 </script>
 </body>
 </html>
