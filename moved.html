@@ -78,38 +78,41 @@
     .access-layout {
       grid-template-rows: minmax(min-content, 1fr);
       justify-items: center;
+      padding: 0;
     }
     .access-panel { margin-inline: auto; }
   </style>
 </head>
-<body id="login-view">
-  <div class="access-layout">
-    <main class="access-panel" aria-labelledby="login-title">
-      <header class="access-brand">
-        <div class="access-wordmark">
-          <img src="app-icon.svg" alt="">
-          <span>UniGrade</span>
-        </div>
-        <div class="migration-status">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 8v4m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/>
-          </svg>
-          <span>เว็บไซต์เดิมปิดให้บริการแล้ว</span>
-        </div>
-        <h1 id="login-title">เราย้ายเว็บไซต์แล้ว</h1>
-        <p>เข้าใช้งาน UniGrade ต่อได้ที่เว็บไซต์ใหม่</p>
-      </header>
-      <section class="access-content" aria-label="เว็บไซต์ใหม่">
-        <a class="migration-action" href="https://unigpa.pages.dev/">
-          ไปยัง unigpa.pages.dev
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M7 17 17 7M7 7h10v10"/>
-          </svg>
-        </a>
-        <small class="migration-url">https://unigpa.pages.dev</small>
-        <p class="migration-note">หากใช้บัญชี Google ให้เข้าสู่ระบบด้วยบัญชีเดิมเพื่อซิงก์ข้อมูล</p>
-      </section>
-    </main>
+<body>
+  <div id="login-view">
+    <div class="access-layout">
+      <main class="access-panel" aria-labelledby="login-title">
+        <header class="access-brand">
+          <div class="access-wordmark">
+            <img src="app-icon.svg" alt="">
+            <span>UniGrade</span>
+          </div>
+          <div class="migration-status">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 8v4m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/>
+            </svg>
+            <span>เว็บไซต์เดิมปิดให้บริการแล้ว</span>
+          </div>
+          <h1 id="login-title">เราย้ายเว็บไซต์แล้ว</h1>
+          <p>เข้าใช้งาน UniGrade ต่อได้ที่เว็บไซต์ใหม่</p>
+        </header>
+        <section class="access-content" aria-label="เว็บไซต์ใหม่">
+          <a class="migration-action" href="https://unigpa.pages.dev/">
+            ไปยัง unigpa.pages.dev
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 17 17 7M7 7h10v10"/>
+            </svg>
+          </a>
+          <small class="migration-url">https://unigpa.pages.dev</small>
+          <p class="migration-note">หากใช้บัญชี Google ให้เข้าสู่ระบบด้วยบัญชีเดิมเพื่อซิงก์ข้อมูล</p>
+        </section>
+      </main>
+    </div>
   </div>
 </body>
 </html>
