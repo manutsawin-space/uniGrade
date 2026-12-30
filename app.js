@@ -5211,7 +5211,7 @@ const startGeminiCoach=async(selected,subjectId,focus)=>{
   document.getElementById('gemini-result-actions').hidden = true;
   geminiSubjectId=getSubjects().some(s=>String(s.id)===String(subjectId))?getSubjects().find(s=>String(s.id)===String(subjectId)).id:null;
   const select=document.getElementById('gemini-scope');select.querySelector('option[value="subject"]').disabled=geminiSubjectId===null;select.value=selected==='subject'&&geminiSubjectId===null?'term':selected;
-  refreshGeminiConsent();if(typeof focus==='string')document.getElementById('gemini-focus').value=focus.slice(0,2000);document.getElementById('gemini-result').replaceChildren();document.querySelector('.gemini-options').open=false;
+  refreshGeminiConsent();document.getElementById('gemini-focus').value=typeof focus==='string'?focus.slice(0,2000):'';document.getElementById('gemini-notes').checked=false;document.getElementById('gemini-hours').value='8';document.getElementById('gemini-result').replaceChildren();document.querySelector('.gemini-options').open=false;
   geminiFeedback('');updateGeminiScope();openModal('gemini-modal');
   await checkGeminiService(generation);
 };

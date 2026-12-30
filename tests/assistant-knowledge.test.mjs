@@ -34,3 +34,21 @@ test('Gemini consent is owner-scoped and revocable; only explicit submit sends',
  assert.match(app,/if\(!geminiConsentGranted\(owner\)&&context\.consent\)/);assert.match(app,/if\(!context\.consent\)throw/);
  assert.match(app,/switchView\('assistant'\)/);assert.match(ui,/showCoachResult/);assert.doesNotMatch(ui,/fetch\(/);
 });
+
+test('generic Gemini questions, negated AI requests and local queries never offer AI analysis',()=>{
+ for(const q of ['Gemini','Gemini คืออะไร','Gemini ใช้ไม่ได้','ถอนสิทธิ์ Gemini','แผนการเรียนคืออะไร','แผนการอ่านใช้ยังไง','What is Gemini','วางแผนการเรียนโดยไม่ใช้ Gemini','study plan without AI','ดู GPA โดยไม่ใช้ Gemini','วันสอบวันนี้','ส่งออก PDF ยังไง']){
+  const result=ask(q,read);assert.ok(result,q);assert.ok(!result.actions.some(a=>a.id==='coach'),q);
+ }
+ assert.equal(ask('ดู GPA โดยไม่ใช้ Gemini',read).actions[0].id,'dashboard');
+});
+test('explicit study plan synonyms preserve the exact requested focus',()=>{
+ for(const q of ['ช่วยจัดตารางทบทวนก่อนสอบ','ทำตารางอ่านหนังสือ 2 ชั่วโมง','วางแผนการเรียน OOP','plan my study','exam prep plan','อยากได้แผนเตรียมสอบ']){
+  const result=ask(q,read);assert.equal(result.actions[0].id,'coach',q);assert.equal(result.actions[0].focus,q);
+ }
+});
+test('a newly opened planning form resets previous focus and private optional notes',()=>{
+ const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ assert.match(app,/gemini-focus'\)\.value=typeof focus==='string'\?focus\.slice\(0,2000\):''/);
+ assert.match(app,/gemini-notes'\)\.checked=false/);
+ assert.match(app,/gemini-hours'\)\.value='8'/);
+});
