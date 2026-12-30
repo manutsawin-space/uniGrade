@@ -987,3 +987,15 @@ html body #score-editor-form .detail-toggle #score-item-locked:checked::after {
   left:23px;
   background:var(--on-action);
 }
+#view-assistant #bluda-more > div .bluda-thread-menu > summary {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  width:100%;min-height:44px;box-sizing:border-box;padding:8px 10px;
+  border-radius:12px;background:transparent;font:550 14px var(--body);
+  color:var(--ink);text-align:start;list-style:none;
+}
+#view-assistant #bluda-more .bluda-thread-menu > summary::-webkit-details-marker {display:none;}
+#view-assistant #bluda-more .bluda-thread-menu > summary:hover,
+#view-assistant #bluda-more .bluda-thread-menu[open] > summary {background:var(--surface-muted);}
+#view-assistant #bluda-more .bluda-thread-menu > summary svg {flex:none;color:var(--ink2);}
+#view-assistant #bluda-more .bluda-thread-menu[open] > summary svg {rotate:180deg;}
+#view-assistant #bluda-more .bluda-thread-menu #bluda-threads {margin-block:6px;padding:0 4px;}
