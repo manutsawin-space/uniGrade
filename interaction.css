@@ -1027,7 +1027,10 @@ html body #score-editor-form .detail-toggle #score-item-locked:checked::after {
   #main-app #view-dashboard :is(.ledger-main,.dash-rail) {align-self:stretch;}
   #main-app #view-dashboard .dash-rail > :is(.ledger-agenda,.ledger-history):not([hidden]) {flex:0 0 auto;display:flex;flex-direction:column;}
   #main-app #view-dashboard .ledger-agenda .reg-agenda-body {flex:1 0 auto;display:flex;flex-direction:column;}
-  #main-app #view-dashboard .ledger-agenda.agenda-clear .reg-agenda-body {justify-content:center;}
+  #main-app #view-dashboard .ledger-agenda .reg-agenda-list {flex:1 0 auto;display:flex;flex-direction:column;}
+  #main-app #view-dashboard .ledger-agenda:not(.agenda-clear) .reg-agenda-list > :is(.entry-row,a.dashboard-deadline) {flex:1 0 auto;align-content:center;align-items:center;}
+  #main-app #view-dashboard .ledger-agenda.agenda-clear .reg-agenda-body,
+  #main-app #view-dashboard .ledger-agenda.agenda-clear .reg-agenda-list {justify-content:center;}
   #main-app #view-dashboard .ledger-history .history-chart {flex:0 0 auto;min-height:156px;position:relative;}
   #main-app #view-dashboard .dash-rail .reg-advisor:not([hidden]) {flex:0 0 auto;}
   #main-app #view-targets .goal-console {align-items:stretch;}

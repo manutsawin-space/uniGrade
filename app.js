@@ -1504,7 +1504,8 @@ const syncDashboardRail = () => {
   rail.style.alignSelf = '';
 
   if (deficit > 2) {
-    const AGENDA_MAX_EXTRA = 120;
+    const shownCount = schedules.length ? list.children.length : 0;
+    const AGENDA_MAX_EXTRA = shownCount === 0 ? 24 : shownCount === 1 ? 44 : Math.min(120, shownCount * 28);
     const HISTORY_MAX_EXTRA = 140;
     const ADVISOR_MAX_EXTRA = 56;
     let remaining = deficit;
