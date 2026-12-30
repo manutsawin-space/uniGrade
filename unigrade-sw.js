@@ -1,10 +1,10 @@
 // The cache contains public app files only. API requests always go to the network.
-const CACHE = 'unigrade-shell-2026-12-30-pwa157';
+const CACHE = 'unigrade-shell-2026-12-30-pwa158';
 const CORE = [
-  './access.css?v=7', './assistant.css?v=13', './assets/bluda.webp', './smart-input.js', './assistant-ui.js?v=4', './bluda-chat.js', './bluda-cards.js', './bluda-commands.js', './bluda-actions.js', './bluda-pages.js', './assistant-voice.js', './assistant-knowledge.js', './desktop-settings.js', './desktop-settings.css?v=3', './interaction.css?v=12', './pdf-report.css?v=1', './motion.css?v=6', './gpa-planner.js', './design-system.css?v=1', './burapha.css?v=47', './assets/bangsaen-aerial.webp', './assets/shore-mark.svg', './assets/profile-placeholder.svg',
+  './access.css?v=8', './assistant.css?v=14', './assets/bluda.webp', './smart-input.js', './assistant-ui.js?v=5', './bluda-chat.js', './bluda-cards.js', './bluda-commands.js', './bluda-actions.js', './bluda-pages.js', './assistant-voice.js', './assistant-knowledge.js', './desktop-settings.js', './desktop-settings.css?v=4', './interaction.css?v=13', './pdf-report.css?v=1', './motion.css?v=7', './gpa-planner.js', './design-system.css?v=2', './burapha.css?v=48', './assets/bangsaen-aerial.webp', './assets/shore-mark.svg', './assets/profile-placeholder.svg',
   './assets/noto-sans-thai.woff2', './assets/plus-jakarta-sans.woff2',
-  './', './index.html', './app.js?v=pwa-studio-100', './legacy-base.css?v=1', './legacy-features.css?v=1', './legacy-layout.css?v=1', './draft-recovery.js',
-  './press-feedback.js?v=3', './liquid-glass.js?v=10', './zaki-dock.js?v=5', './zaki-dock.css?v=4',
+  './', './index.html', './app.js?v=pwa-studio-101', './legacy-base.css?v=1', './legacy-features.css?v=1', './legacy-layout.css?v=1', './draft-recovery.js',
+  './press-feedback.js?v=3', './liquid-glass.js?v=11', './zaki-dock.js?v=6', './mobile-tabs.js', './zaki-dock.css?v=5',
   './buu-import.js?v=2', './buu-sync.js?v=2', './buu-calendar.js', './calendar-export.js?v=3',
   './vendor/firebase-11.6.1.js', './ai-context.js', './grade-share.js', './ai-history.js?v=2',
   './manifest.webmanifest?v=12', './icon-192.png?v=7', './icon-512.png?v=7',

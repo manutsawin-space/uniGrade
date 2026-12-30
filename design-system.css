@@ -28,7 +28,15 @@
     --on-action: #ffffff;
     --body: "Plus Jakarta Sans", "Noto Sans Thai", "Sarabun", system-ui, -apple-system, sans-serif;
     --sans: var(--body);
-    --mono: var(--body);
+    --mono: ui-monospace, "SFMono-Regular", Consolas, "Noto Sans Thai", monospace;
+    --numeric-font: var(--body);
+    --type-caption: 12px; --type-label: 13px; --type-body: 14px;
+    --shadow-float: 0 5px 18px #1c33521a,0 1px 4px #1520390d;
+    --shadow-composer: 0 4px 20px #112b5210;
+    --shadow-dialog: 0 8px 24px #00000038;
+    --brand-on-dark: #f4f2ec; --brand-card-fill:#ffffff; --brand-card-ink:#073f70;
+    --launch-background:#fff; --launch-ink:#101114; --launch-wave:#008d86; --launch-flow:#00c4af;
+    --dock-fill:rgba(247,249,253,.8);
 
     --canvas: #f5f6f8;
     --paper: #ffffff;
@@ -100,6 +108,11 @@
   :root[data-theme="dark"] {
     color-scheme: dark;
     --on-action: #14171c;
+    --shadow-float:0 5px 22px #0005,0 1px 4px #0002;
+    --shadow-composer:0 4px 20px #0005;
+    --shadow-dialog:0 8px 24px #0008;
+    --launch-background:#000; --launch-ink:#fff; --launch-wave:#008e80; --launch-flow:#00efd3;
+    --dock-fill:rgba(22,26,33,.82);
     --canvas: #101419;
     --paper: #1b2027;
     --surface-subtle: #21272f;

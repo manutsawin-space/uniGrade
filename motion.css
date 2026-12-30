@@ -10,7 +10,7 @@
   /* Semantic controls cover static HTML and every dynamically rendered route,
      including the standalone finder, login, PIN and nested dialogs. */
   html body :is(button,a[href],summary,select,textarea,input:not([type=hidden]),[contenteditable=true],[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio]):not(#zaki-mobile-dock,#zaki-mobile-dock *,.dock-item) {
-    transition-property:background-color,border-color,color,box-shadow,outline-color,outline-offset,filter,opacity,scale,accent-color!important;
+    transition-property:background-color,border-color,color,box-shadow,outline-color,filter,opacity,scale,accent-color!important;
     transition-duration:var(--motion-state)!important;
     transition-timing-function:var(--motion-ease)!important;
   }
@@ -26,7 +26,7 @@
   }
   html body :is(button,a[href],summary,input:is([type=button],[type=submit],[type=reset]),[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio]):focus-visible:not(:disabled,[aria-disabled=true],#zaki-mobile-dock,#zaki-mobile-dock *) {
     outline:2px solid var(--accent);
-    outline-offset:3px;
+    outline-offset:2px;
   }
   /* Native field activation changes color/focus only, not the keyboard or
      picker geometry. Disabled and busy states are driven by actual handlers. */
@@ -42,7 +42,7 @@
   html body :is(input[type=checkbox],input[type=radio]) { accent-color:var(--accent); }
   @media (prefers-reduced-motion:no-preference) {
     html body :is(button,summary,input:is([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio]),[role=button],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio]):not(:disabled,[aria-disabled=true],#zaki-mobile-dock,#zaki-mobile-dock *,.dock-item):is([data-ui-pressed],:active) {
-      scale:.94;
+      scale:.98;
     }
     /* The thumb follows the pointer directly. Never interpolate its position. */
     html body input[type=range]::-webkit-slider-thumb {
@@ -62,7 +62,7 @@
     /* Desktop dock feedback; mobile glass lens remains in exclusive control. */
     @media (min-width:901px) {
       #main-app .dock-item { transition:background-color var(--motion-state) var(--motion-ease),color var(--motion-state) var(--motion-ease),scale var(--motion-press) var(--motion-ease); }
-      #main-app .dock-item:active { scale:.94; }
+      #main-app .dock-item:active { scale:.98; }
     }
     .main-wrap.term-changing :is(.page-heading,.bento-grid),#term-select.term-changing { animation-duration:var(--motion-surface); }
     /* Existing JS animates modal opening exactly once. */

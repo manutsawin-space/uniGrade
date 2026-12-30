@@ -1,3 +1,4 @@
+import {visibleMobileTabs} from './mobile-tabs.js';
 // Enhancement is optional: desktop, privacy mode, reduced effects and a failed load
 // retain UniGrade's original accessible navigation. No account code runs here.
 const original = document.getElementById('apple-dock');
@@ -15,7 +16,7 @@ host.setAttribute('data-lg-mirror-skip','');
 original.after(host);
 const mobile = matchMedia('(max-width: 900px)');
 const quiet = matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)');
-const mobileTabs = () => [...original.querySelectorAll('.dock-item[data-view]')].filter(tab=>tab.dataset.mobileVisible===undefined? !['settings','assistant'].includes(tab.dataset.view):tab.dataset.mobileVisible==='true');
+const mobileTabs = () => visibleMobileTabs(original);
 const selected = () => mobileTabs().find(tab=>tab.getAttribute('aria-current')==='page');
 const eligible = () => mobile.matches && !quiet.matches && main.style.display !== 'none' &&
   !document.documentElement.classList.contains('hide-grades') && !original.closest('[inert]') && !!selected();

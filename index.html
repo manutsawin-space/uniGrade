@@ -66,15 +66,15 @@
 <link rel="stylesheet" href="legacy-features.css?v=1">
 <link rel="stylesheet" href="legacy-layout.css?v=1">
 <!-- Shared theme and controls precede screen-specific rules. -->
-<link rel="stylesheet" href="design-system.css?v=1">
-<link rel="stylesheet" href="burapha.css?v=47">
-<link rel="stylesheet" href="access.css?v=7">
+<link rel="stylesheet" href="design-system.css?v=2">
+<link rel="stylesheet" href="burapha.css?v=48">
+<link rel="stylesheet" href="access.css?v=8">
 <link rel="stylesheet" href="pdf-report.css?v=1">
-<link rel="stylesheet" href="zaki-dock.css?v=4">
-<link rel="stylesheet" href="interaction.css?v=12">
-<link rel="stylesheet" href="motion.css?v=6">
-<link rel="stylesheet" href="assistant.css?v=13">
-<link rel="stylesheet" href="desktop-settings.css?v=3">
+<link rel="stylesheet" href="zaki-dock.css?v=5">
+<link rel="stylesheet" href="interaction.css?v=13">
+<link rel="stylesheet" href="motion.css?v=7">
+<link rel="stylesheet" href="assistant.css?v=14">
+<link rel="stylesheet" href="desktop-settings.css?v=4">
 </head>
 <body>
 
@@ -110,13 +110,13 @@
   <div class="settings-panel" role="region" aria-label="ตั้งค่า">
     <!-- Body -->
     <div class="settings-body">
-      <div class="search-preferences"><input type="search" id="settings-search" placeholder="ค้นหาการตั้งค่า เช่น PIN, REG, PDF" aria-label="ค้นหาการตั้งค่า"><div class="search-status" hidden><span id="settings-none" role="status"></span><button type="button" id="settings-clear" class="text-link">ล้างการค้นหา</button></div></div>
+      <div class="search-preferences"><input type="search" id="settings-search" autocomplete="off" placeholder="ค้นหาการตั้งค่า เช่น PIN, REG, PDF" aria-label="ค้นหาการตั้งค่า"><div class="search-status" hidden><span id="settings-none" role="status"></span><button type="button" id="settings-clear" class="text-link">ล้างการค้นหา</button></div></div>
       <button type="button" class="settings-profile" aria-haspopup="dialog" onclick="openStudentProfile()">
         <span class="sr-only">เปิดโปรไฟล์นิสิต</span>
-        <img id="modal-profile-img" src="assets/profile-placeholder.svg" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);flex-shrink:0;">
-        <div style="overflow:hidden;flex:1;">
-          <div id="modal-profile-name" style="font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">ผู้ใช้งาน</div>
-          <div id="modal-profile-email" style="font-size:12px;color:var(--ink3);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">เก็บข้อมูลในเครื่อง</div>
+        <img id="modal-profile-img" class="settings-profile-avatar" src="assets/profile-placeholder.svg" alt="">
+        <div class="settings-profile-copy">
+          <div id="modal-profile-name">ผู้ใช้งาน</div>
+          <div id="modal-profile-email">เก็บข้อมูลในเครื่อง</div>
         </div>
       <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
       <section class="settings-directory">
@@ -138,7 +138,7 @@
             <span class="settings-row-label">ธีมแอป<small id="settings-theme-summary">ตามระบบ</small></span>
             <svg aria-hidden="true" class="settings-row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
-          <button type="button" class="settings-row" onclick="openNavSettings()" data-keywords="navbar navigation เมนู dock จัดเรียง assistant"><span class="settings-row-icon">☷</span><span class="settings-row-label">แถบนำทาง<small>เลือกและจัดลำดับเมนูบนมือถือ</small></span><svg aria-hidden="true" class="settings-row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></button>
+          <button type="button" class="settings-row" onclick="openNavSettings()" data-keywords="navbar navigation เมนู dock จัดเรียง assistant"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5h16M4 12h16M4 19h16M8 5v14"/></svg></span><span class="settings-row-label">แถบนำทาง<small>เลือกและจัดลำดับเมนูบนมือถือ</small></span><svg aria-hidden="true" class="settings-row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></button>
           <button type="button" class="settings-row" onclick="switchView('assistant')" data-keywords="smart input assistant แชต"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 4h16v13H9l-5 4zM8 9h8M8 13h5"/></svg></span><span class="settings-row-label">บลูด้า AI<small>ถามเรื่องเรียนและสั่งงานด้วยเสียง</small></span><svg aria-hidden="true" class="settings-row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></button>
           <button type="button" class="settings-row" id="btn-hide-grades-settings" data-keywords="ความเป็นส่วนตัว แสดงเกรด gpa privacy" aria-haspopup="dialog">
             <span class="settings-row-icon icon-neutral">
@@ -182,7 +182,7 @@
   </div>
 </div>
 
-<dialog id="finder" aria-label="ค้นหาวิชาและคำสั่ง"><form method="dialog"><input type="search" placeholder="ค้นหาวิชาและคำสั่ง" aria-label="ค้นหา"><button value="close">ปิด</button></form><div id="found"></div></dialog>
+<dialog id="finder" aria-label="ค้นหาวิชาและคำสั่ง"><form method="dialog"><input type="search" autocomplete="off" placeholder="ค้นหาวิชาและคำสั่ง" aria-label="ค้นหา"><button value="close">ปิด</button></form><div id="found"></div></dialog>
 <div id="info-modal" class="modal-overlay detail-screen settings-screen settings-fullscreen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
     <button class="screen-back" type="button" onclick="closeModal('info-modal')"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> กลับ</button>
@@ -200,8 +200,8 @@
         <article class="info-card"><h3>ปฏิทินและไฟล์สำรอง</h3><p>กำหนดส่งและวันสอบจากรายการคะแนนจะแสดงในปฏิทิน หากต้องการนำไปใช้อีกแอปให้ส่งออกเป็นไฟล์ .ics ไฟล์สำรองข้อมูลการเรียนอยู่ใน <strong>ตั้งค่า → นำเข้า ส่งออก และสำรอง</strong></p></article>
       </section>
       <section data-info-tab="privacy" hidden>
-        <article class="info-card"><h3>ข้อมูลในเครื่องและบัญชี Google</h3><p>โหมด Guest เก็บข้อมูลการเรียนในเบราว์เซอร์นี้ เมื่อเข้าสู่ระบบด้วย Google แอปใช้ Firebase Authentication สำหรับบัญชี และ Cloud Firestore สำหรับซิงก์ข้อมูลการเรียนและโปรไฟล์ที่บันทึก</p><p><a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">ความเป็นส่วนตัวของ Firebase</a></p></article>
-        <article class="info-card"><h3>ประวัติ Assistant</h3><p>คำสั่งในเครื่องไม่เรียก AI เมื่ออนุญาตให้แชทกับ AI ข้อความและบทสนทนา AI ล่าสุดไม่เกิน 5 คู่จะส่งให้ผู้ให้บริการที่เลือก ข้อความ AI ไม่ซิงก์กับบัญชี เมื่อยืนยันบันทึกรายวิชาหรือคะแนน ข้อความและผลการดำเนินการจะเก็บในประวัติส่วนตัว (ล่าสุด 30 ชุด) ที่ซิงก์กับบัญชี Google ผ่าน Firebase หรือเก็บในเบราว์เซอร์สำหรับ Guest ล้างประวัติได้ในหน้า Assistant</p></article><article class="info-card"><h3>ข้อมูลที่ส่งเมื่อวิเคราะห์การเรียนด้วย AI</h3><p>เมื่อกดยินยอม UniGrade จะส่งข้อมูลวิชา คะแนน เกรด เป้าหมาย และข้อความที่คุณกรอกไปประมวลผลกับ Cloudflare, Groq หรือ Google ตามโหมดที่อนุญาต รวมถึงผลเกรดจริงจากเทอมอื่นเพื่อเปรียบเทียบ โน้ตรายวิชาจะรวมเมื่อคุณเลือกตัวเลือกนั้น</p><p>หากเปิดการค้นเว็บ ระบบใช้ชื่อวิชา รหัสวิชา หรือหัวข้อสำหรับค้นด้วย Google ประวัติคำแนะนำเก็บในเบราว์เซอร์นี้แยกตามบัญชีและลบได้ในหน้าประวัติ</p><p><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer">ข้อกำหนดการประมวลผลของ Gemini API</a></p></article>
+        <article class="info-card"><h3>ข้อมูลในเครื่องและบัญชี Google</h3><p>โหมดผู้เยี่ยมชม เก็บข้อมูลการเรียนในเบราว์เซอร์นี้ เมื่อเข้าสู่ระบบด้วย Google แอปใช้ Firebase Authentication สำหรับบัญชี และ Cloud Firestore สำหรับซิงก์ข้อมูลการเรียนและโปรไฟล์ที่บันทึก</p><p><a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">ความเป็นส่วนตัวของ Firebase</a></p></article>
+        <article class="info-card"><h3>ประวัติบลูด้า</h3><p>คำสั่งในเครื่องไม่เรียก AI เมื่ออนุญาตให้แชตกับ AI ข้อความและบทสนทนา AI ล่าสุดไม่เกิน 5 คู่จะส่งให้ผู้ให้บริการที่เลือก ข้อความ AI ไม่ซิงก์กับบัญชี เมื่อยืนยันบันทึกรายวิชาหรือคะแนน ข้อความและผลการดำเนินการจะเก็บในประวัติส่วนตัว (ล่าสุด 30 ชุด) ที่ซิงก์กับบัญชี Google ผ่าน Firebase หรือเก็บในเบราว์เซอร์สำหรับ Guest ล้างประวัติได้ในหน้า Assistant</p></article><article class="info-card"><h3>ข้อมูลที่ส่งเมื่อวิเคราะห์การเรียนด้วย AI</h3><p>เมื่อกดยินยอม UniGrade จะส่งข้อมูลวิชา คะแนน เกรด เป้าหมาย และข้อความที่คุณกรอกไปประมวลผลกับ Cloudflare, Groq หรือ Google ตามโหมดที่อนุญาต รวมถึงผลเกรดจริงจากเทอมอื่นเพื่อเปรียบเทียบ โน้ตรายวิชาจะรวมเมื่อคุณเลือกตัวเลือกนั้น</p><p>หากเปิดการค้นเว็บ ระบบใช้ชื่อวิชา รหัสวิชา หรือหัวข้อสำหรับค้นด้วย Google ประวัติคำแนะนำเก็บในเบราว์เซอร์นี้แยกตามบัญชีและลบได้ในหน้าประวัติ</p><p><a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer">ข้อกำหนดการประมวลผลของ Gemini API</a></p></article>
         <article class="info-card"><h3>การเชื่อมต่อ BUU REG</h3><p>รหัสนิสิตและรหัสผ่าน REG ส่งผ่านเซิร์ฟเวอร์ UniGrade ไปยังระบบทะเบียนเพื่อดึงข้อมูล หากเลือกจำบัญชี แอปใช้คุกกี้เข้ารหัสสำหรับการเชื่อมต่อครั้งถัดไป ลบข้อมูลที่จำไว้ได้ที่ <strong>ตั้งค่า BUU REG</strong></p></article>
         <article class="info-card"><h3>ล็อกหน้าจอและการแชร์</h3><p>PIN ใช้ล็อกหน้าจอ UniGrade ข้อมูลรายวิชาและคะแนนยังอยู่ในที่เก็บเดิมและไม่ได้เข้ารหัสด้วย PIN</p><p>ลิงก์ใหม่เก็บสำเนารายงานที่เลือกใน Cloud Firestore ผู้ที่มีลิงก์ดูได้ 7 วันหรือจนกว่าเจ้าของจะยกเลิกลิงก์ สำเนาจะแสดงข้อมูลตามที่เลือกเมื่อสร้างลิงก์</p></article>
       </section>
@@ -217,7 +217,7 @@
 <!-- Share Modal -->
 <div id="share-modal" class="modal-overlay detail-screen settings-screen settings-fullscreen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
-    <button type="button" class="screen-back" onclick="closeModal('share-modal')">← ข้อมูลการเรียน</button>
+    <button type="button" class="screen-back" onclick="closeModal('share-modal')"><svg class="ui-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7M5 12h14"/></svg> ข้อมูลการเรียน</button>
     <h2 class="modal-title" id="share-modal-title">แชร์ผลการเรียน</h2>
     <p class="screen-subtitle">เลือกเทอมและตรวจข้อมูลก่อนสร้างลิงก์ดูผลการเรียน</p>
     <label class="file-period" for="share-term-select">เทอมของรายงาน
@@ -253,7 +253,7 @@
 
 <div id="draft-recovery-modal" class="modal-overlay detail-screen settings-screen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="draft-recovery-title">
-    <button type="button" class="screen-back" onclick="closeModal('draft-recovery-modal')">← กลับ</button>
+    <button type="button" class="screen-back" onclick="closeModal('draft-recovery-modal')"><svg class="ui-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7M5 12h14"/></svg> กลับ</button>
     <h2 class="modal-title" id="draft-recovery-title">แบบร่างที่เก็บไว้</h2>
     <p>เลือกกู้เฉพาะรายการที่ต้องการ แบบร่างอยู่ในเบราว์เซอร์นี้และยังไม่ใช่ผลการเรียนที่บันทึกแล้ว</p>
     <div id="draft-recovery-list"></div>
@@ -261,7 +261,7 @@
 </div>
 <div id="sync-choice-modal" class="modal-overlay detail-screen settings-screen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="sync-choice-title">
-    <button type="button" class="screen-back" onclick="closeModal('sync-choice-modal')">← กลับ</button>
+    <button type="button" class="screen-back" onclick="closeModal('sync-choice-modal')"><svg class="ui-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7M5 12h14"/></svg> กลับ</button>
     <h2 class="modal-title" id="sync-choice-title">เลือกข้อมูลที่จะเก็บ</h2>
     <p id="sync-difference" role="status"></p>
     <div class="sync-choice-grid">
@@ -274,7 +274,7 @@
 
 <div id="calendar-export-modal" class="modal-overlay detail-screen settings-screen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="calendar-export-title">
-    <button type="button" class="screen-back" onclick="closeModal('calendar-export-modal')">← กลับ</button>
+    <button type="button" class="screen-back" onclick="closeModal('calendar-export-modal')"><svg class="ui-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7M5 12h14"/></svg> กลับ</button>
     <h2 class="modal-title" id="calendar-export-title">ส่งออกปฏิทิน</h2>
     <p class="screen-subtitle">ไฟล์ .ics สำหรับ Apple Calendar, Google Calendar และ Outlook</p>
     <div class="file-preview"><strong id="calendar-export-count" aria-live="polite"></strong><span>จำนวนรายการตามที่เลือก</span></div>
@@ -294,7 +294,7 @@
 
 <div id="pdf-export-modal" class="modal-overlay detail-screen settings-screen settings-fullscreen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pdf-export-title">
-    <button type="button" class="screen-back" onclick="closeModal('pdf-export-modal')">← ข้อมูลการเรียน</button>
+    <button type="button" class="screen-back" onclick="closeModal('pdf-export-modal')"><svg class="ui-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7M5 12h14"/></svg> ข้อมูลการเรียน</button>
     <h2 class="modal-title" id="pdf-export-title">ส่งออกรายงาน PDF</h2>
     <p class="screen-subtitle">เลือกข้อมูลที่ต้องการ แล้วตรวจตัวอย่างก่อนส่งออก</p>
     <div class="pdf-workspace">
@@ -330,7 +330,7 @@
 
 <div id="backup-export-modal" class="modal-overlay detail-screen settings-screen settings-fullscreen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="backup-export-title">
-    <button type="button" class="screen-back" onclick="closeModal('backup-export-modal')">← ข้อมูลการเรียน</button>
+    <button type="button" class="screen-back" onclick="closeModal('backup-export-modal')"><svg class="ui-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7M5 12h14"/></svg> ข้อมูลการเรียน</button>
     <h2 class="modal-title" id="backup-export-title">สำรองข้อมูลการเรียน</h2>
     <p class="screen-subtitle">เก็บไฟล์ .json ไว้กู้คืนข้อมูลเมื่อต้องการ</p>
     <div class="file-preview" id="backup-export-preview"></div>
@@ -409,7 +409,7 @@
         <span class="settings-row-icon" aria-hidden="true">%</span><span class="settings-row-label">เกณฑ์ตัดเกรด<small id="subject-edit-scale-status"></small></span><span class="row-chevron" aria-hidden="true">›</span>
       </button>
       <button class="settings-row" type="button" id="btn-dup-subject">
-        <span class="settings-row-icon" aria-hidden="true">＋</span><span class="settings-row-label">คัดลอกรายวิชา<small>เพิ่มเป็นวิชาใหม่ในเทอมนี้</small></span><span class="row-chevron" aria-hidden="true">›</span>
+        <span class="settings-row-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="settings-row-label">คัดลอกรายวิชา<small>เพิ่มเป็นวิชาใหม่ในเทอมนี้</small></span><span class="row-chevron" aria-hidden="true">›</span>
       </button>
       <button class="settings-row danger" type="button" id="btn-del-subject">
         <span class="settings-row-icon" aria-hidden="true">−</span><span class="settings-row-label">ลบรายวิชา<small>ตรวจชื่อวิชาก่อนยืนยัน</small></span><span class="row-chevron" aria-hidden="true">›</span>
@@ -506,12 +506,13 @@
   <!-- Floating Top Nav -->
   <div class="top-bar-container no-print" id="top-nav">
     <header class="top-bar"><button class="tide-find" type="button" aria-label="ค้นหาวิชาหรือคำสั่ง" onclick="showFinder()"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>ค้นหาวิชาและคำสั่ง　<kbd id="finder-shortcut">Ctrl K</kbd></span></button>
+      <button type="button" id="mobile-workspace-back" aria-label="กลับไปหน้าก่อนหน้า" onclick="returnToWorkspace()"><svg class="ui-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7M5 12h14"/></svg></button>
       <div class="mobile-app-brand" aria-hidden="true"><img src="assets/shore-mark.svg" width="34" height="34" alt=""><strong>UniGrade</strong></div>
       <button type="button" class="top-bar-left" onclick="openStudentProfile()" aria-haspopup="dialog">
         <span class="sr-only">เปิดโปรไฟล์นิสิต</span>
         <img id="profile-img" class="profile-avatar" src="assets/profile-placeholder.svg" alt="">
         <span class="user-info">
-          <span class="profile-name" id="profile-name">นักศึกษา</span>
+          <span class="profile-name" id="profile-name">นิสิต</span>
           <span class="profile-email" id="profile-email">เก็บข้อมูลในเครื่อง</span>
         </span>
       </button>
@@ -522,7 +523,7 @@
         </div>
       </div>
       
-      <button type="button" class="mobile-theme-toggle" id="mobile-theme-toggle" aria-label="เปลี่ยนเป็นธีมมืด" title="เปลี่ยนเป็นธีมมืด">
+      <button type="button" class="mobile-theme-toggle" id="mobile-theme-toggle" aria-label="เปลี่ยนธีม" title="เปลี่ยนธีม">
         <svg class="ui-icon" data-theme-icon="dark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>
         <svg class="ui-icon" data-theme-icon="light" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
       </button>
@@ -532,7 +533,7 @@
       <div class="top-bar-right">
         <div class="sync-badge" id="sync-badge">
           <div class="sync-dot"></div>
-          <span id="sync-text">Local</span><button id="btn-resolve-sync" type="button" class="text-link" hidden>จัดการข้อมูล</button>
+          <span id="sync-text">เก็บในเครื่อง</span><button id="btn-resolve-sync" type="button" class="text-link" hidden>จัดการข้อมูล</button>
         </div>
       </div>
     </header>
@@ -667,7 +668,7 @@
         <header class="subject-section-head">
           <h2>บันทึกคะแนน</h2>
           <div class="subject-score-actions">
-            <button type="button" class="btn btn-accent" id="btn-add-score-direct" hidden>＋ เพิ่มคะแนน</button>
+            <button type="button" class="btn btn-accent" id="btn-add-score-direct" hidden><svg class="ui-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> เพิ่มคะแนน</button>
             <button type="button" class="text-link" id="btn-open-grade" aria-haspopup="dialog">เกรดรวบยอด</button>
           </div>
         </header>
@@ -687,8 +688,8 @@
     <section id="view-assistant" class="assistant-page hide-on-print" style="display:none" aria-hidden="true">
       <header class="assistant-heading">
         <div class="assistant-identity"><img src="assets/bluda.webp" width="44" height="44" alt=""><h2>บลูด้า</h2></div>
-        <button type="button" class="text-link" id="assistant-new">＋ แชทใหม่</button>
-        <details id="bluda-more"><summary aria-label="ตัวเลือกแชท">•••</summary><div>
+        <button type="button" class="text-link" id="assistant-new"><svg class="ui-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> แชตใหม่</button>
+        <details id="bluda-more"><summary aria-label="ตัวเลือกแชต">•••</summary><div>
           <div id="bluda-usage" hidden>
             <strong>การใช้งาน AI วันนี้</strong>
             <span id="bluda-usage-count"></span><small id="bluda-usage-scope"></small>
@@ -697,7 +698,7 @@
           </div>
           <button type="button" id="assistant-coach-history">ประวัติแผนการเรียน</button>
           <button type="button" id="assistant-revoke">ถอนสิทธิ์ส่งข้อมูลให้ AI</button>
-          <button type="button" id="assistant-clear">ล้างประวัติแชท</button>
+          <button type="button" id="assistant-clear">ล้างประวัติแชต</button>
         </div></details>
       </header>
       <div id="assistant-private" class="surface-callout" hidden>ปิดโหมดซ่อนเกรดก่อนเปิดแชตส่วนตัว</div>
@@ -726,7 +727,7 @@
           <div id="assistant-suggestions" aria-label="รายวิชาที่เกี่ยวข้อง"></div>
 
           <div class="assistant-input-row">
-            <label for="assistant-input" class="sr-only">ข้อความถึงบลูด้า</label><textarea id="assistant-input" class="w-input" rows="1" maxlength="4000" placeholder="ถามหรือบอกบลูด้า..." enterkeyhint="send"></textarea>
+            <label for="assistant-input" class="sr-only">ข้อความถึงบลูด้า</label><textarea id="assistant-input" autocomplete="off" class="w-input" rows="1" maxlength="4000" placeholder="ถามหรือบอกบลูด้า..." enterkeyhint="send"></textarea>
           </div>
           <div class="bluda-tools">
             <details class="assistant-context"><summary title="เครื่องมือ" aria-label="เครื่องมือและรายวิชา"><span aria-hidden="true">＋</span></summary><div>
@@ -878,7 +879,7 @@
         <span class="nav-label">รายวิชา</span>
         <svg class="dock-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v13m0-13c-2-2-5-2-9-1v13c4-1 7-1 9 1 2-2 5-2 9-1V6c-4-1-7-1-9 1Z"/></svg>
       </button>
-      <button type="button" class="dock-item" data-view="assistant" data-mobile-visible="false" data-tooltip="Assistant"><span class="nav-label">Assistant</span><svg class="dock-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 14-4Z"/><path d="M9 11h6m-3-3v6"/></svg></button>
+      <button type="button" class="dock-item" data-view="assistant" data-mobile-visible="false" data-tooltip="บลูด้า"><span class="nav-label">บลูด้า</span><svg class="dock-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 14-4Z"/><path d="M9 11h6m-3-3v6"/></svg></button>
       <button type="button" class="dock-item" data-view="targets" data-tooltip="เป้าหมาย">
         <span class="nav-label">เป้าหมาย</span>
         <svg class="dock-icon" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
@@ -900,7 +901,7 @@
 
 <div id="settings-nav-page" class="modal-overlay detail-screen settings-screen settings-fullscreen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="nav-settings-title">
-    <button class="screen-back" type="button" onclick="closeModal('settings-nav-page')">← กลับ</button>
+    <button class="screen-back" type="button" onclick="closeModal('settings-nav-page')"><svg class="ui-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7M5 12h14"/></svg> กลับ</button>
     <h2 class="modal-title" id="nav-settings-title">แถบนำทาง</h2>
     <p>เลือก 2–5 เมนูบนมือถือ แล้วจัดลำดับตามต้องการ เมนูอื่นเปิดจากการค้นหาหรือตั้งค่าได้</p>
     <div id="nav-settings-list"></div><p id="nav-settings-status" role="status"></p>
@@ -942,7 +943,7 @@
     <p class="screen-subtitle">จัดการข้อมูลระหว่างอุปกรณ์</p>
     <div class="settings-account-state">
       <span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7a8 8 0 0 0-14-1L3 9m0-5v5h5m-4 8a8 8 0 0 0 14 1l3-3m0 5v-5h-5"/></svg></span>
-      <div><strong id="settings-account-name">ใช้งานแบบ Guest</strong><p id="settings-account-status" role="status">เก็บข้อมูลในเครื่อง</p></div>
+      <div><strong id="settings-account-name">ใช้งานแบบผู้เยี่ยมชม</strong><p id="settings-account-status" role="status">เก็บข้อมูลในเครื่อง</p></div>
     </div>
 <div id="local-sync-section" style="display:none">
         <button type="button" class="btn btn-accent detail-primary" id="btn-sync-google">
@@ -1031,7 +1032,7 @@
         <svg class="settings-row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
       </button><button type="button" class="settings-row" onclick="openCalendarExport()"><span class="settings-row-icon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 4h4"/></svg></span><span class="settings-row-label">ส่งออกปฏิทิน .ics<small>งาน สอบ และกำหนดการจาก REG</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button></div><h3 class="detail-section-heading">สำรองและกู้คืน</h3><div class="detail-settings-list"><button type="button" class="settings-row" id="btn-import-guest">
         <span class="settings-row-icon icon-purple"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 22v-3a5 5 0 0 1 5-5h5m5 0v8m-4-4h8"/></svg></span>
-        <span class="settings-row-label">นำเข้าข้อมูล Guest เข้าบัญชีนี้</span>
+        <span class="settings-row-label">นำเข้าข้อมูลผู้เยี่ยมชม เข้าบัญชีนี้</span>
         <svg class="settings-row-chevron" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
       </button>
       <button type="button" class="settings-row" id="btn-recover-draft-settings" hidden><span class="settings-row-label">กู้แบบร่างที่ยังไม่ได้บันทึก<small>เก็บในเบราว์เซอร์นี้ แยกตามบัญชี</small></span></button>
@@ -1115,7 +1116,7 @@
 </div>
 <div id="settings-pin-verify" class="modal-overlay detail-screen settings-screen settings-fullscreen" hidden aria-hidden="true">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pin-verify-title">
-    <button type="button" class="screen-back" onclick="closeModal('settings-pin-verify')">← ตั้งค่า</button>
+    <button type="button" class="screen-back" onclick="closeModal('settings-pin-verify')"><svg class="ui-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7M5 12h14"/></svg> ตั้งค่า</button>
     <h2 class="modal-title" id="pin-verify-title">ยืนยัน PIN</h2>
     <p class="screen-subtitle" id="pin-verify-subtitle">กรอก PIN 4–6 หลักของแอป</p>
     <form class="pin-panel" id="pin-verify-form" tabindex="0" aria-label="แป้นรหัส PIN">
@@ -1136,7 +1137,7 @@
       <h3 id="score-inline-heading" class="score-inline-heading" tabindex="-1">เพิ่มคะแนน</h3>
       <label for="score-editor-categories">หมวดคะแนน<select id="score-editor-categories" class="w-input" name="category" required></select></label>
       <div class="score-entry-pair">
-        <label for="score-item-earned">คะแนนที่ได้<input id="score-item-earned" placeholder="รอคะแนน" aria-describedby="score-pending-hint" aria-label="คะแนนที่ได้ (ไม่บังคับ)" class="w-input" type="number" inputmode="decimal" min="0" step="any"></label>
+        <label for="score-item-earned">คะแนนที่ได้<input id="score-item-earned" placeholder="รอคะแนน" aria-describedby="score-pending-hint"  class="w-input" type="number" inputmode="decimal" min="0" step="any"></label>
         <label for="score-item-max">คะแนนเต็ม<input id="score-item-max" class="w-input" type="number" inputmode="decimal" min="0.01" max="100000" step="any" required></label>
       </div>
       <small id="score-pending-hint" class="score-field-hint">ยังไม่ทราบคะแนน? เว้นช่องคะแนนที่ได้ไว้</small>
@@ -1146,7 +1147,7 @@
       </div>
       <div id="weight-help" role="status" aria-atomic="true"></div>
       <label for="score-item-name"><span>ชื่อรายการ <small class="score-optional">· ไม่บังคับ</small></span><input id="score-item-name" class="w-input" type="text" maxlength="120" placeholder="ตั้งชื่ออัตโนมัติตามหมวด"></label>
-      <details class="score-more-options"><summary><span>กำหนดส่งและตัวเลือกอื่น</span><small id="score-options-status"></small></summary>
+      <details class="score-more-options"><summary><span>กำหนดส่งและตัวเลือกอื่น</span><small id="score-options-status"></small><svg class="ui-icon score-options-chevron" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="score-options-body">
           <label for="score-item-deadline">กำหนดส่งหรือวันสอบ<input id="score-item-deadline" class="w-input" type="date" min="1900-01-01" max="9999-12-31"></label>
           <small class="score-field-hint">วันที่นี้จะแสดงในปฏิทิน</small>
@@ -1297,10 +1298,10 @@
 <div id="pdf-export-wrap" aria-hidden="true"></div>
 
 <script type="module" src="press-feedback.js?v=3"></script>
-<script type="module" src="liquid-glass.js?v=10"></script>
-<script type="module" src="zaki-dock.js?v=5"></script>
+<script type="module" src="liquid-glass.js?v=11"></script>
+<script type="module" src="zaki-dock.js?v=6"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-100');
+  import('./app.js?v=pwa-studio-101');
 </script>
 </body>
 </html>

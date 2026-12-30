@@ -1,3 +1,4 @@
+import {visibleMobileTabs} from './mobile-tabs.js';
 // Rounded-bezel refraction, inspired by Glisse. The frost in CSS is the fallback.
 const svgNS = 'http://www.w3.org/2000/svg';
 const reducedEffects = matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)');
@@ -96,7 +97,7 @@ if (context && 'ResizeObserver' in window && CSS.supports('backdrop-filter', 'ur
 }
 
 const dock = document.getElementById('apple-dock');
-const mobileTabs = () => [...dock.querySelectorAll('.dock-item[data-view]')].filter(tab => tab.dataset.mobileVisible===undefined ? !['settings','assistant'].includes(tab.dataset.view) : tab.dataset.mobileVisible==='true');
+const mobileTabs = () => visibleMobileTabs(dock);
 let tabs = mobileTabs();
 function syncLens() {
   const index = tabs.findIndex(tab => tab.classList.contains('active'));

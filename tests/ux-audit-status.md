@@ -14,27 +14,27 @@ Compared against the 43-item UX/UI Audit Checklist, preserving the Coastal desig
 | H6 | Implemented | Ledger title cell and rowgroup semantics fixed. |
 | H7 | Implemented | Mobile urgent summary prefers overdue tasks, course directory identifies overdue, calendar has overdue filter. |
 | H8 | Implemented | Fix undefined radius and destructive foreground in cited rules. |
-| H9 | Partial | Scoped conflicting desktop CSS; not a global cascade rewrite. |
-| M1 | Partial | Calendar export secondary, selected filters and completion controls, compact desktop actions; visual hierarchy needs device testing. |
+| H9 | Partial | Removed 2 provably duplicate important declarations; scoped settings, added semantic tokens. Global override rewrite still needs visual baseline. |
+| M1 | Implemented | Compact wrapping calendar actions, outlined export, date control alignment, active filter token and circular completion; actual small-screen metrics still require device qualification. |
 | M2 | Implemented | Consistent two groups and names, Bluda sidebar entry. |
-| M3 | Partial | Tokenized small radii and composer action radius; legacy overrides remain. |
+| M3 | Partial | Tokenized 11px control radii, consistent composer/actions and settings hover; legacy list and panel overrides remain. |
 | M4 | Implemented | REG sidebar link remains present on dashboard desktop. |
-| M5 | Partial | Hide global finder in mobile settings; full header redesign still pending. |
-| M6 | Partial | Default avatar now distinct from brand; overdue priority. Remaining dashboard layout review. |
+| M5 | Implemented | Mobile settings and Bluda have back control, consistent Thai title, no redundant search or term selector, owner/term-scoped return route. |
+| M6 | Implemented | Default avatar, clearer pending filter, urgent color and arrow; course deadline rows no longer duplicate chevron/edit affordance; desktop agenda action alignment. |
 | M7 | Implemented | Empty directory has add-course CTA; top action retained to keep current form toggle available. |
 | M8 | Implemented | One accessible input label, solid underline, single-plan width. |
 | M9 | Implemented | Desktop report actions align right. |
-| M10 | Partial | Hide duplicate add-score action during editor; remove number spinners, compact quota meter, weight limit already enforced. Visual editor review pending. |
-| M11 | Partial | Semantic danger and grade colors fixed; remaining legacy hardcoded values require context-specific review. |
+| M10 | Implemented | Three actions fit in one desktop score action row, SVG options disclosure, model selector intrinsic width, existing weight checks and compact quota preserved. |
+| M11 | Partial | Migrated the audit’s cited toast, score warning, selected grade/preset, weight and glass colors to theme tokens; remaining historic hardcoded values require full visual review. |
 | M12 | Implemented | Privacy indicator uses flat surface tokens rather than inline blur. |
-| M13 | Deferred | Existing body-font numeric styles retained; comprehensive typography review needed. |
-| M14 | Partial | Bluda setting icon is SVG; other Unicode and stroke variants remain. |
-| M15 | Partial | Bluda copy standardized in assistant entry points; full glossary review pending. |
-| M16 | Partial | Key controls have 38px/44px minimums; full measured touch target pass pending. |
+| M13 | Partial | Actual monospace token for email/code, numeric body font for grade/GPA readouts and caption/body scale. Remaining historical font sizes require broader review. |
+| M14 | Partial | SVG back/plus/score options/nav icons and dynamic toggles; some historical Unicode controls remain. |
+| M15 | Partial | Main menu, privacy/account, dashboard, chat and native page names aligned; retained REG parsing aliases for compatibility and some historical copy. |
+| M16 | Implemented | Cited controls have 38px desktop / 44px mobile min-height and sidebar minimum width; measured device verification is still pending. |
 | M17 | Implemented | Prompt focus/validation, Finder arrow navigation and platform shortcut, desktop detail Escape. |
-| M18 | Partial | Invalid model action JSON feedback, status failure feedback, REG busy semantics; share revoke and reorder review pending. |
-| M19 | Partial | Default static button types, profile images, GPA label, prompt error semantics; further form semantics review needed. |
-| M20 | Partial | Privacy indicator inline style migrated; other dynamic and static styles remain. |
+| M18 | Implemented | Owner-scoped share revoke lock, accessible busy/error state, reorder grab cursor only when real Sortable is loaded (up/down remains offline). |
+| M19 | Implemented | Dashboard summary heading, calendar buttons, score input label, share revoke label, report visible label, numeric bounds/autocomplete and initial neutral theme toggle name. |
+| M20 | Partial | Migrated settings profile and reorder static inline styles; dynamic animation delay and other legacy inline styles remain. |
 | M21 | Implemented | Settings icons keyed by target rather than current DOM order. |
 | L1 | Deferred | Retain old root CSS aliases for installed PWA compatibility per DESIGN.md. |
 | L2 | Deferred | Retain legacy mascot assets until old-client/offline migration qualified. |
@@ -42,10 +42,10 @@ Compared against the 43-item UX/UI Audit Checklist, preserving the Coastal desig
 | L4 | Implemented | Manifest/canvas colors aligned; browser meta follows theme. |
 | L5 | Implemented | Both self-hosted fonts preloaded. |
 | L6 | Implemented | SRI-protected lazy legacy link decompressor, loading and error states. |
-| L7 | Partial | Shorter feedback motion; remaining scale variants need browser verification. |
-| L8 | Deferred | Keep nested settings and PIN as existing modals to preserve navigation/security flow. |
-| L9 | Partial | Reject invalid quota progress values; full shadow-token unification pending. |
-| L10 | Partial | Validate seeded assistant scope; duplicate nav utility remains. |
+| L7 | Implemented | Press scale .98, 2px focus offset, 160ms motion state; reduced-motion branch preserved. |
+| L8 | Partial | Settings search shortcut visible when inside desktop details. Keep nested profile/history and PIN modals for existing back/focus/security behavior. |
+| L9 | Partial | Shared launch, shadow, dock fill and brand surface tokens; several historical decorative shadows remain. |
+| L10 | Implemented | Single mobile-tabs.js utility shared by fallback and enhanced navigation, offline precached. Scope already validated. |
 | L11 | Implemented | Removed stale login disclosure selector from browser scripts. |
 
-Regression coverage: existing npm test suite plus 6 audit-specific checks. Browser scripts are not part of npm test; device-level visual and offline upgrade checks remain separate.
+Regression coverage: existing npm test suite plus 10 audit-specific checks (115 Node tests and 72 legacy checks). Browser scripts are not part of npm test; device-level visual and offline upgrade checks remain separate.
