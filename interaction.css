@@ -625,3 +625,20 @@
     -webkit-appearance:none; appearance:none;
   }
 }
+
+/* iPhone home-screen PWA: the status bar overlays the viewport. Keep the top
+   chrome below its safe area and avoid WebKit's nested backdrop compositing. */
+@media screen and (max-width:900px) {
+  html.ios-standalone body #main-app {
+    --glass-top:max(18px,calc(env(safe-area-inset-top,0px) + 12px));
+  }
+  html.ios-standalone body #main-app #top-nav .top-bar {
+    background:var(--paper)!important;
+    -webkit-backdrop-filter:none!important; backdrop-filter:none!important;
+    filter:none!important; opacity:1!important;
+    transition:background-color var(--motion-state) var(--motion-ease);
+  }
+  html.ios-standalone body #main-app #top-nav .top-bar :is(img,svg,.top-bar-left,.top-bar-right) {
+    filter:none!important;
+  }
+}

@@ -33,7 +33,7 @@ test('render failure is visible and retry recovers without writing data',()=>{
   broken=false;el('workspace-retry').click();assert.equal(banner.hidden,true);assert.equal(retries,2);assert.equal(writes,0);
 });
 test('final shell uses matching versions of each changed runtime file',()=>{
-  for(const asset of ['burapha.css?v=46','interaction.css?v=10','app.js?v=pwa-studio-89','access.css?v=5','motion.css?v=4','press-feedback.js?v=2','zaki-dock.css?v=3','zaki-dock.js?v=3']){
+  for(const asset of ['burapha.css?v=46','interaction.css?v=11','app.js?v=pwa-studio-89','access.css?v=5','motion.css?v=4','press-feedback.js?v=2','zaki-dock.css?v=4','zaki-dock.js?v=4']){
     assert.ok(html.includes(asset));assert.ok(shell.includes('./'+asset));
   }
 });
@@ -100,7 +100,7 @@ test('login preserves authentication IDs and keeps legal links outside the card'
 
 test('motion covers semantic controls, native fields, switches and dynamic forms without touching the glass dock',()=>{
   const motion=fs.readFileSync('motion.css','utf8'), press=fs.readFileSync('press-feedback.js','utf8');
-  assert.ok(html.indexOf('motion.css?v=4')>html.indexOf('interaction.css?v=10'));
+  assert.ok(html.indexOf('motion.css?v=4')>html.indexOf('interaction.css?v=11'));
   for(const name of ['button','a[href]','summary','select','textarea','input:not([type=hidden])','[contenteditable=true]','[role=tab]','[role=switch]','[role=checkbox]','[role=radio]','[role=menuitem]','[role=option]'])assert.ok(motion.includes(name),name);
   assert.match(motion,/input\[role=switch\]::after\s*\{\s*transition:left/);
   assert.match(motion,/prefers-reduced-motion:reduce[\s\S]*?transition:none!important; scale:none!important/);
@@ -163,8 +163,28 @@ test('mobile dock handoff has one visible navigation and no mirrored fallback',(
   assert.match(html,/id="apple-dock" data-lg-mirror-skip/);
   assert.match(js,/host\.setAttribute\('data-lg-mirror-skip',''\)/);
   const container={dataset:{}}, host={dataset:{},inert:true,ariaHidden:true,setAttribute(name){if(name==='aria-hidden')this.ariaHidden=true},removeAttribute(name){if(name==='aria-hidden')this.ariaHidden=false;else if(name==='data-ready')delete this.dataset.ready}};
-  const context=vm.createContext({container,host});
+  const context=vm.createContext({container,host,dockState:state=>{container.dataset.dockState=state},failed:false,fallbackReason:()=>'inactive'});
   vm.runInContext(js.slice(js.indexOf('function setDockMode'),js.indexOf('function reset()')),context);
   vm.runInContext('setDockMode(true)',context);assert.equal(container.dataset.dockMode,'enhanced');assert.equal(host.inert,false);assert.equal(host.ariaHidden,false);assert.equal(host.dataset.ready,'');
   vm.runInContext('setDockMode(false)',context);assert.equal(container.dataset.dockMode,undefined);assert.equal(host.inert,true);assert.equal(host.ariaHidden,true);assert.equal(host.dataset.ready,undefined);
+});
+
+test('Zaki startup checks committed tabs, not the optical intro, and PWA caches its resources',()=>{
+  const js=fs.readFileSync('zaki-dock.js','utf8'), dockCss=fs.readFileSync('zaki-dock.css','utf8');
+  assert.match(js,/if \(committedTabsReady\(host,original\)\)/);
+  assert.doesNotMatch(js,/getComputedStyle\(content\)\.opacity/);
+  assert.match(dockCss,/\.glass-surface__content \{ opacity:1!important; \}/);
+  assert.match(dockCss,/lg-nav__icon \{\s*visibility:visible!important/);
+  assert.match(shell,/await cache.addAll\(optionalGlass\)\.catch/);
+  const ctx=vm.createContext({});
+  vm.runInContext(js.slice(js.indexOf('function committedTabsReady'),js.indexOf('async function reconcile')),ctx);
+  const tabs=Array.from({length:5},(_,i)=>({getBoundingClientRect:()=>({width:60,height:54}),getAttribute:()=>i===0?'true':'false'}));
+  ctx.original={querySelectorAll:()=>tabs};
+  ctx.host={querySelectorAll:()=>tabs};
+  assert.equal(vm.runInContext('committedTabsReady(host,original)',ctx),true);
+  ctx.host={querySelectorAll:()=>tabs.slice(0,4)};assert.equal(vm.runInContext('committedTabsReady(host,original)',ctx),false);
+});
+test('iPhone standalone top bar clears status bar and does not refract its contents',()=>{
+  assert.match(css,/html\.ios-standalone body #main-app \{\s*--glass-top:max\(18px,calc\(env\(safe-area-inset-top,0px\) \+ 12px\)\)/);
+  assert.match(css,/html\.ios-standalone body #main-app #top-nav \.top-bar \{[\s\S]*?background:var\(--paper\)!important;[\s\S]*?backdrop-filter:none!important/);
 });

@@ -18,7 +18,10 @@ const quiet = matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-tra
 const selected = () => original.querySelector('.dock-item[data-view]:not([data-view=settings])[aria-current=page]');
 const eligible = () => mobile.matches && !quiet.matches && main.style.display !== 'none' &&
   !document.documentElement.classList.contains('hide-grades') && !original.closest('[inert]') && !!selected();
-let instance, loading = false, failed = false, modulePromise, frame;
+let instance, loading = false, failed = false, modulePromise, frame, resourceFailure = false;
+const dockState = state => { if(container.dataset.dockState!==state)container.dataset.dockState=state; };
+const fallbackReason = () => !mobile.matches ? 'desktop' : quiet.matches ? 'reduced-effects' : document.documentElement.classList.contains('hide-grades') ? 'privacy' : !selected() ? 'no-selected-tab' : 'inactive';
+dockState('initial');
 const bundleURL = './vendor/zaki-glass-nav.js?v=5.0.1-2';
 const cssURL = './vendor/zaki-glass-nav.css?v=5.0.1-2';
 function resources() {
@@ -31,7 +34,12 @@ function resources() {
       link.onerror = reject;
     });
     document.head.append(link);
-    modulePromise = Promise.all([css,import(bundleURL)]).then(([,module])=>module);
+    modulePromise = Promise.all([css,import(bundleURL)]).then(([,module])=>module).catch(error=>{
+      resourceFailure = true;
+      link.remove();
+      modulePromise = null;
+      throw error;
+    });
   }
   return modulePromise;
 }
@@ -43,8 +51,10 @@ function setDockMode(enhanced) {
     host.inert = false;
     host.removeAttribute('aria-hidden');
     container.dataset.dockMode = 'enhanced';
+    dockState('enhanced');
   } else {
     delete container.dataset.dockMode;
+    dockState(failed ? 'load-failed' : fallbackReason());
     host.inert = true;
     host.setAttribute('aria-hidden','true');
     host.removeAttribute('data-ready');
@@ -65,11 +75,19 @@ const fail = () => {
   // Never unmount during React's own commit phase.
   queueMicrotask(reset);
 };
+function committedTabsReady(host,original) {
+  const expected = original.querySelectorAll('.dock-item[data-view]:not([data-view=settings])').length;
+  const tabs = [...host.querySelectorAll('[role="tablist"] > button[data-view]')];
+  return expected > 0 && tabs.length === expected &&
+    tabs.every(tab => tab.getBoundingClientRect().width > 0 && tab.getBoundingClientRect().height > 0) &&
+    tabs.some(tab => tab.getAttribute('aria-selected') === 'true');
+}
 async function reconcile() {
-  if (!eligible() || failed) { if (instance) reset(); return; }
+  if (!eligible() || failed) { if (instance) reset(); else dockState(failed ? 'load-failed' : fallbackReason()); return; }
   if (instance) { instance.sync(); return; }
   if (loading) return;
   loading = true;
+  dockState('loading');
   try {
     const {mountGlassNav} = await resources();
     if (!eligible() || failed) return;
@@ -80,10 +98,11 @@ async function reconcile() {
       const waitForPaint = () => {
         frame = null;
         if (!eligible() || failed || !instance) return;
-        const content = host.querySelector('.glass-surface__content');
-        // The upstream component starts with an invisible intro. Do not remove
-        // navigation until actual tab content is painted and fully readable.
-        if (content && Number(getComputedStyle(content).opacity) >= .99) {
+        // The upstream optical engine pauses when its stage is invisible.
+        // Waiting for its intro opacity here deadlocks on some mobile devices.
+        // A laid-out, committed tab list is sufficient: CSS guarantees the
+        // controls are readable while the engine warms up after the swap.
+        if (committedTabsReady(host,original)) {
           const focused = original.contains(document.activeElement);
           setDockMode(true);
           if (focused) host.querySelector('[aria-selected=true]')?.focus({preventScroll:true});
@@ -103,4 +122,9 @@ observer.observe(main,{attributes:true,attributeFilter:['style']});
 observer.observe(original.parentElement,{attributes:true,attributeFilter:['inert']});
 observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
 for (const query of [mobile,quiet]) query.addEventListener?.('change',reconcile);
+window.addEventListener('online',()=>{
+  // Retry a failed CSS/network preparation when the installed app reconnects.
+  // A fatal renderer error still uses the safe fallback until reload.
+  if(resourceFailure){resourceFailure=false;failed=false;reconcile();}
+});
 reconcile();
