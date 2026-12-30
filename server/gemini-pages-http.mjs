@@ -2,7 +2,7 @@ import {routes} from './coach-routing.mjs';
 // Fetch-native HTTP boundary, shared by the Pages route and mock tests.
 // No credentials, request body, or provider response body is logged.
 const LIMIT=250000;
-const json=(status,body,headers={})=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, private','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff',...headers}});
+const json=(status,body,headers={})=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store, private','X-UniGrade-AI':'native-3','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff',...headers}});
 async function limitedJson(request){
  const size=Number(request.headers.get('content-length')||0);
  if(size>LIMIT)throw Object.assign(new Error('ข้อมูลมากเกินไป กรุณาเลือกทีละเทอม'),{status:413});
@@ -51,7 +51,9 @@ export function createGeminiPagesHandler({load,now=Date.now}){
      if(status===404)return json(503,{error:'ไม่พบโมเดล AI ที่ตั้งค่า',code:'AI_MODEL'});
      if(e.workerCode)return json(502,{error:'Workers AI ยังไม่พร้อม ลองใหม่หรือเลือกโมเดลอื่น',code:'WORKERS_AI_'+e.workerCode});
      if(e.code==='AI_INCOMPLETE_REPORT'||e.code==='AI_INVALID_PLAN')return json(502,{error:e.message,code:e.code});
-     return json(502,{error:'AI ยังตอบไม่ได้ ลองเปลี่ยนโมเดลหรือส่งใหม่อีกครั้ง',code:'AI_UNAVAILABLE'});
+     const reason=e.code==='BAD_OUTPUT'?'EMPTY':e.name==='TimeoutError'?'TIMEOUT':
+       Number.isInteger(status)&&status>=400&&status<600?'HTTP_'+status:'UNAVAILABLE';
+     return json(502,{error:'AI ยังตอบไม่ได้ ลองเปลี่ยนโมเดลหรือส่งใหม่อีกครั้ง',code:'AI_'+reason});
    }
  };
 }

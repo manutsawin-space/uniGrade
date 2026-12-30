@@ -65,6 +65,11 @@ export async function externalPart({provider,model},env,messages,schema,signal,s
       throw Object.assign(Error('Workers AI unavailable'),{status,workerCode:code||'UNKNOWN'});
     }
     raw=result?.response??result?.choices?.[0]?.message?.content;
+    if(!schema&&raw&&typeof raw==='object'&&typeof raw.op==='string')raw=JSON.stringify(raw);
+    if(!schema&&(typeof raw!=='string'||!raw.trim())){
+      const workerCode=result?.error?'ERROR':result?.response===null?'NULL':result?.response===undefined?'MISSING':'EMPTY';
+      throw Object.assign(Error('Empty response'),{code:'BAD_OUTPUT',workerCode});
+    }
   }else if(provider==='groq'){
     let response;
     try{
