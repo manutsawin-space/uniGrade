@@ -1750,6 +1750,7 @@ const updateSidebarToggle = (collapsed, persist = false) => {
   const regButton = document.querySelector('.sidebar-reg');
   if (regButton) regButton.title = showTooltips ? 'อัปเดตข้อมูลจาก BUU REG' : '';
   if (persist) storageSet('st_sidebar_collapsed', String(collapsed));
+  scheduleDashboardRailSync();
 };
 updateSidebarToggle(storageGet('st_sidebar_collapsed') === 'true');
 desktopSettings=createDesktopSettings({

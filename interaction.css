@@ -736,8 +736,19 @@
   #main-app #top-nav .top-bar .top-bar-right { order:3; margin-inline-start:auto; }
   #main-app #top-nav .top-bar .top-bar-center { order:2; }
   #main-app #top-nav .top-bar .tide-find { order:1; }
-  #main-app #view-dashboard .ledger-agenda .reg-panel-head { flex-wrap:nowrap; gap:8px; }
-  #main-app #view-dashboard .ledger-agenda .reg-panel-head h2 { white-space:nowrap; }
+  #main-app #view-dashboard .ledger-agenda .reg-panel-head {
+    flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;
+    padding:16px 16px 12px!important;
+  }
+  #main-app #view-dashboard .ledger-agenda .reg-panel-head h2 {
+    white-space:nowrap;font-size:clamp(15px,1.35vw,17px)!important;margin:0!important;
+  }
+  #main-app #view-dashboard .ledger-agenda .agenda-head-actions {
+    flex-wrap:nowrap!important;gap:2px!important;flex:none;
+  }
+  #main-app #view-dashboard .ledger-agenda .agenda-head-actions button {
+    min-height:34px!important;padding-inline:5px!important;font-size:12.5px!important;gap:3px!important;white-space:nowrap!important;
+  }
 }
 #found { padding-bottom:14px; }
 #found button { flex-direction:column; align-items:flex-start; gap:2px; text-align:left; }
