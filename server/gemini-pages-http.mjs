@@ -53,7 +53,10 @@ export function createGeminiPagesHandler({load}){
      if(e.code==='AI_INCOMPLETE_REPORT'||e.code==='AI_INVALID_PLAN')return json(502,{error:e.message,code:e.code});
      const reason=e.code==='BAD_OUTPUT'?'EMPTY':e.name==='TimeoutError'?'TIMEOUT':
        Number.isInteger(status)&&status>=400&&status<600?'HTTP_'+status:'UNAVAILABLE';
-     return json(502,{error:'AI ยังตอบไม่ได้ ลองเปลี่ยนโมเดลหรือส่งใหม่อีกครั้ง',code:'AI_UNAVAILABLE',reason});
+     const error=reason==='TIMEOUT'?'AI ใช้เวลานานเกินกำหนด ลองเลือกทีละวิชาหรือเปลี่ยนโมเดลเป็น Gemini/Groq':
+       reason==='EMPTY'?'AI ส่งคำตอบไม่สมบูรณ์หรืออ่าน JSON ไม่ได้ ลองเปลี่ยนโมเดลหรือส่งใหม่อีกครั้ง':
+       'AI ยังตอบไม่ได้ ลองเปลี่ยนโมเดลหรือส่งใหม่อีกครั้ง';
+     return json(502,{error,code:'AI_UNAVAILABLE',reason});
    }
  };
 }

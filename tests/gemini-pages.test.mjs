@@ -106,3 +106,22 @@ test('Groq quota snapshots keep zero remaining and omit absent headers',async()=
  assert.equal((await run({})).quota,undefined);
  assert.equal((await run({'x-ratelimit-limit-requests':'100'})).quota,undefined);
 });
+test('externalPart extracts JSON wrapped in markdown fences or prose',async()=>{
+ const result=await externalPart(routes(all,'auto')[2],all,[],{parse:x=>x},undefined,async()=>
+   Response.json({choices:[{message:{content:'นี่คือผลลัพธ์:\n```json\n{"ok":true}\n```\nเรียบร้อย'}}]}));
+ assert.equal(result.output.ok,true);
+});
+test('generateCoachReport retries missing courseId once before failing incomplete',async()=>{
+ let calls=0;
+ const makeCourse=id=>({courseId:id,summary:'',observedFacts:[],topics:[],prepSteps:[],targetAdvice:''});
+ const env={AI:{run:async()=>{
+   calls++;
+   if(calls===1)return {response:JSON.stringify({headline:'Plan',overview:'',strengths:[],blindSpots:[],priorities:[],courses:[makeCourse('a')],weeklyPlan:[],followUpQuestions:[],limitations:[]})};
+   return {response:JSON.stringify({courses:[makeCourse('b')]})};
+ }}};
+ const input={consent:true,scope:'term',terms:[{label:'1',subjects:['a','b'].map(id=>({id,code:id,name:'Course '+id,credits:3,grade:'',score:null,finalized:false,categories:[]}))}],historicalSummary:[],gpaTarget:3,studyHoursPerWeek:5,focus:'',today:'2027-01-02',search:false};
+ const result=await generateCoachReport(input,{models:routes(env,'auto'),env});
+ assert.equal(calls,2);
+ assert.equal(result.courseCount,2);
+ assert.deepEqual(result.report.courses.map(c=>c.courseId),['a','b']);
+});

@@ -40,19 +40,32 @@ export async function generateCoachReport(input,{models,env={},signal,generate=g
     },signal);
   }
   const selected=context.terms.flatMap(t=>t.subjects.map(subject=>({label:t.label,subject}))),ids=new Set(selected.map(x=>x.subject.id));
+  const groupCourses=slice=>{
+    const grouped=new Map();
+    for(const {label,subject} of slice){if(!grouped.has(label))grouped.set(label,[]);grouped.get(label).push(subject);}
+    return [...grouped].map(([label,subjects])=>({label,subjects}));
+  };
   let parts,report;
-  if(selected.length<=12){
+  if(selected.length<=4){
     parts=[await generatePart(context,'complete')];report=coachReport.parse(parts[0].output);
   }else{
     const jobs=[generatePart(context,'overview')];
-    for(let i=0;i<selected.length;i+=11){
-      const grouped=new Map();for(const {label,subject} of selected.slice(i,i+11)){if(!grouped.has(label))grouped.set(label,[]);grouped.get(label).push(subject);}
-      jobs.push(generatePart({...context,terms:[...grouped].map(([label,subjects])=>({label,subjects}))},'courses'));
+    for(let i=0;i<selected.length;i+=5){
+      jobs.push(generatePart({...context,terms:groupCourses(selected.slice(i,i+5))},'courses'));
     }
     parts=await Promise.all(jobs);report=coachReport.parse({...parts[0].output,courses:parts.slice(1).flatMap(p=>p.output.courses)});
   }
+  report.courses=[...new Map(report.courses.filter(c=>ids.has(c.courseId)).map(c=>[c.courseId,c])).values()];
+  const missingIds=[...ids].filter(id=>!report.courses.some(c=>c.courseId===id));
+  if(missingIds.length){
+    const missingSet=new Set(missingIds);
+    const retrySlices=selected.filter(x=>missingSet.has(x.subject.id));
+    const retryPart=await generatePart({...context,terms:groupCourses(retrySlices)},'courses');
+    parts.push(retryPart);
+    report.courses=[...new Map([...report.courses,...(retryPart.output.courses||[]).filter(c=>ids.has(c.courseId))].map(c=>[c.courseId,c])).values()];
+  }
   if(searchRequested && !context.search)report.limitations.push('การค้นเว็บยังไม่เปิดใช้ในบัญชีบริการนี้ หัวข้อที่ไม่ได้มาจากเนื้อหาที่ให้เป็นข้อเสนอแนะจากชื่อวิชา ไม่ใช่ syllabus ทางการ');
-  report.courses=[...new Map(report.courses.filter(c=>ids.has(c.courseId)).map(c=>[c.courseId,c])).values()];report.priorities=report.priorities.filter(p=>ids.has(p.courseId));
+  report.priorities=report.priorities.filter(p=>ids.has(p.courseId));
   const coverage=new Set(report.courses.map(c=>c.courseId));
   if([...ids].some(id=>!coverage.has(id)))throw Object.assign(new Error('AI วิเคราะห์รายวิชายังไม่ครบ กรุณาเลือกทีละเทอมหรือลองใหม่'),{status:502,code:'AI_INCOMPLETE_REPORT'});
   if(report.weeklyPlan.some(w=>w.hours<0 || w.hours>context.studyHoursPerWeek))throw Object.assign(new Error('แผนที่ AI สร้างใช้เวลาเกินที่คุณมี กรุณาลองสร้างใหม่'),{status:502,code:'AI_INVALID_PLAN'});
