@@ -193,9 +193,15 @@ export function mountAssistant(root,host){
  let lastTerm,smartStart=0;
  const more=$('bluda-more'),tools=root.querySelector('.assistant-context');
  function resize(){input.style.height='auto';input.style.height=Math.min(130,input.scrollHeight)+'px';}
+ function startNew({focus=false}={}){
+   if(proposal||thinkingTimer!==null||chat.busy)return false;
+   saveThread();reset();clearThread();chat.refresh(current());history.replaceChildren();input.value='';resize();updateWelcome();
+   if(focus)input.focus();
+   return true;
+ }
  const chat=createChat({$,host,saved:value=>{undo=value;refresh();},undoLast:()=>applyUndo(),scroll:revealLatest,isEditing:()=>!!proposal||thinkingTimer!==null,
    say:text=>{const row=reply(text);revealLatest();return row;},ask:text=>append('user',text),
-   clear:()=>{saveThread();reset();clearThread();chat.refresh(current());history.replaceChildren();input.value='';resize();input.focus();}});
+   clear:()=>startNew({focus:true})});
  document.addEventListener('click',e=>{
    if(!e.target.closest('#bluda-meter')&&(!more.contains(e.target)||e.target.closest('button')))more.open=false;
    if(!tools.contains(e.target)||e.target.closest('button'))tools.open=false;
@@ -273,7 +279,7 @@ export function mountAssistant(root,host){
    closeVoice();if(b.dataset.assistantExample==='วางแผนการเรียน'){openCoachAction('coach');return;}
    input.value=b.dataset.assistantExample;analyze();
  });
- return {refresh,beginPlan(selected,id,focus){refresh();chat.begin(selected,id,focus);},refreshIfOwnerChanged(){if(owner!==host.owner())refresh();},seed(text='',id=''){closeVoice();refresh();if(proposal&&scope.value!==String(id||'')){reply('เก็บรายการก่อนหน้าไว้ค่ะ ยืนยันหรือยกเลิกก่อนเริ่มคำสั่งใหม่');return;}input.value=text;scope.value=[...scope.options].some(o=>o.value===String(id||''))?String(id||''):'';updateScope();input.focus();}};
+ return {refresh,startNew,beginPlan(selected,id,focus){refresh();chat.begin(selected,id,focus);},refreshIfOwnerChanged(){if(owner!==host.owner())refresh();},seed(text='',id=''){closeVoice();refresh();if(proposal&&scope.value!==String(id||'')){reply('เก็บรายการก่อนหน้าไว้ค่ะ ยืนยันหรือยกเลิกก่อนเริ่มคำสั่งใหม่');return;}input.value=text;scope.value=[...scope.options].some(o=>o.value===String(id||''))?String(id||''):'';updateScope();input.focus();}};
 }
 
 

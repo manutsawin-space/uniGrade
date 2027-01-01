@@ -241,8 +241,8 @@ html body #main-app #view-assistant .assistant-composer:focus-within{
 .bluda-changes{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px;margin:0;padding:12px 14px;background:var(--surface-subtle);border-radius:14px;font-size:14px}
 .bluda-changes dt{color:var(--ink2)}
 .bluda-changes dd{margin:0;font-weight:650;text-align:end;white-space:pre-wrap}
-#view-assistant .bluda-card .assistant-answer-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:8px;margin:0;padding-top:12px;border-top:1px solid var(--border)}
-#view-assistant .bluda-card .assistant-answer-actions button{width:100%;min-width:0;min-height:44px;height:auto;border-radius:var(--control-radius);padding:9px 12px;font:650 14px/1.5 var(--body);cursor:pointer}
+#view-assistant .bluda-card .assistant-answer-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));grid-auto-rows:max-content;align-content:start;gap:8px;margin:0;padding-top:12px;border-top:1px solid var(--border)}
+#view-assistant .bluda-card .assistant-answer-actions button{width:100%;min-width:0;min-height:44px;height:auto!important;border-radius:var(--control-radius)!important;padding:9px 12px;font:650 14px/1.45 var(--body);cursor:pointer;white-space:normal;overflow-wrap:anywhere}
 #view-assistant .bluda-card .assistant-answer-actions button:first-child{background:var(--blue-action);color:var(--on-action);border-color:transparent}
 #view-assistant .bluda-card.is-danger .assistant-answer-actions button:first-child{background:var(--red);color:var(--on-action)}
 #view-assistant .bluda-card .assistant-answer-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -252,7 +252,8 @@ html body #main-app #view-assistant .assistant-composer:focus-within{
   #view-assistant .bluda-card .assistant-answer-actions button{font-size:13px}
 }
 @media(max-height:540px){#view-assistant #bluda-meter{display:none}}
-#view-assistant .assistant-reply.bluda-card .assistant-answer-actions{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr))!important}
+#view-assistant .assistant-reply.bluda-card .assistant-answer-actions{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr))!important;grid-auto-rows:max-content!important;align-content:start}
+html body #main-app #view-assistant .bluda-card .assistant-answer-actions button{display:flex;align-items:center;justify-content:center;border-radius:var(--control-radius)!important;height:auto!important;min-height:44px;line-height:1.45}
 html body #main-app #view-assistant .bluda-card:not(.is-neutral) .assistant-answer-actions button:first-child{background:var(--blue-action)!important;border-color:transparent!important;color:var(--on-action)!important}
 html body #main-app #view-assistant .bluda-card.is-neutral .assistant-answer-actions button:first-child{background:var(--paper)!important;border-color:var(--border)!important;color:var(--ink)!important}
 html body #main-app #view-assistant .bluda-card.is-danger .assistant-answer-actions button:first-child{background:var(--red)!important;color:var(--on-action)!important}
@@ -266,7 +267,8 @@ html body #main-app #view-assistant .bluda-card.is-danger .assistant-answer-acti
 #view-assistant .bluda-selection input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:none;accent-color:var(--accent);cursor:pointer}
 #view-assistant .bluda-card textarea{resize:vertical;min-height:108px;max-height:35dvh;border-radius:12px;line-height:1.6;transform:none!important}
 #view-assistant .bluda-card .assistant-answer-actions button:disabled{opacity:.45;cursor:not-allowed}
-#view-assistant .bluda-card .assistant-answer-actions:has(button:nth-child(7)){max-height:32dvh;overflow:auto}
+#view-assistant .assistant-reply.bluda-card .assistant-answer-actions:has(button:nth-child(7)){grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))!important;grid-auto-rows:max-content!important;align-content:start;max-height:min(42dvh,340px);overflow-y:auto;overscroll-behavior:contain;padding:12px 2px 4px}
+html body #main-app #view-assistant .bluda-card .assistant-answer-actions:has(button:nth-child(7)) button{display:block;text-align:start;padding:10px 14px}
 
 
 /* Dismiss lives in the card header, never in the primary action grid. */
