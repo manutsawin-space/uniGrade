@@ -1,5 +1,5 @@
 // The cache contains public app files only. API requests always go to the network.
-const CACHE = 'unigrade-shell-2027-01-02-pwa192';
+const CACHE = 'unigrade-shell-2027-01-02-pwa193';
 const CORE = [
   './access.css?v=8', './assistant.css?v=17', './assets/bluda.webp', './smart-input.js', './assistant-ui.js?v=9', './bluda-chat.js', './bluda-cards.js', './bluda-commands.js', './bluda-actions.js', './bluda-pages.js', './assistant-voice.js', './assistant-knowledge.js', './desktop-settings.js', './desktop-settings.css?v=8', './interaction.css?v=40', './pdf-report.css?v=1', './motion.css?v=7', './gpa-planner.js', './design-system.css?v=3', './burapha.css?v=50', './assets/bangsaen-aerial.webp', './assets/shore-mark.svg', './assets/profile-placeholder.svg',
   './assets/noto-sans-thai.woff2', './assets/plus-jakarta-sans.woff2',
