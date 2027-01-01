@@ -74,7 +74,7 @@
 <link rel="stylesheet" href="access.css?v=8">
 <link rel="stylesheet" href="pdf-report.css?v=1">
 <link rel="stylesheet" href="zaki-dock.css?v=5">
-<link rel="stylesheet" href="interaction.css?v=38">
+<link rel="stylesheet" href="interaction.css?v=40">
 <link rel="stylesheet" href="motion.css?v=7">
 <link rel="stylesheet" href="assistant.css?v=17">
 <link rel="stylesheet" href="desktop-settings.css?v=8">
@@ -557,6 +557,16 @@
     </div>
     <aside id="workspace-render-error" class="workspace-render-error no-print" hidden role="alert"><div><strong>แสดงหน้านี้ไม่สำเร็จ</strong><p>ลองเปิดหน้านี้ใหม่ ข้อมูลที่บันทึกไว้จะไม่ถูกลบ</p></div><button type="button" class="btn btn-outline" id="workspace-retry">ลองอีกครั้ง</button></aside>
     <aside id="draft-recovery-banner" class="draft-recovery-banner no-print" hidden><span>มีแบบร่างที่ยังไม่ได้บันทึก</span><button type="button" class="btn btn-outline" id="btn-draft-recovery">กู้แบบร่าง</button></aside>
+    <aside id="pwa-update-banner" class="pwa-update-banner no-print" hidden role="status" aria-live="polite">
+      <div class="pwa-update-banner-copy">
+        <strong id="pwa-update-banner-title">มี UniGrade เวอร์ชันใหม่พร้อมอัปเดต</strong>
+        <p id="pwa-update-banner-summary">กดดูรายละเอียดเพื่อดูสิ่งที่ปรับปรุงและอัปเดตได้เลย</p>
+      </div>
+      <div class="pwa-update-banner-actions">
+        <button type="button" class="btn btn-accent" id="btn-pwa-banner-open">ดูและอัปเดต</button>
+        <button type="button" class="pwa-update-banner-close" id="btn-pwa-banner-dismiss" aria-label="ปิดการแจ้งเตือนอัปเดตชั่วคราว" title="ภายหลัง">×</button>
+      </div>
+    </aside>
     <div class="page-heading no-print">
       <div>
         <h1 id="page-title" tabindex="-1">ภาพรวมการเรียน</h1>
@@ -1295,7 +1305,8 @@
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pwa-update-title">
     <button type="button" class="screen-back" onclick="closeModal('pwa-update-modal')"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6M8 12h12"/></svg> ตั้งค่า</button>
     <h2 class="modal-title" id="pwa-update-title">UniGrade เวอร์ชันใหม่</h2>
-    <p class="screen-subtitle">พร้อมอัปเดตเมื่อบันทึกงานที่กำลังทำ</p>
+    <p class="screen-subtitle" id="pwa-update-subtitle">พร้อมอัปเดตเมื่อบันทึกงานที่กำลังทำ</p>
+    <section id="pwa-update-notes" class="pwa-update-notes" aria-label="สิ่งที่ปรับปรุงในเวอร์ชันนี้" hidden></section>
     <p class="surface-callout">บันทึกคะแนนที่กำลังแก้ไขก่อนเปิดแอปใหม่</p>
     <button type="button" class="btn btn-accent detail-primary" id="btn-pwa-apply-update">อัปเดตและเปิดใหม่</button>
     <button type="button" class="btn btn-outline detail-primary" onclick="closeModal('pwa-update-modal')">ภายหลัง</button>
@@ -1309,7 +1320,7 @@
 <script type="module" src="liquid-glass.js?v=11"></script>
 <script type="module" src="zaki-dock.js?v=6"></script>
 <script type="module" id="app-bootstrap">
-  import('./app.js?v=pwa-studio-122');
+  import('./app.js?v=pwa-studio-123');
 </script>
 </body>
 </html>

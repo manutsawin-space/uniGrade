@@ -843,7 +843,6 @@ details[open] > summary > .audit-icon {rotate:180deg;}
 #main-app #view-targets .planner-matrix-wrap.single-plan {max-width:none;width:100%;}
 #main-app .course-secondary-actions {justify-content:flex-start;justify-items:start;padding-inline:0;}
 @media (min-width:740px) and (max-width:900px) {
-  #main-app #view-calendar:has(#study-month:not([hidden])) {grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
   #view-calendar > .calendar-toolbar {grid-column:1/-1;}
   #view-calendar .planner-actions .btn {width:auto;flex:0 1 auto;}
 }
@@ -1293,6 +1292,80 @@ html body :is(#settings-pin-setup,#settings-pin-verify).modal-overlay > .modal-b
     background:var(--accent);color:var(--on-action);
   }
 }
+@media screen and (min-width:740px) and (max-width:900px) {
+  html body #main-app #view-calendar,
+  html body #main-app #view-calendar:has(#study-month[hidden]) {
+    grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto;
+    width:100%;gap:18px;align-items:start;
+  }
+  html body #main-app #view-calendar > :is(.calendar-toolbar,#study-month,.calendar-agenda-pane) {grid-column:1/-1;grid-row:auto;min-width:0;width:100%;box-sizing:border-box;}
+  #main-app #view-calendar .calendar-agenda-pane {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;}
+  #main-app #view-calendar .calendar-agenda-pane > :is(.study-calendar-feed,.buu-actions) {grid-column:1/-1;}
+  #main-app #view-calendar .calendar-agenda-pane > .calendar-status-label {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;}
+  #main-app #view-calendar .study-calendar-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:8px;}
+  #main-app #view-calendar .study-calendar-filters button {width:100%;min-height:44px;}
+  #main-app #view-calendar #calendar-task-status {width:100%;min-width:0;min-height:44px;}
+  #main-app #view-calendar #study-month .month-days {gap:0;position:relative;}
+  #main-app #view-calendar #study-month .month-days > :is(button,i) {
+    min-width:0;min-height:clamp(74px,10vh,112px);border:0;border-block-end:1px solid var(--border);
+    border-inline-end:1px solid var(--border);border-radius:0;
+  }
+  #main-app #view-calendar #study-month .month-days > button {
+    display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;padding:7px;text-align:start;
+  }
+  #main-app #view-calendar #study-month .month-days > button.has-event::after {content:none;}
+  #main-app #study-month .month-date-number {font-weight:700;color:inherit;}
+  #main-app #study-month :is(.month-event,.month-event-extra) {display:block;font-size:11px;line-height:1.4;min-width:0;}
+  #main-app #study-month .month-event {background:var(--accent-light);color:var(--ink);border-radius:5px;padding:2px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #main-app #study-month .month-event-extra {color:inherit;}
+  #main-app #view-calendar #study-month .month-days > button[data-date]:not(.month-span) {min-height:calc(80px + var(--month-lanes,0) * 22px);}
+  #main-app #study-month .month-days .month-date-number {margin-block-end:calc(var(--month-lanes,0) * 22px);}
+  html body #main-app #view-calendar #study-month .month-days > button.month-span {
+    position:absolute;display:block;inset-inline:3px;top:calc(30px + var(--month-lane) * 22px);height:20px;min-height:20px;
+    padding:0 6px;border:0;border-inline-start:3px solid var(--accent);border-radius:6px;
+    background:var(--accent-light);color:var(--ink);font-size:11.5px;font-weight:600;
+    line-height:20px;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;z-index:1;
+  }
+  html body #main-app #view-calendar #study-month .month-days > button.month-span.is-cont-start {
+    inset-inline-start:0;border-inline-start:0;border-start-start-radius:0;border-end-start-radius:0;
+  }
+  html body #main-app #view-calendar #study-month .month-days > button.month-span.is-cont-end {
+    inset-inline-end:0;border-start-end-radius:0;border-end-end-radius:0;
+  }
+  #main-app #view-calendar #study-month .month-days > button.month-span:is(:hover,:focus-visible) {
+    background:var(--accent);color:var(--on-action);
+  }
+}
+
+/* PWA update notification banner and release notes */
+#main-app .pwa-update-banner[hidden], #pwa-update-notes[hidden] { display:none!important; }
+.pwa-update-banner {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+  padding:12px 14px;margin:0 0 12px;border-radius:16px;
+  background:var(--paper);border:1px solid var(--border);
+  box-shadow:0 4px 16px rgba(15,23,42,.06);
+}
+.pwa-update-banner-copy { display:grid;gap:2px;flex:1 1 220px;min-width:0; }
+.pwa-update-banner-copy strong { font:650 14px/1.4 var(--body);color:var(--ink); }
+.pwa-update-banner-copy p { margin:0;font:450 13px/1.45 var(--body);color:var(--ink2);overflow-wrap:anywhere; }
+.pwa-update-banner-actions { display:flex;align-items:center;gap:6px;flex:none; }
+.pwa-update-banner-actions .btn { min-height:38px;padding:6px 14px;font-size:13px; }
+.pwa-update-banner-close {
+  display:grid;place-items:center;width:36px;height:36px;min-width:36px;min-height:36px;
+  padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink3);
+  font:400 22px/1 var(--body);cursor:pointer;
+}
+.pwa-update-banner-close:hover { background:var(--surface-muted);color:var(--ink); }
+.pwa-update-notes {
+  display:grid;gap:10px;padding:14px 16px;border-radius:14px;
+  background:var(--surface-subtle);border:1px solid var(--border);
+}
+.pwa-update-notes-title { font:650 14px/1.4 var(--body);color:var(--ink); }
+.pwa-update-notes-list { margin:0;padding-inline-start:20px;display:grid;gap:6px;color:var(--ink2);font:450 13.5px/1.55 var(--body); }
+.pwa-update-history { border-top:1px solid var(--border);padding-top:10px;display:grid;gap:8px; }
+.pwa-update-history > summary { cursor:pointer;font:600 13px/1.4 var(--body);color:var(--accent);min-height:32px;display:flex;align-items:center; }
+.pwa-update-history-round { display:grid;gap:4px;padding-top:6px; }
+.pwa-update-history-round > strong { font:600 13px/1.4 var(--body);color:var(--ink); }
 @keyframes sidebar-reg-spin { to { transform:rotate(360deg); } }
 
 /* iPadOS 27 & Standalone PWA Safe Area System (Full Screen, Split View, Slide Over, Windowed/Stage Manager). */

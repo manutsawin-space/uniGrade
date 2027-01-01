@@ -5556,13 +5556,113 @@ nativeInstall.addEventListener('click', async () => {
     installStatus.textContent = 'เปิดวิธีติดตั้งจากเมนูเบราว์เซอร์ด้านบนเพื่อดำเนินการต่อ';
   }
 });
+const pwaUpdateBanner = document.getElementById('pwa-update-banner');
+const pwaUpdateBannerTitle = document.getElementById('pwa-update-banner-title');
+const pwaUpdateBannerSummary = document.getElementById('pwa-update-banner-summary');
+const pwaUpdateSubtitle = document.getElementById('pwa-update-subtitle');
+const pwaUpdateNotes = document.getElementById('pwa-update-notes');
+let pwaUpdateDismissed = false;
+let pwaLastUpdateCheck = 0;
+let pwaReleaseNotesPromise = null;
+const loadReleaseNotes = () => {
+  if (!navigator.onLine) return Promise.resolve(null);
+  if (!pwaReleaseNotesPromise) {
+    pwaReleaseNotesPromise = fetch(`./release-notes.json?t=${Date.now()}`, {cache:'no-store'})
+      .then(res => res.ok ? res.json() : null)
+      .catch(() => null);
+  }
+  return pwaReleaseNotesPromise;
+};
+const renderReleaseNotes = notes => {
+  if (!pwaUpdateNotes) return;
+  if (!notes || (!Array.isArray(notes.highlights) && !Array.isArray(notes.history))) {
+    pwaUpdateNotes.hidden = true;
+    pwaUpdateNotes.replaceChildren();
+    return;
+  }
+  const meta = [notes.version ? `เวอร์ชัน ${notes.version}` : '', notes.date || ''].filter(Boolean).join(' · ');
+  if (pwaUpdateSubtitle && meta) pwaUpdateSubtitle.textContent = `${meta} · พร้อมอัปเดตเมื่อบันทึกงานที่กำลังทำ`;
+  if (pwaUpdateBannerTitle && notes.version) pwaUpdateBannerTitle.textContent = `มีเวอร์ชันใหม่ (${notes.version})`;
+  const highlights = Array.isArray(notes.highlights) ? notes.highlights.filter(x => typeof x === 'string' && x.trim()) : [];
+  if (pwaUpdateBannerSummary && highlights.length) {
+    const first = highlights[0];
+    pwaUpdateBannerSummary.textContent = highlights.length > 1 ? `${first} และอีก ${highlights.length - 1} รายการ` : first;
+  }
+  pwaUpdateNotes.replaceChildren();
+  if (highlights.length) {
+    const heading = document.createElement('strong');
+    heading.className = 'pwa-update-notes-title';
+    heading.textContent = 'สิ่งที่ปรับปรุงในรอบนี้';
+    const list = document.createElement('ul');
+    list.className = 'pwa-update-notes-list';
+    for (const item of highlights) {
+      const li = document.createElement('li');
+      li.textContent = item;
+      list.append(li);
+    }
+    pwaUpdateNotes.append(heading, list);
+  }
+  const history = Array.isArray(notes.history) ? notes.history.slice(1) : [];
+  if (history.length) {
+    const details = document.createElement('details');
+    details.className = 'pwa-update-history';
+    const summary = document.createElement('summary');
+    summary.textContent = 'ประวัติการปรับปรุงก่อนหน้า';
+    details.append(summary);
+    for (const round of history) {
+      if (!round || !Array.isArray(round.items) || !round.items.length) continue;
+      const group = document.createElement('div');
+      group.className = 'pwa-update-history-round';
+      const label = document.createElement('strong');
+      label.textContent = [round.version ? `เวอร์ชัน ${round.version}` : '', round.date || ''].filter(Boolean).join(' · ');
+      const ul = document.createElement('ul');
+      ul.className = 'pwa-update-notes-list';
+      for (const line of round.items) {
+        if (typeof line !== 'string' || !line.trim()) continue;
+        const li = document.createElement('li');
+        li.textContent = line;
+        ul.append(li);
+      }
+      group.append(label, ul);
+      details.append(group);
+    }
+    pwaUpdateNotes.append(details);
+  }
+  pwaUpdateNotes.hidden = !pwaUpdateNotes.childElementCount;
+};
+const showPwaUpdateNotice = async (openNow = false) => {
+  const notes = await loadReleaseNotes();
+  renderReleaseNotes(notes);
+  if (openNow) {
+    if (pwaUpdateBanner) pwaUpdateBanner.hidden = true;
+    openModal('pwa-update-modal');
+    return;
+  }
+  if (!pwaUpdateDismissed && pwaUpdateBanner) pwaUpdateBanner.hidden = false;
+};
+const trackPwaInstalling = worker => {
+  if (!worker) return;
+  worker.addEventListener('statechange', () => {
+    if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+      pwaReleaseNotesPromise = null;
+      refreshInstallState();
+      showPwaUpdateNotice(false);
+    }
+  });
+};
+document.getElementById('btn-pwa-banner-open')?.addEventListener('click', () => showPwaUpdateNotice(true));
+document.getElementById('btn-pwa-banner-dismiss')?.addEventListener('click', () => {
+  pwaUpdateDismissed = true;
+  if (pwaUpdateBanner) pwaUpdateBanner.hidden = true;
+});
 updatePwaButton.addEventListener('click', async () => {
   if (updatePwaButton.disabled) return;
-  if (pwaRegistration.waiting) { openModal('pwa-update-modal'); return; }
+  if (pwaRegistration.waiting) { showPwaUpdateNotice(true); return; }
   checkingPwaUpdate = true;
   refreshInstallState();
   installStatus.textContent = '';
   try {
+    pwaReleaseNotesPromise = null;
     await pwaRegistration.update();
     const installing = pwaRegistration.installing;
     if (installing?.state === 'installing') {
@@ -5579,7 +5679,7 @@ updatePwaButton.addEventListener('click', async () => {
     if (!navigator.onLine || activeModal?.id !== 'pwa-install-modal') return;
     if (pwaRegistration.waiting) {
       installStatus.textContent = '';
-      openModal('pwa-update-modal');
+      showPwaUpdateNotice(true);
     } else {
       installStatus.textContent = 'ตอนนี้ใช้เวอร์ชันล่าสุดแล้ว';
     }
@@ -5618,15 +5718,29 @@ const updateConnectionStatus = () => {
   updatePdfActions();
   if (offline) installStatus.textContent = '';
   refreshInstallState();
+  if (!offline && pwaRegistration && Date.now() - pwaLastUpdateCheck > 30 * 60 * 1000) {
+    pwaLastUpdateCheck = Date.now();
+    pwaRegistration.update().catch(() => {});
+  }
 };
 window.addEventListener('online', updateConnectionStatus);
 window.addEventListener('offline', updateConnectionStatus);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && navigator.onLine && pwaRegistration && Date.now() - pwaLastUpdateCheck > 30 * 60 * 1000) {
+    pwaLastUpdateCheck = Date.now();
+    pwaRegistration.update().catch(() => {});
+  }
+});
 updateConnectionStatus();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', refreshInstallState);
   navigator.serviceWorker.register('./unigrade-sw.js').then(registration => {
     pwaRegistration = registration;
+    pwaLastUpdateCheck = Date.now();
     refreshInstallState();
+    registration.addEventListener('updatefound', () => trackPwaInstalling(registration.installing));
+    if (registration.installing) trackPwaInstalling(registration.installing);
+    if (registration.waiting && navigator.serviceWorker.controller) showPwaUpdateNotice(false);
   }).catch(error => console.warn('Offline shell unavailable', error));
 }
 
