@@ -8,18 +8,18 @@
           "value": "uni-grade-six.vercel.app"
         }
       ],
-      "destination": "/moved.html",
+      "destination": "https://unigpa.pages.dev/",
       "permanent": false
     },
     {
-      "source": "/:path((?!moved\\.html$|design-system\\.css$|access\\.css$|app-icon\\.svg$|assets/(?:shore-mark\\.svg|bangsaen-aerial\\.webp|noto-sans-thai\\.woff2|plus-jakarta-sans\\.woff2)$).*)",
+      "source": "/:path*",
       "has": [
         {
           "type": "host",
           "value": "uni-grade-six.vercel.app"
         }
       ],
-      "destination": "/moved.html",
+      "destination": "https://unigpa.pages.dev/:path*",
       "permanent": false
     }
   ],

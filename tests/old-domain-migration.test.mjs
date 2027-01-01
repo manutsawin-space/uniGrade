@@ -5,20 +5,22 @@ import fs from 'node:fs';
 const config = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
 const page = fs.readFileSync('moved.html', 'utf8');
 
-test('old Vercel hostname redirects root and other paths to the notice, not the destination itself',()=>{
+test('old Vercel hostname redirects root and other paths directly to the new site',()=>{
   assert.equal(config.redirects[0].source,'/');
-  assert.equal(config.redirects[0].destination,'/moved.html');
+  assert.equal(config.redirects[0].destination,'https://unigpa.pages.dev/');
   assert.equal(config.redirects[0].permanent,false);
-  const migrationRedirect=config.redirects.find(rule=>rule.source==='/:path((?!moved\\.html$|design-system\\.css$|access\\.css$|app-icon\\.svg$|assets/(?:shore-mark\\.svg|bangsaen-aerial\\.webp|noto-sans-thai\\.woff2|plus-jakarta-sans\\.woff2)$).*)');
+  const migrationRedirect=config.redirects.find(rule=>rule.source==='/:path*');
   assert.ok(migrationRedirect);
-  assert.equal(migrationRedirect.destination,'/moved.html');
+  assert.equal(migrationRedirect.destination,'https://unigpa.pages.dev/:path*');
   for(const rule of config.redirects){
     assert.deepEqual(rule.has,[{type:'host',value:'uni-grade-six.vercel.app'}]);
   }
 });
 
-test('migration notice identifies the retired site and links to the new site',()=>{
+test('moved.html immediately redirects and keeps fallback link to the new site',()=>{
   assert.match(page,/<html lang="th">/);
+  assert.match(page,/<meta http-equiv="refresh" content="0; url=https:\/\/unigpa\.pages\.dev\/">/);
+  assert.match(page,/window\.location\.replace\('https:\/\/unigpa\.pages\.dev\/' \+ location\.search \+ location\.hash\);/);
   assert.match(page,/<body>\s*<div id="login-view">/);
   assert.match(page,/<link rel="stylesheet" href="design-system\.css\?v=2">/);
   assert.match(page,/<link rel="stylesheet" href="access\.css\?v=8">/);
